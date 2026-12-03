@@ -195,13 +195,24 @@
           <!-- 區塊 1：日期與時間 -->
           <div class="space-y-3">
             <h3 class="text-xs font-bold uppercase tracking-wider text-wood-500 flex items-center gap-1.5">
-              <i class="ph-fill ph-clock"></i> 1. 上課日期與時段
+              <i class="ph-fill ph-clock"></i> 1. 上課日期、時段與時間
             </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
               <div>
                 <label for="input-date" class="block text-xs font-semibold text-stone-700 mb-1">上課日期 *</label>
                 <input type="date" id="input-date" required
                   class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+              </div>
+              <div>
+                <label for="input-period" class="block text-xs font-semibold text-stone-700 mb-1">上課時段</label>
+                <select id="input-period" onchange="onPeriodChange()"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20">
+                  <option value="上午" selected>上午</option>
+                  <option value="下午">下午</option>
+                  <option value="全天">全天</option>
+                  <option value="晚上">晚上</option>
+                  <option value="自訂">自訂</option>
+                </select>
               </div>
               <div>
                 <label for="input-start-time" class="block text-xs font-semibold text-stone-700 mb-1">開始時間 *</label>
@@ -306,7 +317,7 @@
             <!-- 定價方案切換 -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
               <div>
-                <label class="block text-xs font-semibold text-stone-700 mb-1">學費計價模式</label>
+                <label class="block text-xs font-semibold text-stone-700 mb-1">是否早鳥優惠</label>
                 <div class="grid grid-cols-2 gap-1.5 bg-cream-200/70 p-1 rounded-xl border border-cream-300">
                   <button type="button" id="btn-price-early" onclick="setPricingMode('early')"
                     class="py-2 px-2 rounded-lg text-xs font-bold transition bg-sage-500 text-white shadow-xs">
@@ -322,11 +333,11 @@
 
               <div>
                 <label for="input-custom-fee" class="block text-xs font-semibold text-stone-700 mb-1">
-                  單人學費覆寫 <span class="text-[11px] font-normal text-stone-400">(留空則自動計算)</span>
+                  單人學費 <span class="text-[11px] font-normal text-stone-400">(可自動算或手動微調)</span>
                 </label>
                 <div class="relative">
                   <span class="absolute left-3 top-2.5 text-sm text-stone-400">$</span>
-                  <input type="number" id="input-custom-fee" min="0" placeholder="自動依時數與折數計算" oninput="calculateLivePreview()"
+                  <input type="number" id="input-custom-fee" min="0" placeholder="留空則自動依時數與折數計算" oninput="calculateLivePreview()"
                     class="w-full rounded-xl border border-cream-300 bg-white pl-7 pr-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
                 </div>
               </div>
@@ -336,11 +347,11 @@
           <!-- 區塊 4：額外收支與備註 -->
           <div class="space-y-3 pt-2 border-t border-cream-200">
             <h3 class="text-xs font-bold uppercase tracking-wider text-wood-500 flex items-center gap-1.5">
-              <i class="ph-fill ph-receipt"></i> 4. 額外雜項收支與備註（選填）
+              <i class="ph-fill ph-receipt"></i> 4. 額外收支項目與備註（選填）
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label for="input-extra-income" class="block text-xs font-semibold text-stone-700 mb-1">額外收入 (如材料/教材費)</label>
+                <label for="input-extra-income" class="block text-xs font-semibold text-stone-700 mb-1">額外收入金額 (如材料/教材費)</label>
                 <div class="relative">
                   <span class="absolute left-3 top-2.5 text-sm text-stone-400">$</span>
                   <input type="number" id="input-extra-income" min="0" value="0" oninput="calculateLivePreview()"
@@ -348,12 +359,24 @@
                 </div>
               </div>
               <div>
-                <label for="input-extra-expense" class="block text-xs font-semibold text-stone-700 mb-1">額外支出 (如茶水/印刷/交通)</label>
+                <label for="input-extra-expense" class="block text-xs font-semibold text-stone-700 mb-1">額外支出金額 (如茶水/印刷/交通)</label>
                 <div class="relative">
                   <span class="absolute left-3 top-2.5 text-sm text-stone-400">$</span>
                   <input type="number" id="input-extra-expense" min="0" value="0" oninput="calculateLivePreview()"
                     class="w-full rounded-xl border border-cream-300 bg-white pl-7 pr-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
                 </div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="input-extra-income-note" class="block text-xs font-semibold text-stone-700 mb-1">額外收入項目說明</label>
+                <input type="text" id="input-extra-income-note" placeholder="例如：英式下午茶教材講義費"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+              </div>
+              <div>
+                <label for="input-extra-expense-note" class="block text-xs font-semibold text-stone-700 mb-1">額外支出項目說明</label>
+                <input type="text" id="input-extra-expense-note" placeholder="例如：司機過路費 / 茶點採買"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
               </div>
             </div>
             <div>
@@ -823,6 +846,87 @@
           </div>
         </div>
 
+        <!-- 課程級別與單人時薪管理 -->
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-5 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-sage-800 flex items-center gap-1.5">
+              <i class="ph-fill ph-book-open-text text-sage-600"></i> 課程級別與單人時薪標準
+            </h3>
+          </div>
+
+          <!-- 新增課程表單 -->
+          <div class="p-3.5 rounded-xl bg-cream-100 border border-cream-200 space-y-2.5">
+            <div class="text-xs font-bold text-stone-700">新增課程級別</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="text" id="new-course-name" placeholder="課程名稱 (如: 菁英班)"
+                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+              <input type="number" id="new-course-rate" placeholder="單人時薪 ($/hr/人)" min="0"
+                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+              <input type="number" id="new-course-hours" placeholder="預設授課時數 (hr)" step="0.5" min="0.5"
+                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+            </div>
+            <div class="flex justify-end">
+              <button type="button" onclick="addCourseType()" class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold">
+                新增課程級別
+              </button>
+            </div>
+          </div>
+
+          <!-- 課程列表 -->
+          <div id="settings-courses-list" class="divide-y divide-cream-200 border border-cream-200 rounded-xl overflow-hidden bg-white">
+            <!-- JS 動態生成 -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 分頁四：報表匯出與資料備份還原                              -->
+    <!-- ========================================================= -->
+    <section id="section-export" class="tab-section hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+        <!-- 匯出 A4 圖片報表 -->
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
+          <div class="space-y-2">
+            <div class="w-11 h-11 rounded-2xl bg-sage-100 text-sage-700 flex items-center justify-center mb-3">
+              <i class="ph-fill ph-file-image text-2xl"></i>
+            </div>
+            <h2 class="text-base font-bold text-stone-800">生成 A4 高畫質圖片報表</h2>
+            <p class="text-xs text-stone-600 leading-relaxed">
+              一鍵生成標準 A4 直式比例（1654 × 2339 px）PNG 圖片，可切換「完整財務損益版」或「純排課場地行程版」，方便傳送給團隊或場地方。
+            </p>
+          </div>
+          <div class="pt-2">
+            <button type="button" onclick="openA4Modal('filtered')"
+              class="w-full py-3 px-4 rounded-xl bg-wood-500 hover:bg-wood-600 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+              <i class="ph-bold ph-image text-base"></i>
+              <span>開啟 A4 圖片報表預覽</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 匯出 CSV 明細報表 -->
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
+          <div class="space-y-2">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-3">
+              <i class="ph-fill ph-file-csv text-2xl"></i>
+            </div>
+            <h2 class="text-base font-bold text-stone-800">匯出 Excel 明細報表 (CSV)</h2>
+            <p class="text-xs text-stone-600 leading-relaxed">
+              匯出含 UTF-8 BOM 編碼的 CSV 試算表檔案，直接以 Microsoft Excel 或 Google 試算表開啟不會出現中文亂碼，包含每場收入、支出、毛利、司機抽成與實拿總計。
+            </p>
+          </div>
+          <div class="pt-2">
+            <button type="button" onclick="exportToCSV()"
+              class="w-full py-3 px-4 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+              <i class="ph-bold ph-download-simple text-base"></i>
+              <span>下載 CSV 財務報表</span>
+            </button>
+          </div>
+        </div>
+
         <!-- 完整系統 JSON 備份與還原 -->
         <div class="bg-cream-50 border border-cream-300 rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
           <div class="space-y-2">
@@ -831,18 +935,18 @@
             </div>
             <h2 class="text-base font-bold text-stone-800">系統完整資料備份與還原 (JSON)</h2>
             <p class="text-xs text-stone-600 leading-relaxed">
-              本系統所有資料皆安全儲存於您的瀏覽器本機空間（localStorage）。建議定期下載 JSON 備份檔，以便更換電腦、手機或清除瀏覽器快取時隨時一鍵完整還原所有排課紀錄與自訂費率。
+              本系統資料安全儲存於瀏覽器本機空間（含記憶體備援）。建議定期下載 JSON 備份檔，以便更換裝置或還原所有排課紀錄與費率設定。
             </p>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
             <button type="button" onclick="exportToJSON()"
-              class="py-3 px-4 rounded-xl bg-wood-500 hover:bg-wood-600 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+              class="py-3 px-3 rounded-xl bg-sage-700 hover:bg-sage-800 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
               <i class="ph-bold ph-export text-base"></i>
-              <span>匯出完整備份 (.json)</span>
+              <span>匯出備份 (.json)</span>
             </button>
-            <label class="py-3 px-4 rounded-xl border-2 border-dashed border-sage-400 bg-sage-50 hover:bg-sage-100 text-sage-800 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+            <label class="py-3 px-3 rounded-xl border-2 border-dashed border-sage-400 bg-sage-50 hover:bg-sage-100 text-sage-800 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
               <i class="ph-bold ph-upload-simple text-base"></i>
-              <span>選擇 JSON 檔案還原</span>
+              <span>匯入還原</span>
               <input type="file" id="import-json-input" accept=".json" onchange="importFromJSON(event)" class="hidden" />
             </label>
           </div>
@@ -856,7 +960,7 @@
           <h3 class="text-sm font-bold text-rose-800 flex items-center gap-1.5">
             <i class="ph-fill ph-warning-octagon"></i> 清空所有排課紀錄（開始正式記帳前使用）
           </h3>
-          <p class="text-xs text-stone-600 mt-0.5">如果您想清除系統預載的範例課程資料，可點擊右側按鈕一鍵清空（不會影響您的場地與課程費率設定）。</p>
+          <p class="text-xs text-stone-600 mt-0.5">如果您想清除目前所有排課紀錄，可點擊右側按鈕一鍵清空（不會影響您的場地與課程費率設定）。</p>
         </div>
         <button type="button" onclick="confirmClearAllRecords()"
           class="px-4 py-2.5 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white text-xs font-bold transition shrink-0">
@@ -980,1692 +1084,2072 @@
   <!-- JavaScript 核心邏輯                                        -->
   <!-- ========================================================= -->
   <script>
-    // -----------------------------------------------------------
-    // 1. 預設參數定義 (v3 升級版：含最新 7 種小/大會議室級距費率)
-    // -----------------------------------------------------------
-    const STORAGE_KEY = 'course_finance_system_v3';
-    const LEGACY_STORAGE_KEYS = ['course_finance_system_v2', 'course_finance_system_v1'];
-    const VENUE_SCHEMA_VERSION = 3;
+    (function () {
+      'use strict';
 
-    const DEFAULT_SETTINGS = {
-      venueSchemaVersion: VENUE_SCHEMA_VERSION,
-      earlyDiscount: 0.95,      // 95折
-      commissionRate: 0.20,     // 司機抽成 20%
-      venues: [
-        { id: 'v_small_1', name: '小會議室（1人）', minCapacity: 1, capacity: 1, hourlyRate: 200, note: '1人專屬小會議室' },
-        { id: 'v_small_2_6', name: '小會議室（2-6人）', minCapacity: 2, capacity: 6, hourlyRate: 300, note: '適用 2~6 人小班授課' },
-        { id: 'v_small_7', name: '小會議室（7人）', minCapacity: 7, capacity: 7, hourlyRate: 375, note: '適用 4學生 + 3師資助教' },
-        { id: 'v_large_8', name: '大會議室（8人）', minCapacity: 8, capacity: 8, hourlyRate: 450, note: '8人規格大會議室' },
-        { id: 'v_large_9', name: '大會議室（9人）', minCapacity: 9, capacity: 9, hourlyRate: 525, note: '9人規格大會議室' },
-        { id: 'v_large_10', name: '大會議室（10人）', minCapacity: 10, capacity: 10, hourlyRate: 600, note: '10人規格大會議室' },
-        { id: 'v_large_11', name: '大會議室（11人）', minCapacity: 11, capacity: 11, hourlyRate: 675, note: '適用 8學生 + 3師資助教' }
-      ],
-      courses: [
-        { id: 'c_beginner', name: '初級課程（見禮）', hourlyRate: 500, defaultHours: 3 },
-        { id: 'c_inter', name: '進階課程（國禮・英國）', hourlyRate: 600, defaultHours: 4 },
-        { id: 'c_advanced', name: '高級課程', hourlyRate: 700, defaultHours: 3 }
-      ]
-    };
+      // -----------------------------------------------------------
+      // 1. 預設參數定義 (v3 升級版：含最新 7 種小/大會議室級距費率)
+      // -----------------------------------------------------------
+      const STORAGE_KEY = 'course_finance_system_v3';
+      const LEGACY_STORAGE_KEYS = ['course_finance_system_v2', 'course_finance_system_v1'];
+      const VENUE_SCHEMA_VERSION = 3;
 
-    // 記憶體備援儲存（當瀏覽器或 iframe 沙盒限制 localStorage 時自動接管）
-    let memoryStorageFallback = null;
+      const DEFAULT_SETTINGS = {
+        venueSchemaVersion: VENUE_SCHEMA_VERSION,
+        earlyDiscount: 0.95,      // 95折
+        commissionRate: 0.20,     // 司機抽成 20%
+        venues: [
+          { id: 'v_small_1', name: '小會議室（1人）', minCapacity: 1, capacity: 1, hourlyRate: 200, note: '1人專屬小會議室' },
+          { id: 'v_small_2_6', name: '小會議室（2-6人）', minCapacity: 2, capacity: 6, hourlyRate: 300, note: '適用 2~6 人小班授課' },
+          { id: 'v_small_7', name: '小會議室（7人）', minCapacity: 7, capacity: 7, hourlyRate: 375, note: '適用 4學生 + 3師資助教' },
+          { id: 'v_large_8', name: '大會議室（8人）', minCapacity: 8, capacity: 8, hourlyRate: 450, note: '8人規格大會議室' },
+          { id: 'v_large_9', name: '大會議室（9人）', minCapacity: 9, capacity: 9, hourlyRate: 525, note: '9人規格大會議室' },
+          { id: 'v_large_10', name: '大會議室（10人）', minCapacity: 10, capacity: 10, hourlyRate: 600, note: '10人規格大會議室' },
+          { id: 'v_large_11', name: '大會議室（11人）', minCapacity: 11, capacity: 11, hourlyRate: 675, note: '適用 8學生 + 3師資助教' }
+        ],
+        courses: [
+          { id: 'c_beginner', name: '初級課程（見禮）', hourlyRate: 500, defaultHours: 3 },
+          { id: 'c_inter', name: '進階課程（國禮・英國）', hourlyRate: 600, defaultHours: 4 },
+          { id: 'c_advanced', name: '高級課程', hourlyRate: 700, defaultHours: 3 }
+        ]
+      };
 
-    function safeStorageGet(key) {
-      try {
-        return window.localStorage.getItem(key);
-      } catch (e) {
-        return key === STORAGE_KEY ? memoryStorageFallback : null;
-      }
-    }
+      // 記憶體備援儲存（當瀏覽器或 iframe 沙盒限制 localStorage 時自動接管）
+      let memoryStorageFallback = null;
 
-    function safeStorageSet(key, value) {
-      if (key === STORAGE_KEY) {
-        memoryStorageFallback = value;
-      }
-      try {
-        window.localStorage.setItem(key, value);
-      } catch (e) {
-        // 沙盒或無痕限制時靜默降級為記憶體儲存，不中斷後續 UI 渲染
-      }
-    }
-
-    // 全域狀態
-    let appState = {
-      settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
-      records: [],
-      selectedIds: new Set(),
-      recommendedVenueId: null,
-      a4Config: {
-        scope: 'filtered', // 'filtered' | 'selected'
-        mode: 'finance'    // 'finance' | 'schedule'
-      }
-    };
-
-    // -----------------------------------------------------------
-    // 2. 初始化與資料持久化 (安全容錯 + 舊版相容遷移)
-    // -----------------------------------------------------------
-    function initApp() {
-      try {
-        loadAppState();
-        setDefaultDateToday();
-        populateFormSelects();
-        // 預設選中 7 人小會議室（符合預設 4 學生 + 3 師資助教）
-        const venueSelect = document.getElementById('input-venue');
-        if (venueSelect && appState.settings.venues.some(v => v.id === 'v_small_7')) {
-          venueSelect.value = 'v_small_7';
+      function safeStorageGet(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (e) {
+          return key === STORAGE_KEY ? memoryStorageFallback : null;
         }
-        renderSettingsUI();
-        calculateLivePreview();
-        renderRecordsTable();
-      } catch (err) {
-        console.error('系統初始化錯誤:', err);
-        // 即使發生非預期錯誤也強制確保場地與課程選單可用
-        appState.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-        populateFormSelects();
       }
-    }
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', initApp);
-    } else {
-      initApp();
-    }
-
-    function saveAppState() {
-      safeStorageSet(STORAGE_KEY, JSON.stringify({
-        settings: appState.settings,
-        records: appState.records
-      }));
-    }
-
-    function sanitizeVenuesList(rawVenues) {
-      if (!Array.isArray(rawVenues) || rawVenues.length === 0) {
-        return JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
+      function safeStorageSet(key, value) {
+        if (key === STORAGE_KEY) {
+          memoryStorageFallback = value;
+        }
+        try {
+          window.localStorage.setItem(key, value);
+        } catch (e) {
+          // 沙盒或無痕限制時靜默降級為記憶體儲存
+        }
       }
-      const valid = rawVenues.filter(v => v && typeof v.name === 'string' && v.name.trim() !== '' && !isNaN(Number(v.hourlyRate)));
-      if (valid.length === 0) {
-        return JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
+
+      // 全域狀態
+      const appState = {
+        settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+        records: [],
+        selectedIds: new Set(),
+        recommendedVenueId: null,
+        a4Config: {
+          scope: 'filtered', // 'filtered' | 'selected'
+          mode: 'finance'    // 'finance' | 'schedule'
+        }
+      };
+
+      // -----------------------------------------------------------
+      // 2. 初始化與資料持久化 (安全容錯 + 舊版相容遷移)
+      // -----------------------------------------------------------
+      function initApp() {
+        try {
+          loadAppState();
+          bindExplicitEventListeners();
+          setDefaultDateToday();
+          populateFormSelects();
+          const venueSelect = document.getElementById('input-venue');
+          if (venueSelect && appState.settings.venues.some(v => v.id === 'v_small_7')) {
+            venueSelect.value = 'v_small_7';
+          }
+          renderSettingsUI();
+          calculateLivePreview();
+          renderRecordsTable();
+          updateNavBadge();
+        } catch (err) {
+          console.error('系統初始化錯誤:', err);
+          appState.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+          populateFormSelects();
+          calculateLivePreview();
+        }
       }
-      return valid.map((v, idx) => ({
-        id: v.id || `v_custom_${idx}_${Date.now()}`,
-        name: v.name.trim(),
-        minCapacity: Number(v.minCapacity) || 1,
-        capacity: Number(v.capacity) || 1,
-        hourlyRate: Number(v.hourlyRate) || 0,
-        note: v.note || ''
-      }));
-    }
 
-    function loadAppState() {
-      try {
-        let raw = safeStorageGet(STORAGE_KEY);
-        let isMigratedFromLegacy = false;
+      // 明確綁定主要分頁按鈕與互動事件，確保任何環境點擊皆有效
+      function bindExplicitEventListeners() {
+        const tabMap = [
+          ['tab-btn-entry', 'entry'],
+          ['tab-btn-overview', 'overview'],
+          ['tab-btn-settings', 'settings'],
+          ['tab-btn-export', 'export']
+        ];
+        tabMap.forEach(([btnId, tabName]) => {
+          const btn = document.getElementById(btnId);
+          if (btn) {
+            btn.addEventListener('click', (e) => {
+              e.preventDefault();
+              switchTab(tabName);
+            });
+          }
+        });
+      }
 
-        // 若 v3 尚未建立，嘗試從舊版 v2 / v1 無痛搬移排課紀錄與自訂場地
-        if (!raw) {
-          for (const legacyKey of LEGACY_STORAGE_KEYS) {
-            const legacyRaw = safeStorageGet(legacyKey);
-            if (legacyRaw) {
-              raw = legacyRaw;
-              isMigratedFromLegacy = true;
-              break;
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+
+      function saveAppState() {
+        try {
+          safeStorageSet(STORAGE_KEY, JSON.stringify({
+            settings: appState.settings,
+            records: appState.records
+          }));
+        } catch (e) {
+          console.error('儲存狀態失敗:', e);
+        }
+      }
+
+      function sanitizeVenuesList(rawVenues) {
+        if (!Array.isArray(rawVenues) || rawVenues.length === 0) {
+          return JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
+        }
+        const valid = rawVenues.filter(v => v && typeof v.name === 'string' && v.name.trim() !== '' && !isNaN(Number(v.hourlyRate)));
+        if (valid.length === 0) {
+          return JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
+        }
+        return valid.map((v, idx) => ({
+          id: v.id || `v_custom_${idx}_${Date.now()}`,
+          name: v.name.trim(),
+          minCapacity: Number(v.minCapacity) || 1,
+          capacity: Number(v.capacity) || 1,
+          hourlyRate: Number(v.hourlyRate) || 0,
+          note: v.note || ''
+        }));
+      }
+
+      function loadAppState() {
+        try {
+          let raw = safeStorageGet(STORAGE_KEY);
+          let isMigratedFromLegacy = false;
+
+          if (!raw) {
+            for (const legacyKey of LEGACY_STORAGE_KEYS) {
+              const legacyRaw = safeStorageGet(legacyKey);
+              if (legacyRaw) {
+                raw = legacyRaw;
+                isMigratedFromLegacy = true;
+                break;
+              }
             }
           }
-        }
 
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          let loadedVenues = sanitizeVenuesList(parsed.settings?.venues);
-          let schemaVer = Number(parsed.settings?.venueSchemaVersion) || 1;
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            let loadedVenues = sanitizeVenuesList(parsed.settings?.venues);
+            let schemaVer = Number(parsed.settings?.venueSchemaVersion) || 1;
 
-          // 若從舊版遷移或版本低於 v3，補齊最新 7 種場地規格並保留使用者額外新增的自訂場地
-          if (isMigratedFromLegacy || schemaVer < VENUE_SCHEMA_VERSION) {
-            const defaultIds = new Set(DEFAULT_SETTINGS.venues.map(v => v.id));
-            const legacyDefaultIds = new Set(['v_small', 'v_large', 'v_mid', 'v_online']);
-            const customVenues = loadedVenues.filter(v => !defaultIds.has(v.id) && !legacyDefaultIds.has(v.id));
-            loadedVenues = [...JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues)), ...customVenues];
-            schemaVer = VENUE_SCHEMA_VERSION;
+            if (isMigratedFromLegacy || schemaVer < VENUE_SCHEMA_VERSION) {
+              const defaultIds = new Set(DEFAULT_SETTINGS.venues.map(v => v.id));
+              const legacyDefaultIds = new Set(['v_small', 'v_large', 'v_mid', 'v_online']);
+              const customVenues = loadedVenues.filter(v => !defaultIds.has(v.id) && !legacyDefaultIds.has(v.id));
+              loadedVenues = [...JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues)), ...customVenues];
+              schemaVer = VENUE_SCHEMA_VERSION;
+            }
+
+            const loadedCourses = (Array.isArray(parsed.settings?.courses) && parsed.settings.courses.length > 0)
+              ? parsed.settings.courses
+              : JSON.parse(JSON.stringify(DEFAULT_SETTINGS.courses));
+
+            appState.settings = {
+              ...DEFAULT_SETTINGS,
+              ...(parsed.settings || {}),
+              venueSchemaVersion: schemaVer,
+              venues: loadedVenues,
+              courses: loadedCourses
+            };
+            appState.records = Array.isArray(parsed.records) ? parsed.records : [];
+            saveAppState();
+          } else {
+            appState.records = generateSampleRecords();
+            saveAppState();
           }
-
-          const loadedCourses = (Array.isArray(parsed.settings?.courses) && parsed.settings.courses.length > 0)
-            ? parsed.settings.courses
-            : JSON.parse(JSON.stringify(DEFAULT_SETTINGS.courses));
-
-          appState.settings = {
-            ...DEFAULT_SETTINGS,
-            ...(parsed.settings || {}),
-            venueSchemaVersion: schemaVer,
-            venues: loadedVenues,
-            courses: loadedCourses
-          };
-          appState.records = Array.isArray(parsed.records) ? parsed.records : [];
-          saveAppState();
-        } else {
-          // 首次開啟預載 3 筆範例課程紀錄
+        } catch (e) {
+          console.error('讀取本機資料失敗，已切換預設資料:', e);
+          appState.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
           appState.records = generateSampleRecords();
           saveAppState();
         }
-      } catch (e) {
-        console.error('讀取本機資料失敗，已切換預設資料:', e);
-        appState.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-        appState.records = generateSampleRecords();
-        saveAppState();
-      }
-    }
-
-    function resetVenuesToLatest() {
-      appState.settings.venues = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
-      appState.settings.venueSchemaVersion = VENUE_SCHEMA_VERSION;
-      saveAppState();
-      populateFormSelects();
-      const venueSelect = document.getElementById('input-venue');
-      if (venueSelect) venueSelect.value = 'v_small_7';
-      renderSettingsUI();
-      calculateLivePreview();
-      showToast('已重設為最新 7 種小/大會議室場地規格！', 'success');
-    }
-
-    function generateSampleRecords() {
-      const today = getTodayString();
-      const d2 = getOffsetDateString(3);
-      return [
-        buildRecordObject({
-          id: 'sample_1',
-          date: today,
-          startTime: '09:00',
-          endTime: '12:00',
-          venueId: 'v_small_7',
-          locationDetail: '台北信義會館・301靜謐廳',
-          rentalHours: 3,
-          courseId: 'c_beginner',
-          teachingHours: 3,
-          students: 4,
-          staff: 3,
-          pricingMode: 'early',
-          customFee: null,
-          extraIncome: 0,
-          extraExpense: 0,
-          notes: '範例紀錄：上午場初級見禮（早鳥4人團報）'
-        }),
-        buildRecordObject({
-          id: 'sample_2',
-          date: today,
-          startTime: '13:30',
-          endTime: '17:30',
-          venueId: 'v_large_11',
-          locationDetail: '台北信義會館・102旗艦講堂',
-          rentalHours: 6,
-          courseId: 'c_inter',
-          teachingHours: 4,
-          students: 8,
-          staff: 3,
-          pricingMode: 'regular',
-          customFee: null,
-          extraIncome: 0,
-          extraExpense: 0,
-          notes: '範例紀錄：下午場國禮英國（含前後佈場共租6小時）'
-        }),
-        buildRecordObject({
-          id: 'sample_3',
-          date: d2,
-          startTime: '14:00',
-          endTime: '17:00',
-          venueId: 'v_small_7',
-          locationDetail: '台中市政中心・VIP茶席室',
-          rentalHours: 3,
-          courseId: 'c_advanced',
-          teachingHours: 3,
-          students: 4,
-          staff: 3,
-          pricingMode: 'early',
-          customFee: null,
-          extraIncome: 800,
-          extraExpense: 300,
-          notes: '範例紀錄：高級課程（含茶點教材雜支試算）'
-        })
-      ];
-    }
-
-    // -----------------------------------------------------------
-    // 3. 核心財務計算引擎
-    // -----------------------------------------------------------
-    function calculateFinancials(params) {
-      const {
-        venueHourlyRate,
-        rentalHours,
-        courseHourlyRate,
-        teachingHours,
-        students,
-        pricingMode,
-        customFee,
-        extraIncome = 0,
-        extraExpense = 0
-      } = params;
-
-      const earlyDiscount = Number(appState.settings.earlyDiscount) || 0.95;
-      const commissionRate = Number(appState.settings.commissionRate) || 0.20;
-
-      // 單人學費計算
-      let perStudentFee = 0;
-      if (customFee !== null && customFee !== '' && !isNaN(Number(customFee))) {
-        perStudentFee = Math.round(Number(customFee));
-      } else {
-        const discountMultiplier = pricingMode === 'early' ? earlyDiscount : 1;
-        perStudentFee = Math.round(courseHourlyRate * teachingHours * discountMultiplier);
       }
 
-      const tuitionTotal = perStudentFee * students;
-      const totalRevenue = tuitionTotal + Number(extraIncome || 0);
-
-      const venueCost = Math.round(venueHourlyRate * rentalHours);
-      const totalCost = venueCost + Number(extraExpense || 0);
-
-      const grossProfit = totalRevenue - totalCost;
-      const commissionAmount = grossProfit > 0 ? Math.round(grossProfit * commissionRate) : 0;
-      const netTakeHome = grossProfit - commissionAmount;
-
-      return {
-        perStudentFee,
-        tuitionTotal,
-        totalRevenue,
-        venueCost,
-        totalCost,
-        grossProfit,
-        commissionAmount,
-        netTakeHome,
-        earlyDiscount,
-        commissionRate
-      };
-    }
-
-    function buildRecordObject(rawInput) {
-      const venue = appState.settings.venues.find(v => v.id === rawInput.venueId) || appState.settings.venues[0];
-      const course = appState.settings.courses.find(c => c.id === rawInput.courseId) || appState.settings.courses[0];
-
-      const fin = calculateFinancials({
-        venueHourlyRate: venue ? venue.hourlyRate : 0,
-        rentalHours: Number(rawInput.rentalHours),
-        courseHourlyRate: course ? course.hourlyRate : 0,
-        teachingHours: Number(rawInput.teachingHours),
-        students: Number(rawInput.students),
-        pricingMode: rawInput.pricingMode,
-        customFee: rawInput.customFee,
-        extraIncome: Number(rawInput.extraIncome || 0),
-        extraExpense: Number(rawInput.extraExpense || 0)
-      });
-
-      return {
-        id: rawInput.id || ('rec_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6)),
-        date: rawInput.date,
-        startTime: rawInput.startTime,
-        endTime: rawInput.endTime,
-        venueId: venue ? venue.id : '',
-        venueName: venue ? venue.name : '自訂場地',
-        venueCapacity: venue ? venue.capacity : 0,
-        venueHourlyRate: venue ? venue.hourlyRate : 0,
-        locationDetail: (rawInput.locationDetail || '').trim(),
-        rentalHours: Number(rawInput.rentalHours),
-        courseId: course ? course.id : '',
-        courseName: course ? course.name : '自訂課程',
-        courseHourlyRate: course ? course.hourlyRate : 0,
-        teachingHours: Number(rawInput.teachingHours),
-        students: Number(rawInput.students),
-        staff: Number(rawInput.staff || 0),
-        pricingMode: rawInput.pricingMode,
-        customFee: (rawInput.customFee !== null && rawInput.customFee !== '') ? Number(rawInput.customFee) : null,
-        extraIncome: Number(rawInput.extraIncome || 0),
-        extraExpense: Number(rawInput.extraExpense || 0),
-        notes: (rawInput.notes || '').trim(),
-        // 儲存快照金額，確保歷史帳務不因日後費率調整而錯亂
-        ...fin
-      };
-    }
-
-    // -----------------------------------------------------------
-    // 4. 分頁切換與 UI 控制
-    // -----------------------------------------------------------
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
-      document.getElementById(`section-${tabName}`).classList.remove('hidden');
-
-      document.querySelectorAll('.tab-btn').forEach(btn => {
-        btn.classList.remove('bg-sage-500', 'text-white', 'shadow-sm');
-        btn.classList.add('text-stone-600', 'hover:text-sage-700', 'hover:bg-cream-50/70');
-      });
-
-      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
-      activeBtn.classList.remove('text-stone-600', 'hover:text-sage-700', 'hover:bg-cream-50/70');
-      activeBtn.classList.add('bg-sage-500', 'text-white', 'shadow-sm');
-
-      if (tabName === 'overview') {
-        populateFilterSelects();
-        renderRecordsTable();
-      } else if (tabName === 'settings') {
-        renderSettingsUI();
-      } else if (tabName === 'entry') {
-        populateFormSelects();
-        calculateLivePreview();
-      }
-    }
-
-    function updateNavBadge() {
-      const badge = document.getElementById('nav-record-count');
-      if (badge) badge.textContent = appState.records.length;
-    }
-
-    // -----------------------------------------------------------
-    // 5. 分頁一：表單互動與即時試算預覽
-    // -----------------------------------------------------------
-    function populateFormSelects() {
-      const venueSelect = document.getElementById('input-venue');
-      const courseSelect = document.getElementById('input-course');
-      if (!venueSelect || !courseSelect) return;
-
-      const currentVenue = venueSelect.value;
-      const currentCourse = courseSelect.value;
-
-      // 雙重保險：確保 venues 永遠至少包含預設的 7 種會議室規格
-      if (!Array.isArray(appState.settings.venues) || appState.settings.venues.length === 0) {
-        appState.settings.venues = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
-      }
-
-      venueSelect.innerHTML = appState.settings.venues.map(v =>
-        `<option value="${v.id}">${v.name} — $${v.hourlyRate}/hr</option>`
-      ).join('');
-      if (currentVenue && appState.settings.venues.some(v => v.id === currentVenue)) {
-        venueSelect.value = currentVenue;
-      } else if (appState.settings.venues.some(v => v.id === 'v_small_7')) {
-        venueSelect.value = 'v_small_7';
-      }
-
-      if (!Array.isArray(appState.settings.courses) || appState.settings.courses.length === 0) {
-        appState.settings.courses = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.courses));
-      }
-
-      courseSelect.innerHTML = appState.settings.courses.map(c =>
-        `<option value="${c.id}">${c.name} — $${c.hourlyRate}/hr/人</option>`
-      ).join('');
-      if (currentCourse && appState.settings.courses.some(c => c.id === currentCourse)) {
-        courseSelect.value = currentCourse;
-      }
-
-      // 更新早鳥折數標籤
-      const discountText = Math.round(appState.settings.earlyDiscount * 100);
-      const earlyLabel = document.getElementById('label-early-rate');
-      if (earlyLabel) earlyLabel.textContent = discountText;
-    }
-
-      courseSelect.innerHTML = appState.settings.courses.map(c =>
-        `<option value="${c.id}">${c.name} — $${c.hourlyRate}/hr/人</option>`
-      ).join('');
-      if (currentCourse && appState.settings.courses.some(c => c.id === currentCourse)) {
-        courseSelect.value = currentCourse;
-      }
-
-      // 更新早鳥折數標籤
-      const discountText = Math.round(appState.settings.earlyDiscount * 100);
-      document.getElementById('label-early-rate').textContent = discountText;
-    }
-
-    function onTimeRangeChange() {
-      const start = document.getElementById('input-start-time').value;
-      const end = document.getElementById('input-end-time').value;
-      if (start && end) {
-        const [sh, sm] = start.split(':').map(Number);
-        const [eh, em] = end.split(':').map(Number);
-        let diff = (eh + em / 60) - (sh + sm / 60);
-        if (diff <= 0) diff += 24;
-        const rounded = Math.round(diff * 2) / 2;
-        if (rounded > 0) {
-          document.getElementById('input-teaching-hours').value = rounded;
-          document.getElementById('input-rental-hours').value = rounded;
+      function resetVenuesToLatest() {
+        try {
+          appState.settings.venues = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
+          appState.settings.venueSchemaVersion = VENUE_SCHEMA_VERSION;
+          saveAppState();
+          populateFormSelects();
+          populateFilterSelects();
+          const venueSelect = document.getElementById('input-venue');
+          if (venueSelect) venueSelect.value = 'v_small_7';
+          renderSettingsUI();
+          calculateLivePreview();
+          showToast('已重設為最新 7 種小/大會議室場地規格！', 'success');
+        } catch (e) {
+          console.error(e);
         }
       }
-      calculateLivePreview();
-    }
 
-    function onCourseChange() {
-      const courseId = document.getElementById('input-course').value;
-      const course = appState.settings.courses.find(c => c.id === courseId);
-      if (course && course.defaultHours) {
-        document.getElementById('input-teaching-hours').value = course.defaultHours;
-        // 同步更新結束時間
-        const start = document.getElementById('input-start-time').value;
-        if (start) {
-          const [sh, sm] = start.split(':').map(Number);
-          const totalMins = sh * 60 + sm + course.defaultHours * 60;
-          const eh = Math.floor((totalMins / 60) % 24);
-          const em = Math.round(totalMins % 60);
-          document.getElementById('input-end-time').value =
-            `${String(eh).padStart(2, '0')}:${String(em).padStart(2, '0')}`;
-        }
+      function generateSampleRecords() {
+        const today = getTodayString();
+        const d2 = getOffsetDateString(3);
+        return [
+          buildRecordObject({
+            id: 'sample_1',
+            date: today,
+            period: '上午',
+            startTime: '09:00',
+            endTime: '12:00',
+            venueId: 'v_small_7',
+            locationDetail: '台北信義會館・301靜謐廳',
+            rentalHours: 3,
+            courseId: 'c_beginner',
+            teachingHours: 3,
+            students: 4,
+            staff: 3,
+            pricingMode: 'early',
+            customFee: null,
+            extraIncome: 0,
+            extraExpense: 0,
+            extraIncomeNote: '',
+            extraExpenseNote: '',
+            notes: '範例紀錄：上午場初級見禮（早鳥4人團報）'
+          }),
+          buildRecordObject({
+            id: 'sample_2',
+            date: today,
+            period: '下午',
+            startTime: '13:30',
+            endTime: '17:30',
+            venueId: 'v_large_11',
+            locationDetail: '台北信義會館・102旗艦講堂',
+            rentalHours: 6,
+            courseId: 'c_inter',
+            teachingHours: 4,
+            students: 8,
+            staff: 3,
+            pricingMode: 'regular',
+            customFee: null,
+            extraIncome: 0,
+            extraExpense: 0,
+            extraIncomeNote: '',
+            extraExpenseNote: '',
+            notes: '範例紀錄：下午場國禮英國（含前後佈場共租6小時）'
+          }),
+          buildRecordObject({
+            id: 'sample_3',
+            date: d2,
+            period: '下午',
+            startTime: '14:00',
+            endTime: '17:00',
+            venueId: 'v_small_7',
+            locationDetail: '台中市政中心・VIP茶席室',
+            rentalHours: 3,
+            courseId: 'c_advanced',
+            teachingHours: 3,
+            students: 4,
+            staff: 3,
+            pricingMode: 'early',
+            customFee: null,
+            extraIncome: 800,
+            extraExpense: 300,
+            extraIncomeNote: '高級禮儀手冊',
+            extraExpenseNote: '茶點與車資',
+            notes: '範例紀錄：高級課程（含額外收支試算）'
+          })
+        ];
       }
-      calculateLivePreview();
-    }
 
-    function setPricingMode(mode) {
-      document.getElementById('input-pricing-mode').value = mode;
-      const btnEarly = document.getElementById('btn-price-early');
-      const btnReg = document.getElementById('btn-price-regular');
+      // -----------------------------------------------------------
+      // 3. 核心財務計算引擎
+      // -----------------------------------------------------------
+      function calculateFinancials(params) {
+        const {
+          venueHourlyRate,
+          rentalHours,
+          courseHourlyRate,
+          teachingHours,
+          students,
+          pricingMode,
+          customFee,
+          extraIncome = 0,
+          extraExpense = 0
+        } = params;
 
-      if (mode === 'early') {
-      // 更新總人數與場地容量智慧匹配檢查
-      const totalPeople = students + staff;
-      document.getElementById('display-total-people').textContent = `${totalPeople} 人`;
+        const earlyDiscount = Number(appState.settings.earlyDiscount) || 0.95;
+        const commissionRate = Number(appState.settings.commissionRate) || 0.20;
 
-      const warnBox = document.getElementById('capacity-warning');
-      const warnIcon = document.getElementById('capacity-warning-icon');
-      const warnText = document.getElementById('capacity-warning-text');
-      const applyBtn = document.getElementById('btn-apply-recommended-venue');
-
-      // 找出能容納 totalPeople 且費率最划算（上限最小）的建議場地
-      const suitableVenue = [...appState.settings.venues]
-        .filter(v => v.capacity >= totalPeople)
-        .sort((a, b) => a.capacity - b.capacity || a.hourlyRate - b.hourlyRate)[0];
-
-      if (venue && venue.capacity > 0 && totalPeople > venue.capacity) {
-        // 情況 A：總人數超過所選場地容量上限（超載警告）
-        warnBox.className = 'rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-900 flex items-center justify-between gap-2';
-        warnIcon.className = 'ph-fill ph-warning text-amber-600 text-base shrink-0';
-        warnText.innerHTML = `場內共 <strong>${totalPeople} 人</strong>（${students}生+${staff}師），已超過「${venue.name}」上限（${venue.capacity}人）。` +
-          (suitableVenue ? `建議切換為 <strong>${suitableVenue.name}（$${suitableVenue.hourlyRate}/hr）</strong>。` : `請確認大型場地配置。`);
-
-        if (suitableVenue) {
-          appState.recommendedVenueId = suitableVenue.id;
-          applyBtn.classList.remove('hidden');
+        let perStudentFee = 0;
+        if (customFee !== null && customFee !== '' && !isNaN(Number(customFee))) {
+          perStudentFee = Math.round(Number(customFee));
         } else {
-          appState.recommendedVenueId = null;
-          applyBtn.classList.add('hidden');
+          const discountMultiplier = pricingMode === 'early' ? earlyDiscount : 1;
+          perStudentFee = Math.round(courseHourlyRate * teachingHours * discountMultiplier);
         }
-      } else if (venue && suitableVenue && suitableVenue.id !== venue.id && suitableVenue.hourlyRate < venue.hourlyRate) {
-        // 情況 B：人數較少，可切換至更省錢的合適場地規格（節費提醒）
-        warnBox.className = 'rounded-xl bg-sage-50 border border-sage-300 p-3 text-xs text-sage-900 flex items-center justify-between gap-2';
-        warnIcon.className = 'ph-fill ph-lightbulb text-sage-600 text-base shrink-0';
-        warnText.innerHTML = `場內共 <strong>${totalPeople} 人</strong>，可改選更經濟的 <strong>${suitableVenue.name}（$${suitableVenue.hourlyRate}/hr）</strong>，每小時可省 $${venue.hourlyRate - suitableVenue.hourlyRate}。`;
-        appState.recommendedVenueId = suitableVenue.id;
-        applyBtn.classList.remove('hidden');
-      } else {
-        warnBox.classList.add('hidden');
-        appState.recommendedVenueId = null;
-        applyBtn.classList.add('hidden');
+
+        const tuitionTotal = perStudentFee * students;
+        const totalRevenue = tuitionTotal + Number(extraIncome || 0);
+
+        const venueCost = Math.round(venueHourlyRate * rentalHours);
+        const totalCost = venueCost + Number(extraExpense || 0);
+
+        const grossProfit = totalRevenue - totalCost;
+        const commissionAmount = grossProfit > 0 ? Math.round(grossProfit * commissionRate) : 0;
+        const netTakeHome = grossProfit - commissionAmount;
+
+        return {
+          perStudentFee,
+          tuitionTotal,
+          totalRevenue,
+          venueCost,
+          totalCost,
+          grossProfit,
+          commissionAmount,
+          netTakeHome,
+          earlyDiscount,
+          commissionRate
+        };
       }
 
-      // 執行計算
-      const fin = calculateFinancials({
-        venueHourlyRate: venue ? venue.hourlyRate : 0,
-        rentalHours,
-        courseHourlyRate: course ? course.hourlyRate : 0,
-        teachingHours,
-        students,
-        pricingMode,
-        customFee: customFeeRaw,
-        extraIncome,
-        extraExpense
-      });
+      function buildRecordObject(rawInput) {
+        const venue = appState.settings.venues.find(v => v.id === rawInput.venueId) || appState.settings.venues[0];
+        const course = appState.settings.courses.find(c => c.id === rawInput.courseId) || appState.settings.courses[0];
 
-      // 更新右側預覽卡片 DOM
-      const discountLabel = Math.round(fin.earlyDiscount * 100);
-      const badgeEl = document.getElementById('preview-badge-mode');
-      if (customFeeRaw !== '') {
-        badgeEl.textContent = '自訂單價';
-        badgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
-        document.getElementById('prev-fee-formula').textContent = '手動指定單價';
-      } else if (pricingMode === 'early') {
-        badgeEl.textContent = `早鳥 ${discountLabel} 折`;
-        badgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-sage-100 text-sage-700';
-        document.getElementById('prev-fee-formula').textContent = `$${course?.hourlyRate || 0} × ${teachingHours}hr × ${fin.earlyDiscount}`;
-      } else {
-        badgeEl.textContent = '原價計費';
-        badgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-wood-400/20 text-wood-600';
-        document.getElementById('prev-fee-formula').textContent = `$${course?.hourlyRate || 0} × ${teachingHours}hr`;
+        const fin = calculateFinancials({
+          venueHourlyRate: venue ? venue.hourlyRate : 0,
+          rentalHours: Number(rawInput.rentalHours),
+          courseHourlyRate: course ? course.hourlyRate : 0,
+          teachingHours: Number(rawInput.teachingHours),
+          students: Number(rawInput.students),
+          pricingMode: rawInput.pricingMode,
+          customFee: rawInput.customFee,
+          extraIncome: Number(rawInput.extraIncome || 0),
+          extraExpense: Number(rawInput.extraExpense || 0)
+        });
+
+        return {
+          id: rawInput.id || ('rec_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6)),
+          date: rawInput.date,
+          period: rawInput.period || '上午',
+          startTime: rawInput.startTime,
+          endTime: rawInput.endTime,
+          venueId: venue ? venue.id : '',
+          venueName: venue ? venue.name : '自訂場地',
+          venueCapacity: venue ? venue.capacity : 0,
+          venueHourlyRate: venue ? venue.hourlyRate : 0,
+          locationDetail: (rawInput.locationDetail || '').trim(),
+          rentalHours: Number(rawInput.rentalHours),
+          courseId: course ? course.id : '',
+          courseName: course ? course.name : '自訂課程',
+          courseHourlyRate: course ? course.hourlyRate : 0,
+          teachingHours: Number(rawInput.teachingHours),
+          students: Number(rawInput.students),
+          staff: Number(rawInput.staff || 0),
+          pricingMode: rawInput.pricingMode,
+          customFee: (rawInput.customFee !== null && rawInput.customFee !== '') ? Number(rawInput.customFee) : null,
+          extraIncome: Number(rawInput.extraIncome || 0),
+          extraExpense: Number(rawInput.extraExpense || 0),
+          extraIncomeNote: (rawInput.extraIncomeNote || '').trim(),
+          extraExpenseNote: (rawInput.extraExpenseNote || '').trim(),
+          notes: (rawInput.notes || '').trim(),
+          ...fin
+        };
       }
 
-      document.getElementById('prev-per-student').textContent = formatCurrency(fin.perStudentFee);
-      document.getElementById('prev-student-count').textContent = students;
-      document.getElementById('prev-tuition-total').textContent = formatCurrency(fin.tuitionTotal);
+      // -----------------------------------------------------------
+      // 4. 分頁切換與 UI 控制
+      // -----------------------------------------------------------
+      function switchTab(tabName) {
+        try {
+          const sections = document.querySelectorAll('.tab-section');
+          sections.forEach(sec => sec.classList.add('hidden'));
 
-      const extraIncRow = document.getElementById('prev-extra-inc-row');
-      if (extraIncome > 0) {
-        extraIncRow.classList.remove('hidden');
-        extraIncRow.classList.add('flex');
-        document.getElementById('prev-extra-inc').textContent = formatCurrency(extraIncome);
-      } else {
-        extraIncRow.classList.add('hidden');
-        extraIncRow.classList.remove('flex');
+          const targetSec = document.getElementById(`section-${tabName}`);
+          if (targetSec) targetSec.classList.remove('hidden');
+
+          document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('bg-sage-500', 'text-white', 'shadow-sm');
+            btn.classList.add('text-stone-600', 'hover:text-sage-700', 'hover:bg-cream-50/70');
+          });
+
+          const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+          if (activeBtn) {
+            activeBtn.classList.remove('text-stone-600', 'hover:text-sage-700', 'hover:bg-cream-50/70');
+            activeBtn.classList.add('bg-sage-500', 'text-white', 'shadow-sm');
+          }
+
+          if (tabName === 'overview') {
+            populateFilterSelects();
+            renderRecordsTable();
+          } else if (tabName === 'settings') {
+            renderSettingsUI();
+          } else if (tabName === 'entry') {
+            populateFormSelects();
+            calculateLivePreview();
+          }
+        } catch (err) {
+          console.error('切換分頁失敗:', err);
+        }
       }
 
-      document.getElementById('prev-total-revenue').textContent = formatCurrency(fin.totalRevenue);
-
-      document.getElementById('prev-venue-formula').textContent = `$${venue?.hourlyRate || 0} × ${rentalHours}hr`;
-      document.getElementById('prev-venue-cost').textContent = `-${formatCurrency(fin.venueCost)}`;
-
-      const extraExpRow = document.getElementById('prev-extra-exp-row');
-      if (extraExpense > 0) {
-        extraExpRow.classList.remove('hidden');
-        extraExpRow.classList.add('flex');
-        document.getElementById('prev-extra-exp').textContent = `-${formatCurrency(extraExpense)}`;
-      } else {
-        extraExpRow.classList.add('hidden');
-        extraExpRow.classList.remove('flex');
+      function updateNavBadge() {
+        const badge = document.getElementById('nav-record-count');
+        if (badge) badge.textContent = appState.records.length;
       }
 
-      document.getElementById('prev-total-cost').textContent = `-${formatCurrency(fin.totalCost)}`;
-      document.getElementById('prev-gross-profit').textContent = formatCurrency(fin.grossProfit);
-      document.getElementById('prev-commission-rate').textContent = Math.round(fin.commissionRate * 100);
-      document.getElementById('prev-commission-amount').textContent = `-${formatCurrency(fin.commissionAmount)}`;
-      document.getElementById('prev-net-takehome').textContent = formatCurrency(fin.netTakeHome);
-    }
+      // -----------------------------------------------------------
+      // 5. 分頁一：表單互動與即時試算預覽
+      // -----------------------------------------------------------
+      function populateFormSelects() {
+        const venueSelect = document.getElementById('input-venue');
+        const courseSelect = document.getElementById('input-course');
+        if (!venueSelect || !courseSelect) return;
 
-    function applyRecommendedVenue() {
-      if (!appState.recommendedVenueId) return;
-      const venueSelect = document.getElementById('input-venue');
-      if (appState.settings.venues.some(v => v.id === appState.recommendedVenueId)) {
-        venueSelect.value = appState.recommendedVenueId;
+        const currentVenue = venueSelect.value;
+        const currentCourse = courseSelect.value;
+
+        if (!Array.isArray(appState.settings.venues) || appState.settings.venues.length === 0) {
+          appState.settings.venues = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
+        }
+
+        venueSelect.innerHTML = appState.settings.venues.map(v =>
+          `<option value="${v.id}">${v.name} — $${v.hourlyRate}/hr</option>`
+        ).join('');
+        if (currentVenue && appState.settings.venues.some(v => v.id === currentVenue)) {
+          venueSelect.value = currentVenue;
+        } else if (appState.settings.venues.some(v => v.id === 'v_small_7')) {
+          venueSelect.value = 'v_small_7';
+        }
+
+        if (!Array.isArray(appState.settings.courses) || appState.settings.courses.length === 0) {
+          appState.settings.courses = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.courses));
+        }
+
+        courseSelect.innerHTML = appState.settings.courses.map(c =>
+          `<option value="${c.id}">${c.name} — $${c.hourlyRate}/hr/人</option>`
+        ).join('');
+        if (currentCourse && appState.settings.courses.some(c => c.id === currentCourse)) {
+          courseSelect.value = currentCourse;
+        }
+
+        const discountText = Math.round((Number(appState.settings.earlyDiscount) || 0.95) * 100);
+        const earlyLabel = document.getElementById('label-early-rate');
+        if (earlyLabel) earlyLabel.textContent = discountText;
+      }
+
+      function onPeriodChange() {
+        const period = document.getElementById('input-period')?.value;
+        if (!period || period === '自訂') return;
+        const startEl = document.getElementById('input-start-time');
+        const endEl = document.getElementById('input-end-time');
+        if (!startEl || !endEl) return;
+
+        if (period === '上午') {
+          startEl.value = '09:00';
+          endEl.value = '12:00';
+        } else if (period === '下午') {
+          startEl.value = '13:30';
+          endEl.value = '17:30';
+        } else if (period === '全天') {
+          startEl.value = '09:00';
+          endEl.value = '17:00';
+        } else if (period === '晚上') {
+          startEl.value = '18:30';
+          endEl.value = '21:30';
+        }
+        onTimeRangeChange();
+      }
+
+      function onTimeRangeChange() {
+        const start = document.getElementById('input-start-time').value;
+        const end = document.getElementById('input-end-time').value;
+        if (start && end) {
+          const [sh, sm] = start.split(':').map(Number);
+          const [eh, em] = end.split(':').map(Number);
+          let diff = (eh + em / 60) - (sh + sm / 60);
+          if (diff <= 0) diff += 24;
+          const rounded = Math.round(diff * 2) / 2;
+          if (rounded > 0) {
+            document.getElementById('input-teaching-hours').value = rounded;
+            document.getElementById('input-rental-hours').value = rounded;
+          }
+        }
         calculateLivePreview();
-        showToast('已自動切換為最適人數規格場地！', 'success');
       }
-    }
 
-    function applyPreset(presetKey) {
-      resetForm();
-      if (presetKey === 'morning_jianli_early') {
+      function onCourseChange() {
+        const courseId = document.getElementById('input-course').value;
+        const course = appState.settings.courses.find(c => c.id === courseId);
+        if (course && course.defaultHours) {
+          document.getElementById('input-teaching-hours').value = course.defaultHours;
+          const start = document.getElementById('input-start-time').value;
+          if (start) {
+            const [sh, sm] = start.split(':').map(Number);
+            const totalMins = sh * 60 + sm + course.defaultHours * 60;
+            const eh = Math.floor((totalMins / 60) % 24);
+            const em = Math.round(totalMins % 60);
+            document.getElementById('input-end-time').value =
+              `${String(eh).padStart(2, '0')}:${String(em).padStart(2, '0')}`;
+          }
+        }
+        calculateLivePreview();
+      }
+
+      function setPricingMode(mode) {
+        document.getElementById('input-pricing-mode').value = mode;
+        const btnEarly = document.getElementById('btn-price-early');
+        const btnReg = document.getElementById('btn-price-regular');
+
+        if (mode === 'early') {
+          btnEarly.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-sage-500 text-white shadow-xs';
+          btnReg.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition text-stone-600 hover:bg-cream-50';
+        } else {
+          btnReg.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-wood-500 text-white shadow-xs';
+          btnEarly.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition text-stone-600 hover:bg-cream-50';
+        }
+        calculateLivePreview();
+      }
+
+      function calculateLivePreview() {
+        try {
+          const venueId = document.getElementById('input-venue').value;
+          const courseId = document.getElementById('input-course').value;
+          const rentalHours = parseFloat(document.getElementById('input-rental-hours').value) || 0;
+          const teachingHours = parseFloat(document.getElementById('input-teaching-hours').value) || 0;
+          const students = parseInt(document.getElementById('input-students').value) || 0;
+          const staff = parseInt(document.getElementById('input-staff').value) || 0;
+          const pricingMode = document.getElementById('input-pricing-mode').value;
+          const customFeeRaw = document.getElementById('input-custom-fee').value;
+          const extraIncome = parseFloat(document.getElementById('input-extra-income').value) || 0;
+          const extraExpense = parseFloat(document.getElementById('input-extra-expense').value) || 0;
+
+          const venue = appState.settings.venues.find(v => v.id === venueId) || appState.settings.venues[0];
+          const course = appState.settings.courses.find(c => c.id === courseId) || appState.settings.courses[0];
+
+          const totalPeople = students + staff;
+          document.getElementById('display-total-people').textContent = `${totalPeople} 人`;
+
+          const warnBox = document.getElementById('capacity-warning');
+          const warnIcon = document.getElementById('capacity-warning-icon');
+          const warnText = document.getElementById('capacity-warning-text');
+          const applyBtn = document.getElementById('btn-apply-recommended-venue');
+
+          const suitableVenue = [...appState.settings.venues]
+            .filter(v => v.capacity >= totalPeople)
+            .sort((a, b) => a.capacity - b.capacity || a.hourlyRate - b.hourlyRate)[0];
+
+          if (venue && venue.capacity > 0 && totalPeople > venue.capacity) {
+            warnBox.className = 'rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-900 flex items-center justify-between gap-2';
+            if (warnIcon) warnIcon.className = 'ph-fill ph-warning text-amber-600 text-base shrink-0';
+            if (warnText) {
+              warnText.innerHTML = `場內共 <strong>${totalPeople} 人</strong>（${students}生+${staff}師），已超過「${venue.name}」上限（${venue.capacity}人）。` +
+                (suitableVenue ? `建議切換為 <strong>${suitableVenue.name}（$${suitableVenue.hourlyRate}/hr）</strong>。` : `請確認大型場地配置。`);
+            }
+            if (suitableVenue && applyBtn) {
+              appState.recommendedVenueId = suitableVenue.id;
+              applyBtn.classList.remove('hidden');
+            } else if (applyBtn) {
+              appState.recommendedVenueId = null;
+              applyBtn.classList.add('hidden');
+            }
+          } else if (venue && suitableVenue && suitableVenue.id !== venue.id && suitableVenue.hourlyRate < venue.hourlyRate) {
+            warnBox.className = 'rounded-xl bg-sage-50 border border-sage-300 p-3 text-xs text-sage-900 flex items-center justify-between gap-2';
+            if (warnIcon) warnIcon.className = 'ph-fill ph-lightbulb text-sage-600 text-base shrink-0';
+            if (warnText) {
+              warnText.innerHTML = `場內共 <strong>${totalPeople} 人</strong>，可改選更經濟的 <strong>${suitableVenue.name}（$${suitableVenue.hourlyRate}/hr）</strong>，每小時可省 $${venue.hourlyRate - suitableVenue.hourlyRate}。`;
+            }
+            if (applyBtn) {
+              appState.recommendedVenueId = suitableVenue.id;
+              applyBtn.classList.remove('hidden');
+            }
+          } else {
+            if (warnBox) warnBox.classList.add('hidden');
+            appState.recommendedVenueId = null;
+            if (applyBtn) applyBtn.classList.add('hidden');
+          }
+
+          const fin = calculateFinancials({
+            venueHourlyRate: venue ? venue.hourlyRate : 0,
+            rentalHours,
+            courseHourlyRate: course ? course.hourlyRate : 0,
+            teachingHours,
+            students,
+            pricingMode,
+            customFee: customFeeRaw,
+            extraIncome,
+            extraExpense
+          });
+
+          const discountLabel = Math.round(fin.earlyDiscount * 100);
+          const badgeEl = document.getElementById('preview-badge-mode');
+          if (customFeeRaw !== '') {
+            badgeEl.textContent = '自訂單價';
+            badgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+            document.getElementById('prev-fee-formula').textContent = '手動指定單價';
+          } else if (pricingMode === 'early') {
+            badgeEl.textContent = `早鳥 ${discountLabel} 折`;
+            badgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-sage-100 text-sage-700';
+            document.getElementById('prev-fee-formula').textContent = `$${course?.hourlyRate || 0} × ${teachingHours}hr × ${fin.earlyDiscount}`;
+          } else {
+            badgeEl.textContent = '原價計費';
+            badgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-wood-400/20 text-wood-600';
+            document.getElementById('prev-fee-formula').textContent = `$${course?.hourlyRate || 0} × ${teachingHours}hr`;
+          }
+
+          document.getElementById('prev-per-student').textContent = formatCurrency(fin.perStudentFee);
+          document.getElementById('prev-student-count').textContent = students;
+          document.getElementById('prev-tuition-total').textContent = formatCurrency(fin.tuitionTotal);
+
+          const extraIncRow = document.getElementById('prev-extra-inc-row');
+          if (extraIncome > 0) {
+            extraIncRow.classList.remove('hidden');
+            extraIncRow.classList.add('flex');
+            document.getElementById('prev-extra-inc').textContent = formatCurrency(extraIncome);
+          } else {
+            extraIncRow.classList.add('hidden');
+            extraIncRow.classList.remove('flex');
+          }
+
+          document.getElementById('prev-total-revenue').textContent = formatCurrency(fin.totalRevenue);
+          document.getElementById('prev-venue-formula').textContent = `$${venue?.hourlyRate || 0} × ${rentalHours}hr`;
+          document.getElementById('prev-venue-cost').textContent = `-${formatCurrency(fin.venueCost)}`;
+
+          const extraExpRow = document.getElementById('prev-extra-exp-row');
+          if (extraExpense > 0) {
+            extraExpRow.classList.remove('hidden');
+            extraExpRow.classList.add('flex');
+            document.getElementById('prev-extra-exp').textContent = `-${formatCurrency(extraExpense)}`;
+          } else {
+            extraExpRow.classList.add('hidden');
+            extraExpRow.classList.remove('flex');
+          }
+
+          document.getElementById('prev-total-cost').textContent = `-${formatCurrency(fin.totalCost)}`;
+          document.getElementById('prev-gross-profit').textContent = formatCurrency(fin.grossProfit);
+          document.getElementById('prev-commission-rate').textContent = Math.round(fin.commissionRate * 100);
+          document.getElementById('prev-commission-amount').textContent = `-${formatCurrency(fin.commissionAmount)}`;
+          document.getElementById('prev-net-takehome').textContent = formatCurrency(fin.netTakeHome);
+        } catch (err) {
+          console.error('即時試算更新錯誤:', err);
+        }
+      }
+
+      function applyRecommendedVenue() {
+        if (!appState.recommendedVenueId) return;
+        const venueSelect = document.getElementById('input-venue');
+        if (venueSelect && appState.settings.venues.some(v => v.id === appState.recommendedVenueId)) {
+          venueSelect.value = appState.recommendedVenueId;
+          calculateLivePreview();
+          showToast('已自動切換為最適人數規格場地！', 'success');
+        }
+      }
+
+      function applyPreset(presetKey) {
+        resetForm();
+        if (presetKey === 'morning_jianli_early') {
+          document.getElementById('input-period').value = '上午';
+          document.getElementById('input-start-time').value = '09:00';
+          document.getElementById('input-end-time').value = '12:00';
+          document.getElementById('input-venue').value = 'v_small_7';
+          document.getElementById('input-rental-hours').value = 3;
+          document.getElementById('input-course').value = 'c_beginner';
+          document.getElementById('input-teaching-hours').value = 3;
+          document.getElementById('input-students').value = 4;
+          document.getElementById('input-staff').value = 3;
+          setPricingMode('early');
+        } else if (presetKey === 'afternoon_guoli_regular') {
+          document.getElementById('input-period').value = '下午';
+          document.getElementById('input-start-time').value = '13:30';
+          document.getElementById('input-end-time').value = '17:30';
+          document.getElementById('input-venue').value = 'v_large_11';
+          document.getElementById('input-rental-hours').value = 6;
+          document.getElementById('input-course').value = 'c_inter';
+          document.getElementById('input-teaching-hours').value = 4;
+          document.getElementById('input-students').value = 8;
+          document.getElementById('input-staff').value = 3;
+          setPricingMode('regular');
+        } else if (presetKey === 'fullday_jianli_8') {
+          document.getElementById('input-period').value = '全天';
+          document.getElementById('input-start-time').value = '09:00';
+          document.getElementById('input-end-time').value = '17:00';
+          document.getElementById('input-venue').value = 'v_large_11';
+          document.getElementById('input-rental-hours').value = 6;
+          document.getElementById('input-course').value = 'c_beginner';
+          document.getElementById('input-teaching-hours').value = 6;
+          document.getElementById('input-students').value = 8;
+          document.getElementById('input-staff').value = 3;
+          setPricingMode('early');
+        } else if (presetKey === 'advanced_4') {
+          document.getElementById('input-period').value = '下午';
+          document.getElementById('input-start-time').value = '14:00';
+          document.getElementById('input-end-time').value = '17:00';
+          document.getElementById('input-venue').value = 'v_small_7';
+          document.getElementById('input-rental-hours').value = 3;
+          document.getElementById('input-course').value = 'c_advanced';
+          document.getElementById('input-teaching-hours').value = 3;
+          document.getElementById('input-students').value = 4;
+          document.getElementById('input-staff').value = 3;
+          setPricingMode('regular');
+        }
+        calculateLivePreview();
+        showToast('已套用快速排課範本，請確認日期與地點後儲存', 'info');
+      }
+
+      function handleSaveRecord(e) {
+        e.preventDefault();
+        try {
+          const editId = document.getElementById('edit-record-id').value;
+
+          const rawData = {
+            id: editId || null,
+            date: document.getElementById('input-date').value,
+            period: document.getElementById('input-period').value,
+            startTime: document.getElementById('input-start-time').value,
+            endTime: document.getElementById('input-end-time').value,
+            venueId: document.getElementById('input-venue').value,
+            locationDetail: document.getElementById('input-location-detail').value,
+            rentalHours: document.getElementById('input-rental-hours').value,
+            courseId: document.getElementById('input-course').value,
+            teachingHours: document.getElementById('input-teaching-hours').value,
+            students: document.getElementById('input-students').value,
+            staff: document.getElementById('input-staff').value,
+            pricingMode: document.getElementById('input-pricing-mode').value,
+            customFee: document.getElementById('input-custom-fee').value,
+            extraIncome: document.getElementById('input-extra-income').value,
+            extraExpense: document.getElementById('input-extra-expense').value,
+            extraIncomeNote: document.getElementById('input-extra-income-note').value,
+            extraExpenseNote: document.getElementById('input-extra-expense-note').value,
+            notes: document.getElementById('input-notes').value
+          };
+
+          const record = buildRecordObject(rawData);
+
+          if (editId) {
+            const idx = appState.records.findIndex(r => r.id === editId);
+            if (idx !== -1) {
+              appState.records[idx] = record;
+              showToast('排課與財務紀錄已成功更新！', 'success');
+            }
+          } else {
+            appState.records.unshift(record);
+            showToast('已新增排課紀錄並完成損益入帳！', 'success');
+          }
+
+          appState.records.sort((a, b) => {
+            if (a.date !== b.date) return b.date.localeCompare(a.date);
+            return a.startTime.localeCompare(b.startTime);
+          });
+
+          saveAppState();
+          resetForm();
+          renderRecordsTable();
+          updateNavBadge();
+        } catch (err) {
+          console.error('儲存紀錄失敗:', err);
+          showToast('儲存失敗，請檢查欄位輸入是否完整', 'error');
+        }
+      }
+
+      function resetForm() {
+        document.getElementById('edit-record-id').value = '';
+        document.getElementById('form-mode-badge').textContent = '新增排課';
+        document.getElementById('form-mode-badge').className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-sage-100 text-sage-700';
+        document.getElementById('form-title').textContent = '課程時間、地點與人數設定';
+        document.getElementById('submit-record-btn').innerHTML = '<i class="ph-fill ph-check-circle text-lg"></i><span>儲存排課與財務紀錄</span>';
+        document.getElementById('cancel-edit-btn').classList.add('hidden');
+
+        setDefaultDateToday();
+        document.getElementById('input-period').value = '上午';
         document.getElementById('input-start-time').value = '09:00';
         document.getElementById('input-end-time').value = '12:00';
-        document.getElementById('input-venue').value = 'v_small_7';
-        document.getElementById('input-rental-hours').value = 3;
-        document.getElementById('input-course').value = 'c_beginner';
-        document.getElementById('input-teaching-hours').value = 3;
-        document.getElementById('input-students').value = 4;
-        document.getElementById('input-staff').value = 3;
-        setPricingMode('early');
-      } else if (presetKey === 'afternoon_guoli_regular') {
-        document.getElementById('input-start-time').value = '13:30';
-        document.getElementById('input-end-time').value = '17:30';
-        document.getElementById('input-venue').value = 'v_large_11';
-        document.getElementById('input-rental-hours').value = 6;
-        document.getElementById('input-course').value = 'c_inter';
-        document.getElementById('input-teaching-hours').value = 4;
-        document.getElementById('input-students').value = 8;
-        document.getElementById('input-staff').value = 3;
-        setPricingMode('regular');
-      } else if (presetKey === 'fullday_jianli_8') {
-        document.getElementById('input-start-time').value = '09:00';
-        document.getElementById('input-end-time').value = '17:00';
-        document.getElementById('input-venue').value = 'v_large_11';
-        document.getElementById('input-rental-hours').value = 6;
-        document.getElementById('input-course').value = 'c_beginner';
-        document.getElementById('input-teaching-hours').value = 6;
-        document.getElementById('input-students').value = 8;
-        document.getElementById('input-staff').value = 3;
-        setPricingMode('early');
-      } else if (presetKey === 'advanced_4') {
-        document.getElementById('input-start-time').value = '14:00';
-        document.getElementById('input-end-time').value = '17:00';
-        document.getElementById('input-venue').value = 'v_small_7';
-        document.getElementById('input-rental-hours').value = 3;
-        document.getElementById('input-course').value = 'c_advanced';
-        document.getElementById('input-teaching-hours').value = 3;
-        document.getElementById('input-students').value = 4;
-        document.getElementById('input-staff').value = 3;
-        setPricingMode('regular');
-      }
-      calculateLivePreview();
-      showToast('已套用快速排課範本，請確認日期與地點後儲存', 'info');
-    }
-
-    function handleSaveRecord(e) {
-      e.preventDefault();
-      const editId = document.getElementById('edit-record-id').value;
-
-      const rawData = {
-        id: editId || null,
-        date: document.getElementById('input-date').value,
-        startTime: document.getElementById('input-start-time').value,
-        endTime: document.getElementById('input-end-time').value,
-        venueId: document.getElementById('input-venue').value,
-        locationDetail: document.getElementById('input-location-detail').value,
-        rentalHours: document.getElementById('input-rental-hours').value,
-        courseId: document.getElementById('input-course').value,
-        teachingHours: document.getElementById('input-teaching-hours').value,
-        students: document.getElementById('input-students').value,
-        staff: document.getElementById('input-staff').value,
-        pricingMode: document.getElementById('input-pricing-mode').value,
-        customFee: document.getElementById('input-custom-fee').value,
-        extraIncome: document.getElementById('input-extra-income').value,
-        extraExpense: document.getElementById('input-extra-expense').value,
-        notes: document.getElementById('input-notes').value
-      };
-
-      const record = buildRecordObject(rawData);
-
-      if (editId) {
-        const idx = appState.records.findIndex(r => r.id === editId);
-        if (idx !== -1) {
-          appState.records[idx] = record;
-          showToast('排課與財務紀錄已成功更新！', 'success');
+        if (appState.settings.venues.some(v => v.id === 'v_small_7')) {
+          document.getElementById('input-venue').value = 'v_small_7';
+        } else if (appState.settings.venues.length) {
+          document.getElementById('input-venue').value = appState.settings.venues[0].id;
         }
-      } else {
-        appState.records.unshift(record);
-        showToast('已新增排課紀錄並完成損益入帳！', 'success');
+        document.getElementById('input-rental-hours').value = 3;
+        document.getElementById('input-location-detail').value = '';
+        if (appState.settings.courses.length) document.getElementById('input-course').value = appState.settings.courses[0].id;
+        document.getElementById('input-teaching-hours').value = 3;
+        document.getElementById('input-students').value = 4;
+        document.getElementById('input-staff').value = 3;
+        setPricingMode('early');
+        document.getElementById('input-custom-fee').value = '';
+        document.getElementById('input-extra-income').value = 0;
+        document.getElementById('input-extra-expense').value = 0;
+        document.getElementById('input-extra-income-note').value = '';
+        document.getElementById('input-extra-expense-note').value = '';
+        document.getElementById('input-notes').value = '';
+        calculateLivePreview();
       }
 
-      // 依日期與開始時間排序
-      appState.records.sort((a, b) => {
-        if (a.date !== b.date) return b.date.localeCompare(a.date);
-        return a.startTime.localeCompare(b.startTime);
-      });
+      // -----------------------------------------------------------
+      // 6. 分頁二：課表與財務明細、篩選、組合試算
+      // -----------------------------------------------------------
+      function populateFilterSelects() {
+        const courseFilter = document.getElementById('filter-course');
+        const venueFilter = document.getElementById('filter-venue');
+        if (!courseFilter || !venueFilter) return;
 
-      saveAppState();
-      resetForm();
-      renderRecordsTable();
-    }
+        const prevCourse = courseFilter.value;
+        const prevVenue = venueFilter.value;
 
-    function resetForm() {
-      document.getElementById('edit-record-id').value = '';
-      document.getElementById('form-mode-badge').textContent = '新增排課';
-      document.getElementById('form-mode-badge').className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-sage-100 text-sage-700';
-      document.getElementById('form-title').textContent = '課程時間、地點與人數設定';
-      document.getElementById('submit-record-btn').innerHTML = '<i class="ph-fill ph-check-circle text-lg"></i><span>儲存排課與財務紀錄</span>';
-      document.getElementById('cancel-edit-btn').classList.add('hidden');
+        courseFilter.innerHTML = '<option value="">全部課程</option>' +
+          appState.settings.courses.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        if (prevCourse && appState.settings.courses.some(c => c.id === prevCourse)) {
+          courseFilter.value = prevCourse;
+        }
 
-      setDefaultDateToday();
-      document.getElementById('input-start-time').value = '09:00';
-      document.getElementById('input-end-time').value = '12:00';
-      if (appState.settings.venues.some(v => v.id === 'v_small_7')) {
-        document.getElementById('input-venue').value = 'v_small_7';
-      } else if (appState.settings.venues.length) {
-        document.getElementById('input-venue').value = appState.settings.venues[0].id;
+        venueFilter.innerHTML = '<option value="">全部場地</option>' +
+          appState.settings.venues.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+        if (prevVenue && appState.settings.venues.some(v => v.id === prevVenue)) {
+          venueFilter.value = prevVenue;
+        }
       }
-      document.getElementById('input-rental-hours').value = 3;
-      document.getElementById('input-location-detail').value = '';
-      if (appState.settings.courses.length) document.getElementById('input-course').value = appState.settings.courses[0].id;
-      document.getElementById('input-teaching-hours').value = 3;
-      document.getElementById('input-students').value = 4;
-      document.getElementById('input-staff').value = 3;
-      setPricingMode('early');
-      document.getElementById('input-custom-fee').value = '';
-      document.getElementById('input-extra-income').value = 0;
-      document.getElementById('input-extra-expense').value = 0;
-      document.getElementById('input-notes').value = '';
-      calculateLivePreview();
-    }
 
-    function editRecord(id) {
-      const rec = appState.records.find(r => r.id === id);
-      if (!rec) return;
-
-      switchTab('entry');
-      document.getElementById('edit-record-id').value = rec.id;
-      document.getElementById('form-mode-badge').textContent = '編輯模式';
-      document.getElementById('form-mode-badge').className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-800';
-      document.getElementById('form-title').textContent = `正在編輯：${rec.date} ${rec.courseName}`;
-      document.getElementById('submit-record-btn').innerHTML = '<i class="ph-fill ph-floppy-disk text-lg"></i><span>更新排課紀錄</span>';
-      document.getElementById('cancel-edit-btn').classList.remove('hidden');
-
-      document.getElementById('input-date').value = rec.date;
-      document.getElementById('input-start-time').value = rec.startTime;
-      document.getElementById('input-end-time').value = rec.endTime;
-      if (appState.settings.venues.some(v => v.id === rec.venueId)) {
-        document.getElementById('input-venue').value = rec.venueId;
-      }
-      document.getElementById('input-rental-hours').value = rec.rentalHours;
-      document.getElementById('input-location-detail').value = rec.locationDetail || '';
-      if (appState.settings.courses.some(c => c.id === rec.courseId)) {
-        document.getElementById('input-course').value = rec.courseId;
-      }
-      document.getElementById('input-teaching-hours').value = rec.teachingHours;
-      document.getElementById('input-students').value = rec.students;
-      document.getElementById('input-staff').value = rec.staff;
-      setPricingMode(rec.pricingMode || 'early');
-      document.getElementById('input-custom-fee').value = rec.customFee !== null ? rec.customFee : '';
-      document.getElementById('input-extra-income').value = rec.extraIncome || 0;
-      document.getElementById('input-extra-expense').value = rec.extraExpense || 0;
-      document.getElementById('input-notes').value = rec.notes || '';
-
-      calculateLivePreview();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function duplicateRecord(id) {
-      const rec = appState.records.find(r => r.id === id);
-      if (!rec) return;
-
-      switchTab('entry');
-      resetForm();
-      // 預設日期順延 7 天（方便排下週同一時段課程）
-      const nextWeek = addDaysToDateString(rec.date, 7);
-      document.getElementById('input-date').value = nextWeek;
-      document.getElementById('input-start-time').value = rec.startTime;
-      document.getElementById('input-end-time').value = rec.endTime;
-      if (appState.settings.venues.some(v => v.id === rec.venueId)) {
-        document.getElementById('input-venue').value = rec.venueId;
-      }
-      document.getElementById('input-rental-hours').value = rec.rentalHours;
-      document.getElementById('input-location-detail').value = rec.locationDetail || '';
-      if (appState.settings.courses.some(c => c.id === rec.courseId)) {
-        document.getElementById('input-course').value = rec.courseId;
-      }
-      document.getElementById('input-teaching-hours').value = rec.teachingHours;
-      document.getElementById('input-students').value = rec.students;
-      document.getElementById('input-staff').value = rec.staff;
-      setPricingMode(rec.pricingMode || 'early');
-      document.getElementById('input-custom-fee').value = rec.customFee !== null ? rec.customFee : '';
-      document.getElementById('input-extra-income').value = rec.extraIncome || 0;
-      document.getElementById('input-extra-expense').value = rec.extraExpense || 0;
-      document.getElementById('input-notes').value = rec.notes || '';
-
-      calculateLivePreview();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      showToast(`已複製課程並將日期預設順延一週 (${nextWeek})`, 'info');
-    }
-
-    function deleteRecord(id) {
-      openConfirmModal('刪除排課紀錄', '確定要刪除這筆排課與財務紀錄嗎？刪除後無法復原。', () => {
-        appState.records = appState.records.filter(r => r.id !== id);
-        appState.selectedIds.delete(id);
-        saveAppState();
+      function clearFilters() {
+        document.getElementById('filter-month').value = '';
+        document.getElementById('filter-course').value = '';
+        document.getElementById('filter-venue').value = '';
+        document.getElementById('filter-keyword').value = '';
         renderRecordsTable();
-        showToast('已刪除該筆排課紀錄', 'success');
-      });
-    }
-
-    // -----------------------------------------------------------
-    // 7. 分頁三：費率與場地參數管理
-    // -----------------------------------------------------------
-    function renderSettingsUI() {
-      document.getElementById('setting-early-discount').value = appState.settings.earlyDiscount;
-      document.getElementById('setting-commission-rate').value = appState.settings.commissionRate;
-
-      // 場地清單（支援直接微調每小時租金）
-      const venuesEl = document.getElementById('settings-venues-list');
-      venuesEl.innerHTML = appState.settings.venues.map(v => `
-        <div class="p-3.5 flex items-center justify-between gap-3">
-          <div>
-            <div class="text-xs font-bold text-stone-800">${v.name} <span class="text-stone-400 font-normal">(上限 ${v.capacity} 人)</span></div>
-            <div class="text-[11px] text-stone-500 mt-0.5">${v.note || '標準計時場地'}</div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <div class="flex items-center bg-sage-50 border border-sage-200 rounded-lg px-2 py-1">
-              <span class="text-xs font-bold text-sage-700 mr-1">$</span>
-              <input type="number" min="0" value="${v.hourlyRate}" onchange="updateVenueRate('${v.id}', this.value)"
-                aria-label="${v.name}每小時租金"
-                class="w-16 bg-transparent text-xs font-bold text-sage-700 focus:outline-none text-right" />
-              <span class="text-[11px] text-sage-600 ml-0.5">/hr</span>
-            </div>
-            ${appState.settings.venues.length > 1 ? `
-              <button type="button" onclick="removeVenue('${v.id}')" class="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50" title="刪除場地">
-                <i class="ph ph-trash"></i>
-              </button>
-            ` : ''}
-          </div>
-        </div>
-      `).join('');
-
-      // 課程級別清單
-      const coursesEl = document.getElementById('settings-courses-list');
-      coursesEl.innerHTML = appState.settings.courses.map(c => `
-        <div class="p-3.5 flex items-center justify-between gap-3">
-          <div>
-            <div class="text-xs font-bold text-stone-800">${c.name}</div>
-            <div class="text-[11px] text-stone-500 mt-0.5">預設單堂授課 ${c.defaultHours} 小時</div>
-          </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <span class="px-2.5 py-1 rounded-lg bg-cream-100 text-wood-600 text-xs font-bold border border-cream-300">$${c.hourlyRate}/hr/人</span>
-            ${appState.settings.courses.length > 1 ? `
-              <button type="button" onclick="removeCourseType('${c.id}')" class="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50" title="刪除課程">
-                <i class="ph ph-trash"></i>
-              </button>
-            ` : ''}
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function saveGlobalRates() {
-      const early = parseFloat(document.getElementById('setting-early-discount').value);
-      const comm = parseFloat(document.getElementById('setting-commission-rate').value);
-
-      if (isNaN(early) || early <= 0 || early > 1) {
-        showToast('早鳥折數請輸入 0.1 至 1.0 之間的數值（例如 0.95）', 'error');
-        return;
-      }
-      if (isNaN(comm) || comm < 0 || comm > 1) {
-        showToast('司機抽成比例請輸入 0 至 1.0 之間的數值（例如 0.20）', 'error');
-        return;
       }
 
-      appState.settings.earlyDiscount = early;
-      appState.settings.commissionRate = comm;
-      saveAppState();
-      populateFormSelects();
-      calculateLivePreview();
-      showToast('已更新全域折數與司機抽成比例！', 'success');
-    }
+      function getFilteredRecords() {
+        const monthVal = document.getElementById('filter-month')?.value || '';
+        const courseVal = document.getElementById('filter-course')?.value || '';
+        const venueVal = document.getElementById('filter-venue')?.value || '';
+        const keyword = (document.getElementById('filter-keyword')?.value || '').trim().toLowerCase();
 
-    function addVenue() {
-      const name = document.getElementById('new-venue-name').value.trim();
-      const capacity = parseInt(document.getElementById('new-venue-capacity').value) || 8;
-      const hourlyRate = parseFloat(document.getElementById('new-venue-rate').value);
-      const note = document.getElementById('new-venue-note').value.trim();
-
-      if (!name || isNaN(hourlyRate) || hourlyRate < 0) {
-        showToast('請完整填寫場地名稱與每小時租金', 'error');
-        return;
-      }
-
-      appState.settings.venues.push({
-        id: 'v_' + Date.now(),
-        name,
-        minCapacity: 1,
-        capacity,
-        hourlyRate,
-        note
-      });
-
-      document.getElementById('new-venue-name').value = '';
-      document.getElementById('new-venue-capacity').value = '';
-      document.getElementById('new-venue-rate').value = '';
-      document.getElementById('new-venue-note').value = '';
-
-      saveAppState();
-      renderSettingsUI();
-      populateFormSelects();
-      showToast(`已新增場地「${name}」`, 'success');
-    }
-
-    function updateVenueRate(id, newRateRaw) {
-      const rate = parseFloat(newRateRaw);
-      if (isNaN(rate) || rate < 0) {
-        showToast('請輸入有效的場地每小時租金', 'error');
-        renderSettingsUI();
-        return;
-      }
-      const venue = appState.settings.venues.find(v => v.id === id);
-      if (venue) {
-        venue.hourlyRate = rate;
-        saveAppState();
-        populateFormSelects();
-        calculateLivePreview();
-        showToast(`已更新「${venue.name}」租金為 $${rate}/hr`, 'success');
-      }
-    }
-
-    function removeVenue(id) {
-      appState.settings.venues = appState.settings.venues.filter(v => v.id !== id);
-      saveAppState();
-      renderSettingsUI();
-      populateFormSelects();
-      showToast('已移除該場地規格', 'info');
-    }
-
-    function addCourseType() {
-      const name = document.getElementById('new-course-name').value.trim();
-      const hourlyRate = parseFloat(document.getElementById('new-course-rate').value);
-      const defaultHours = parseFloat(document.getElementById('new-course-hours').value) || 3;
-
-      if (!name || isNaN(hourlyRate) || hourlyRate < 0) {
-        showToast('請完整填寫課程名稱與單人時薪', 'error');
-        return;
-      }
-
-      appState.settings.courses.push({
-        id: 'c_' + Date.now(),
-        name,
-        hourlyRate,
-        defaultHours
-      });
-
-      document.getElementById('new-course-name').value = '';
-      document.getElementById('new-course-rate').value = '';
-      document.getElementById('new-course-hours').value = '';
-
-      saveAppState();
-      renderSettingsUI();
-      populateFormSelects();
-      showToast(`已新增課程級別「${name}」`, 'success');
-    }
-
-    function removeCourseType(id) {
-      appState.settings.courses = appState.settings.courses.filter(c => c.id !== id);
-      saveAppState();
-      renderSettingsUI();
-      populateFormSelects();
-      showToast('已移除該課程級別', 'info');
-    }
-
-    function confirmResetDefaults() {
-      openConfirmModal('還原預設費率', '確定要將場地清單（含最新小/大會議室 7 種級距）、課程時薪與折數還原為標準預設值嗎？（既有的排課紀錄不會受到影響）', () => {
-        appState.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
-        saveAppState();
-        renderSettingsUI();
-        populateFormSelects();
-        calculateLivePreview();
-        showToast('已還原為標準預設場地與課程費率參數', 'success');
-      });
-    }
-
-    // -----------------------------------------------------------
-    // 8. 分頁四：報表匯出 (CSV) 與資料備份還原 (JSON)
-    // -----------------------------------------------------------
-    function exportToCSV() {
-      if (appState.records.length === 0) {
-        showToast('目前沒有可匯出的排課紀錄', 'error');
-        return;
-      }
-
-      const headers = [
-        '上課日期', '開始時間', '結束時間', '上課地點/地址', '租借場地規格',
-        '場地時薪', '場地租借時數', '課程級別', '單人時薪', '實際授課時數',
-        '學生人數', '師資助教人數', '計價方案', '單人學費', '學費總收入',
-        '額外收入', '總收入合計', '場地租金支出', '額外雜項支出', '總支出成本',
-        '淨賺毛利', '司機抽成', '扣除抽成後實拿淨利', '備註'
-      ];
-
-      const rows = appState.records.map(r => [
-        r.date,
-        r.startTime,
-        r.endTime,
-        r.locationDetail || '',
-        r.venueName,
-        r.venueHourlyRate,
-        r.rentalHours,
-        r.courseName,
-        r.courseHourlyRate,
-        r.teachingHours,
-        r.students,
-        r.staff,
-        r.customFee !== null ? '自訂單價' : (r.pricingMode === 'early' ? '早鳥優惠' : '原價計費'),
-        r.perStudentFee,
-        r.tuitionTotal,
-        r.extraIncome,
-        r.totalRevenue,
-        r.venueCost,
-        r.extraExpense,
-        r.totalCost,
-        r.grossProfit,
-        r.commissionAmount,
-        r.netTakeHome,
-        r.notes || ''
-      ]);
-
-      // 加入總計列
-      const totals = appState.records.reduce((acc, r) => {
-        acc.rev += r.totalRevenue;
-        acc.cost += r.totalCost;
-        acc.gross += r.grossProfit;
-        acc.comm += r.commissionAmount;
-        acc.net += r.netTakeHome;
-        return acc;
-      }, { rev: 0, cost: 0, gross: 0, comm: 0, net: 0 });
-
-      rows.push([
-        '合計總計', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '',
-        totals.rev, '', '', totals.cost, totals.gross, totals.comm, totals.net, ''
-      ]);
-
-      const escapeCSV = (val) => {
-        const str = String(val ?? '');
-        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
-          return `"${str.replace(/"/g, '""')}"`;
-        }
-        return str;
-      };
-
-      const csvContent = '\uFEFF' + [
-        headers.map(escapeCSV).join(','),
-        ...rows.map(row => row.map(escapeCSV).join(','))
-      ].join('\n');
-
-      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-      const dateStamp = getTodayString().replace(/-/g, '_');
-      triggerDownload(blob, `課程財務明細_${dateStamp}.csv`);
-      showToast('已成功匯出 Excel CSV 財務明細報表！', 'success');
-    }
-
-    function exportToJSON() {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        version: '1.0',
-        settings: appState.settings,
-        records: appState.records
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const dateStamp = getTodayString().replace(/-/g, '_');
-      triggerDownload(blob, `課程財務系統備份_${dateStamp}.json`);
-      showToast('已下載完整 JSON 系統備份檔！', 'success');
-    }
-
-    function importFromJSON(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (!parsed || !Array.isArray(parsed.records)) {
-            throw new Error('檔案格式不正確');
+        return appState.records.filter(r => {
+          if (monthVal && !String(r.date || '').startsWith(monthVal)) return false;
+          if (courseVal && r.courseId !== courseVal) return false;
+          if (venueVal && r.venueId !== venueVal) return false;
+          if (keyword) {
+            const haystack = [
+              r.date, r.period, r.locationDetail, r.venueName,
+              r.courseName, r.notes, r.extraIncomeNote, r.extraExpenseNote
+            ].join(' ').toLowerCase();
+            if (!haystack.includes(keyword)) return false;
           }
-          openConfirmModal(
-            '確認還原備份資料',
-            `偵測到備份檔內含 ${parsed.records.length} 筆排課紀錄。還原將會覆蓋目前畫面上的資料，確定要繼續嗎？`,
-            () => {
-              if (parsed.settings) {
-                const importedVenues = sanitizeVenuesList(parsed.settings.venues);
-                appState.settings = {
-                  ...DEFAULT_SETTINGS,
-                  ...parsed.settings,
-                  venueSchemaVersion: VENUE_SCHEMA_VERSION,
-                  venues: importedVenues
-                };
-              }
-              appState.records = parsed.records;
-              appState.selectedIds.clear();
-              saveAppState();
-              populateFormSelects();
-              renderSettingsUI();
-              renderRecordsTable();
-              showToast(`已成功還原 ${parsed.records.length} 筆排課與系統設定！`, 'success');
-            }
-          );
-        } catch (err) {
-          showToast('讀取 JSON 備份檔失敗，請確認檔案格式是否正確', 'error');
-        } finally {
-          event.target.value = '';
-        }
-      };
-      reader.readAsText(file);
-    }
+          return true;
+        });
+      }
 
-    function confirmClearAllRecords() {
-      openConfirmModal(
-        '清空全部排課紀錄',
-        '確定要刪除目前所有的排課紀錄嗎？此動作無法復原（建議先下載 JSON 備份）。',
-        () => {
-          appState.records = [];
-          appState.selectedIds.clear();
+      function renderRecordsTable() {
+        try {
+          updateNavBadge();
+          const filtered = getFilteredRecords();
+          const tbody = document.getElementById('records-table-body');
+          const mobileList = document.getElementById('records-mobile-list');
+          const emptyState = document.getElementById('empty-records-state');
+          const summaryHint = document.getElementById('table-summary-hint');
+
+          // 更新頂部 KPI
+          const totals = filtered.reduce((acc, r) => {
+            acc.rev += Number(r.totalRevenue || 0);
+            acc.cost += Number(r.totalCost || 0);
+            acc.gross += Number(r.grossProfit || 0);
+            acc.comm += Number(r.commissionAmount || 0);
+            acc.net += Number(r.netTakeHome || 0);
+            return acc;
+          }, { rev: 0, cost: 0, gross: 0, comm: 0, net: 0 });
+
+          document.getElementById('kpi-count').textContent = `${filtered.length} 場`;
+          document.getElementById('kpi-revenue').textContent = formatCurrency(totals.rev);
+          document.getElementById('kpi-cost').textContent = formatCurrency(totals.cost);
+          document.getElementById('kpi-gross').textContent = formatCurrency(totals.gross);
+          document.getElementById('kpi-commission').textContent = formatCurrency(totals.comm);
+          document.getElementById('kpi-net').textContent = formatCurrency(totals.net);
+
+          if (summaryHint) {
+            summaryHint.textContent = `顯示 ${filtered.length} / ${appState.records.length} 筆紀錄`;
+          }
+
+          if (filtered.length === 0) {
+            if (tbody) tbody.innerHTML = '';
+            if (mobileList) mobileList.innerHTML = '';
+            if (emptyState) emptyState.classList.remove('hidden');
+            updateComboBar();
+            return;
+          }
+
+          if (emptyState) emptyState.classList.add('hidden');
+
+          // 同步全選核取方塊狀態
+          const selectAllBox = document.getElementById('select-all-checkbox');
+          if (selectAllBox) {
+            selectAllBox.checked = filtered.length > 0 && filtered.every(r => appState.selectedIds.has(r.id));
+          }
+
+          if (tbody) {
+            tbody.innerHTML = filtered.map(r => {
+              const checked = appState.selectedIds.has(r.id) ? 'checked' : '';
+              const schemeTag = r.customFee !== null
+                ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">自訂 ${formatCurrency(r.perStudentFee)}/人</span>`
+                : (r.pricingMode === 'early'
+                  ? `<span class="px-1.5 py-0.5 rounded bg-sage-100 text-sage-700 text-[10px] font-bold">早鳥 ${formatCurrency(r.perStudentFee)}/人</span>`
+                  : `<span class="px-1.5 py-0.5 rounded bg-cream-200 text-wood-600 text-[10px] font-bold">原價 ${formatCurrency(r.perStudentFee)}/人</span>`);
+
+              return `
+                <tr class="hover:bg-cream-100/70 transition align-top">
+                  <td class="py-3.5 pl-4 pr-2">
+                    <input type="checkbox" ${checked} onchange="toggleSelectRecord('${r.id}', this.checked)"
+                      class="w-4 h-4 rounded border-cream-300 text-sage-600 focus:ring-sage-500 cursor-pointer mt-1" />
+                  </td>
+                  <td class="py-3.5 px-3 whitespace-nowrap">
+                    <div class="font-bold text-stone-800">${r.date} <span class="text-xs px-1.5 py-0.5 rounded bg-sage-50 text-sage-700 border border-sage-200">${r.period || ''}</span></div>
+                    <div class="text-xs text-stone-500 mt-0.5">${r.startTime} - ${r.endTime}</div>
+                    <div class="text-[11px] text-wood-600 mt-0.5">授課 ${r.teachingHours}h / 租場 ${r.rentalHours}h</div>
+                  </td>
+                  <td class="py-3.5 px-3">
+                    <div class="font-bold text-stone-800">${r.venueName}</div>
+                    <div class="text-xs text-wood-600 mt-0.5">${r.locationDetail || '未填寫詳細地點'}</div>
+                  </td>
+                  <td class="py-3.5 px-3">
+                    <div class="font-bold text-sage-800">${r.courseName}</div>
+                    <div class="text-xs text-stone-600 mt-0.5">學生 ${r.students} 人 + 師資助教 ${r.staff} 人</div>
+                    <div class="mt-1 flex flex-wrap items-center gap-1">${schemeTag}</div>
+                    ${r.notes ? `<div class="text-[11px] text-stone-500 mt-1">備註：${r.notes}</div>` : ''}
+                  </td>
+                  <td class="py-3.5 px-3 text-right font-semibold text-stone-800 whitespace-nowrap">${formatCurrency(r.totalRevenue)}</td>
+                  <td class="py-3.5 px-3 text-right font-semibold text-rose-700 whitespace-nowrap">-${formatCurrency(r.totalCost)}</td>
+                  <td class="py-3.5 px-3 text-right font-bold text-wood-600 whitespace-nowrap">${formatCurrency(r.grossProfit)}</td>
+                  <td class="py-3.5 px-3 text-right font-semibold text-amber-700 whitespace-nowrap">-${formatCurrency(r.commissionAmount)}</td>
+                  <td class="py-3.5 px-3 text-right font-extrabold text-sage-700 whitespace-nowrap">${formatCurrency(r.netTakeHome)}</td>
+                  <td class="py-3.5 pl-2 pr-4 text-center whitespace-nowrap">
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" onclick="editRecord('${r.id}')" title="編輯" class="p-1.5 rounded-lg text-stone-600 hover:text-sage-700 hover:bg-sage-100 transition">
+                        <i class="ph ph-pencil-simple text-base"></i>
+                      </button>
+                      <button type="button" onclick="duplicateRecord('${r.id}')" title="複製並順延一週" class="p-1.5 rounded-lg text-stone-600 hover:text-wood-600 hover:bg-cream-200 transition">
+                        <i class="ph ph-copy text-base"></i>
+                      </button>
+                      <button type="button" onclick="deleteRecord('${r.id}')" title="刪除" class="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition">
+                        <i class="ph ph-trash text-base"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('');
+          }
+
+          if (mobileList) {
+            mobileList.innerHTML = filtered.map(r => {
+              const checked = appState.selectedIds.has(r.id) ? 'checked' : '';
+              return `
+                <div class="p-4 space-y-3 bg-cream-50">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-start gap-2.5">
+                      <input type="checkbox" ${checked} onchange="toggleSelectRecord('${r.id}', this.checked)"
+                        class="w-4 h-4 rounded border-cream-300 text-sage-600 focus:ring-sage-500 cursor-pointer mt-1" />
+                      <div>
+                        <div class="text-xs font-bold text-sage-700">${r.date}・${r.period || ''} (${r.startTime}-${r.endTime})</div>
+                        <div class="text-sm font-bold text-stone-800 mt-0.5">${r.courseName}</div>
+                        <div class="text-xs text-stone-600">${r.venueName}｜${r.locationDetail || '未填寫地點'}</div>
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" onclick="editRecord('${r.id}')" class="p-1.5 rounded-lg bg-cream-200/70 text-stone-700"><i class="ph ph-pencil-simple"></i></button>
+                      <button type="button" onclick="duplicateRecord('${r.id}')" class="p-1.5 rounded-lg bg-cream-200/70 text-stone-700"><i class="ph ph-copy"></i></button>
+                      <button type="button" onclick="deleteRecord('${r.id}')" class="p-1.5 rounded-lg bg-rose-50 text-rose-600"><i class="ph ph-trash"></i></button>
+                    </div>
+                  </div>
+                  <div class="grid grid-cols-3 gap-2 bg-cream-100 rounded-xl p-2.5 text-center border border-cream-200">
+                    <div>
+                      <span class="text-[10px] text-stone-500 block">總收入</span>
+                      <span class="text-xs font-bold text-stone-800">${formatCurrency(r.totalRevenue)}</span>
+                    </div>
+                    <div>
+                      <span class="text-[10px] text-stone-500 block">總支出</span>
+                      <span class="text-xs font-bold text-rose-700">-${formatCurrency(r.totalCost)}</span>
+                    </div>
+                    <div>
+                      <span class="text-[10px] text-sage-700 font-bold block">實拿淨利</span>
+                      <span class="text-xs font-extrabold text-sage-700">${formatCurrency(r.netTakeHome)}</span>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('');
+          }
+
+          updateComboBar();
+        } catch (err) {
+          console.error('渲染課表失敗:', err);
+        }
+      }
+
+      function toggleSelectRecord(id, isChecked) {
+        if (isChecked) {
+          appState.selectedIds.add(id);
+        } else {
+          appState.selectedIds.delete(id);
+        }
+        updateComboBar();
+        const filtered = getFilteredRecords();
+        const selectAllBox = document.getElementById('select-all-checkbox');
+        if (selectAllBox) {
+          selectAllBox.checked = filtered.length > 0 && filtered.every(r => appState.selectedIds.has(r.id));
+        }
+      }
+
+      function toggleSelectAll(isChecked) {
+        const filtered = getFilteredRecords();
+        if (isChecked) {
+          filtered.forEach(r => appState.selectedIds.add(r.id));
+        } else {
+          filtered.forEach(r => appState.selectedIds.delete(r.id));
+        }
+        renderRecordsTable();
+      }
+
+      function clearSelection() {
+        appState.selectedIds.clear();
+        renderRecordsTable();
+      }
+
+      function updateComboBar() {
+        const bar = document.getElementById('combo-calculator-bar');
+        if (!bar) return;
+
+        const selectedRecords = appState.records.filter(r => appState.selectedIds.has(r.id));
+        if (selectedRecords.length === 0) {
+          bar.classList.add('hidden');
+          return;
+        }
+
+        bar.classList.remove('hidden');
+        document.getElementById('combo-selected-count').textContent = `已選 ${selectedRecords.length} 場`;
+
+        const sum = selectedRecords.reduce((acc, r) => {
+          acc.rev += Number(r.totalRevenue || 0);
+          acc.cost += Number(r.totalCost || 0);
+          acc.gross += Number(r.grossProfit || 0);
+          acc.comm += Number(r.commissionAmount || 0);
+          acc.net += Number(r.netTakeHome || 0);
+          return acc;
+        }, { rev: 0, cost: 0, gross: 0, comm: 0, net: 0 });
+
+        document.getElementById('combo-revenue').textContent = formatCurrency(sum.rev);
+        document.getElementById('combo-cost').textContent = `-${formatCurrency(sum.cost)}`;
+        document.getElementById('combo-gross').textContent = formatCurrency(sum.gross);
+        document.getElementById('combo-commission').textContent = `-${formatCurrency(sum.comm)}`;
+        document.getElementById('combo-net').textContent = formatCurrency(sum.net);
+      }
+
+      function editRecord(id) {
+        const rec = appState.records.find(r => r.id === id);
+        if (!rec) return;
+
+        switchTab('entry');
+        document.getElementById('edit-record-id').value = rec.id;
+        document.getElementById('form-mode-badge').textContent = '編輯模式';
+        document.getElementById('form-mode-badge').className = 'px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-100 text-amber-800';
+        document.getElementById('form-title').textContent = `正在編輯：${rec.date} ${rec.courseName}`;
+        document.getElementById('submit-record-btn').innerHTML = '<i class="ph-fill ph-floppy-disk text-lg"></i><span>更新排課紀錄</span>';
+        document.getElementById('cancel-edit-btn').classList.remove('hidden');
+
+        document.getElementById('input-date').value = rec.date;
+        document.getElementById('input-period').value = rec.period || '上午';
+        document.getElementById('input-start-time').value = rec.startTime;
+        document.getElementById('input-end-time').value = rec.endTime;
+        if (appState.settings.venues.some(v => v.id === rec.venueId)) {
+          document.getElementById('input-venue').value = rec.venueId;
+        }
+        document.getElementById('input-rental-hours').value = rec.rentalHours;
+        document.getElementById('input-location-detail').value = rec.locationDetail || '';
+        if (appState.settings.courses.some(c => c.id === rec.courseId)) {
+          document.getElementById('input-course').value = rec.courseId;
+        }
+        document.getElementById('input-teaching-hours').value = rec.teachingHours;
+        document.getElementById('input-students').value = rec.students;
+        document.getElementById('input-staff').value = rec.staff;
+        setPricingMode(rec.pricingMode || 'early');
+        document.getElementById('input-custom-fee').value = rec.customFee !== null ? rec.customFee : '';
+        document.getElementById('input-extra-income').value = rec.extraIncome || 0;
+        document.getElementById('input-extra-expense').value = rec.extraExpense || 0;
+        document.getElementById('input-extra-income-note').value = rec.extraIncomeNote || '';
+        document.getElementById('input-extra-expense-note').value = rec.extraExpenseNote || '';
+        document.getElementById('input-notes').value = rec.notes || '';
+
+        calculateLivePreview();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function duplicateRecord(id) {
+        const rec = appState.records.find(r => r.id === id);
+        if (!rec) return;
+
+        switchTab('entry');
+        resetForm();
+        const nextWeek = addDaysToDateString(rec.date, 7);
+        document.getElementById('input-date').value = nextWeek;
+        document.getElementById('input-period').value = rec.period || '上午';
+        document.getElementById('input-start-time').value = rec.startTime;
+        document.getElementById('input-end-time').value = rec.endTime;
+        if (appState.settings.venues.some(v => v.id === rec.venueId)) {
+          document.getElementById('input-venue').value = rec.venueId;
+        }
+        document.getElementById('input-rental-hours').value = rec.rentalHours;
+        document.getElementById('input-location-detail').value = rec.locationDetail || '';
+        if (appState.settings.courses.some(c => c.id === rec.courseId)) {
+          document.getElementById('input-course').value = rec.courseId;
+        }
+        document.getElementById('input-teaching-hours').value = rec.teachingHours;
+        document.getElementById('input-students').value = rec.students;
+        document.getElementById('input-staff').value = rec.staff;
+        setPricingMode(rec.pricingMode || 'early');
+        document.getElementById('input-custom-fee').value = rec.customFee !== null ? rec.customFee : '';
+        document.getElementById('input-extra-income').value = rec.extraIncome || 0;
+        document.getElementById('input-extra-expense').value = rec.extraExpense || 0;
+        document.getElementById('input-extra-income-note').value = rec.extraIncomeNote || '';
+        document.getElementById('input-extra-expense-note').value = rec.extraExpenseNote || '';
+        document.getElementById('input-notes').value = rec.notes || '';
+
+        calculateLivePreview();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast(`已複製課程並將日期預設順延一週 (${nextWeek})`, 'info');
+      }
+
+      function deleteRecord(id) {
+        openConfirmModal('刪除排課紀錄', '確定要刪除這筆排課與財務紀錄嗎？刪除後無法復原。', () => {
+          appState.records = appState.records.filter(r => r.id !== id);
+          appState.selectedIds.delete(id);
           saveAppState();
           renderRecordsTable();
-          showToast('已清空所有排課紀錄，您可以開始正式記帳！', 'success');
+          showToast('已刪除該筆排課紀錄', 'success');
+        });
+      }
+
+      // -----------------------------------------------------------
+      // 7. 分頁三：費率與場地參數管理
+      // -----------------------------------------------------------
+      function renderSettingsUI() {
+        document.getElementById('setting-early-discount').value = appState.settings.earlyDiscount;
+        document.getElementById('setting-commission-rate').value = appState.settings.commissionRate;
+
+        const venuesEl = document.getElementById('settings-venues-list');
+        if (venuesEl) {
+          venuesEl.innerHTML = appState.settings.venues.map(v => `
+            <div class="p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-stone-800">${v.name} <span class="text-stone-400 font-normal">(上限 ${v.capacity} 人)</span></div>
+                <div class="text-[11px] text-stone-500 mt-0.5">${v.note || '標準計時場地'}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center bg-sage-50 border border-sage-200 rounded-lg px-2 py-1">
+                  <span class="text-xs font-bold text-sage-700 mr-1">$</span>
+                  <input type="number" min="0" value="${v.hourlyRate}" onchange="updateVenueRate('${v.id}', this.value)"
+                    aria-label="${v.name}每小時租金"
+                    class="w-16 bg-transparent text-xs font-bold text-sage-700 focus:outline-none text-right" />
+                  <span class="text-[11px] text-sage-600 ml-0.5">/hr</span>
+                </div>
+                ${appState.settings.venues.length > 1 ? `
+                  <button type="button" onclick="removeVenue('${v.id}')" class="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50" title="刪除場地">
+                    <i class="ph ph-trash"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `).join('');
         }
-      );
-    }
 
-    // -----------------------------------------------------------
-    // 9. 工具函式 (日期、貨幣格式化、Toast 提示、Modal)
-    // -----------------------------------------------------------
-    function formatCurrency(num) {
-      const n = Math.round(Number(num) || 0);
-      return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('zh-TW');
-    }
+        const coursesEl = document.getElementById('settings-courses-list');
+        if (coursesEl) {
+          coursesEl.innerHTML = appState.settings.courses.map(c => `
+            <div class="p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-stone-800">${c.name}</div>
+                <div class="text-[11px] text-stone-500 mt-0.5">預設單堂授課 ${c.defaultHours} 小時</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2.5 py-1 rounded-lg bg-cream-100 text-wood-600 text-xs font-bold border border-cream-300">$${c.hourlyRate}/hr/人</span>
+                ${appState.settings.courses.length > 1 ? `
+                  <button type="button" onclick="removeCourseType('${c.id}')" class="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50" title="刪除課程">
+                    <i class="ph ph-trash"></i>
+                  </button>
+                ` : ''}
+              </div>
+            </div>
+          `).join('');
+        }
+      }
 
-    function getTodayString() {
-      const now = new Date();
-      const y = now.getFullYear();
-      const m = String(now.getMonth() + 1).padStart(2, '0');
-      const d = String(now.getDate()).padStart(2, '0');
-      return `${y}-${m}-${d}`;
-    }
+      function saveGlobalRates() {
+        const early = parseFloat(document.getElementById('setting-early-discount').value);
+        const comm = parseFloat(document.getElementById('setting-commission-rate').value);
 
-    function getOffsetDateString(daysOffset) {
-      const d = new Date();
-      d.setDate(d.getDate() + daysOffset);
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
+        if (isNaN(early) || early <= 0 || early > 1) {
+          showToast('早鳥折數請輸入 0.1 至 1.0 之間的數值（例如 0.95）', 'error');
+          return;
+        }
+        if (isNaN(comm) || comm < 0 || comm > 1) {
+          showToast('司機抽成比例請輸入 0 至 1.0 之間的數值（例如 0.20）', 'error');
+          return;
+        }
 
-    function addDaysToDateString(dateStr, days) {
-      const [y, m, d] = dateStr.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      dt.setDate(dt.getDate() + days);
-      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-    }
+        appState.settings.earlyDiscount = early;
+        appState.settings.commissionRate = comm;
+        saveAppState();
+        populateFormSelects();
+        calculateLivePreview();
+        showToast('已更新全域折數與司機抽成比例！', 'success');
+      }
 
-    function setDefaultDateToday() {
-      const dateInput = document.getElementById('input-date');
-      if (dateInput) dateInput.value = getTodayString();
-    }
+      function addVenue() {
+        const name = document.getElementById('new-venue-name').value.trim();
+        const capacity = parseInt(document.getElementById('new-venue-capacity').value) || 8;
+        const hourlyRate = parseFloat(document.getElementById('new-venue-rate').value);
+        const note = document.getElementById('new-venue-note').value.trim();
 
-    function triggerDownload(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }
+        if (!name || isNaN(hourlyRate) || hourlyRate < 0) {
+          showToast('請完整填寫場地名稱與每小時租金', 'error');
+          return;
+        }
 
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
+        appState.settings.venues.push({
+          id: 'v_' + Date.now(),
+          name,
+          minCapacity: 1,
+          capacity,
+          hourlyRate,
+          note
+        });
 
-      const styles = {
-        success: 'bg-sage-800 text-white border-sage-600',
-        error: 'bg-rose-800 text-white border-rose-600',
-        info: 'bg-wood-600 text-white border-wood-400'
-      };
-      const icons = {
-        success: 'ph-check-circle',
-        error: 'ph-warning-circle',
-        info: 'ph-info'
-      };
+        document.getElementById('new-venue-name').value = '';
+        document.getElementById('new-venue-capacity').value = '';
+        document.getElementById('new-venue-rate').value = '';
+        document.getElementById('new-venue-note').value = '';
 
-      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold transition-all duration-300 transform translate-y-2 opacity-0 ${styles[type] || styles.success}`;
-      toast.innerHTML = `<i class="ph-fill ${icons[type] || icons.success} text-base shrink-0"></i><span>${message}</span>`;
+        saveAppState();
+        renderSettingsUI();
+        populateFormSelects();
+        showToast(`已新增場地「${name}」`, 'success');
+      }
 
-      container.appendChild(toast);
-      requestAnimationFrame(() => {
-        toast.classList.remove('translate-y-2', 'opacity-0');
-      });
+      function updateVenueRate(id, newRateRaw) {
+        const rate = parseFloat(newRateRaw);
+        if (isNaN(rate) || rate < 0) {
+          showToast('請輸入有效的場地每小時租金', 'error');
+          renderSettingsUI();
+          return;
+        }
+        const venue = appState.settings.venues.find(v => v.id === id);
+        if (venue) {
+          venue.hourlyRate = rate;
+          saveAppState();
+          populateFormSelects();
+          calculateLivePreview();
+          showToast(`已更新「${venue.name}」租金為 $${rate}/hr`, 'success');
+        }
+      }
 
-      setTimeout(() => {
-        toast.classList.add('opacity-0', 'translate-y-2');
-        setTimeout(() => toast.remove(), 300);
-      }, 3200);
-    }
+      function removeVenue(id) {
+        appState.settings.venues = appState.settings.venues.filter(v => v.id !== id);
+        saveAppState();
+        renderSettingsUI();
+        populateFormSelects();
+        showToast('已移除該場地規格', 'info');
+      }
 
-    function openConfirmModal(title, message, onConfirm) {
-      const modal = document.getElementById('confirm-modal');
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
+      function addCourseType() {
+        const name = document.getElementById('new-course-name').value.trim();
+        const hourlyRate = parseFloat(document.getElementById('new-course-rate').value);
+        const defaultHours = parseFloat(document.getElementById('new-course-hours').value) || 3;
 
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+        if (!name || isNaN(hourlyRate) || hourlyRate < 0) {
+          showToast('請完整填寫課程名稱與單人時薪', 'error');
+          return;
+        }
 
-      const cancelBtn = document.getElementById('confirm-cancel-btn');
-      const okBtn = document.getElementById('confirm-ok-btn');
+        appState.settings.courses.push({
+          id: 'c_' + Date.now(),
+          name,
+          hourlyRate,
+          defaultHours
+        });
 
-      const cleanup = () => {
+        document.getElementById('new-course-name').value = '';
+        document.getElementById('new-course-rate').value = '';
+        document.getElementById('new-course-hours').value = '';
+
+        saveAppState();
+        renderSettingsUI();
+        populateFormSelects();
+        showToast(`已新增課程級別「${name}」`, 'success');
+      }
+
+      function removeCourseType(id) {
+        appState.settings.courses = appState.settings.courses.filter(c => c.id !== id);
+        saveAppState();
+        renderSettingsUI();
+        populateFormSelects();
+        showToast('已移除該課程級別', 'info');
+      }
+
+      function confirmResetDefaults() {
+        openConfirmModal('還原預設費率', '確定要將場地清單（含最新小/大會議室 7 種級距）、課程時薪與折數還原為標準預設值嗎？（既有的排課紀錄不會受到影響）', () => {
+          appState.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+          saveAppState();
+          renderSettingsUI();
+          populateFormSelects();
+          calculateLivePreview();
+          showToast('已還原為標準預設場地與課程費率參數', 'success');
+        });
+      }
+
+      // -----------------------------------------------------------
+      // 8. 分頁四：報表匯出 (CSV) 與資料備份還原 (JSON)
+      // -----------------------------------------------------------
+      function exportToCSV() {
+        if (appState.records.length === 0) {
+          showToast('目前沒有可匯出的排課紀錄', 'error');
+          return;
+        }
+
+        const headers = [
+          '上課日期', '上課時段', '開始時間', '結束時間', '上課地點/地址', '租借場地規格',
+          '場地時薪', '場地租借時數', '課程級別', '單人時薪', '實際授課時數',
+          '學生人數', '師資助教人數', '計價方案', '單人學費', '學費總收入',
+          '額外收入', '額外收入說明', '總收入合計', '場地租金支出', '額外支出',
+          '額外支出說明', '總支出成本', '淨賺毛利', '司機抽成', '扣除抽成後實拿淨利', '備註'
+        ];
+
+        const rows = appState.records.map(r => [
+          r.date,
+          r.period || '',
+          r.startTime,
+          r.endTime,
+          r.locationDetail || '',
+          r.venueName,
+          r.venueHourlyRate,
+          r.rentalHours,
+          r.courseName,
+          r.courseHourlyRate,
+          r.teachingHours,
+          r.students,
+          r.staff,
+          r.customFee !== null ? '自訂單價' : (r.pricingMode === 'early' ? '早鳥優惠' : '原價計費'),
+          r.perStudentFee,
+          r.tuitionTotal,
+          r.extraIncome,
+          r.extraIncomeNote || '',
+          r.totalRevenue,
+          r.venueCost,
+          r.extraExpense,
+          r.extraExpenseNote || '',
+          r.totalCost,
+          r.grossProfit,
+          r.commissionAmount,
+          r.netTakeHome,
+          r.notes || ''
+        ]);
+
+        const totals = appState.records.reduce((acc, r) => {
+          acc.rev += r.totalRevenue;
+          acc.cost += r.totalCost;
+          acc.gross += r.grossProfit;
+          acc.comm += r.commissionAmount;
+          acc.net += r.netTakeHome;
+          return acc;
+        }, { rev: 0, cost: 0, gross: 0, comm: 0, net: 0 });
+
+        rows.push([
+          '合計總計', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '',
+          '', '', totals.rev, '', '', '', totals.cost, totals.gross, totals.comm, totals.net, ''
+        ]);
+
+        const escapeCSV = (val) => {
+          const str = String(val ?? '');
+          if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+            return `"${str.replace(/"/g, '""')}"`;
+          }
+          return str;
+        };
+
+        const csvContent = '\uFEFF' + [
+          headers.map(escapeCSV).join(','),
+          ...rows.map(row => row.map(escapeCSV).join(','))
+        ].join('\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const dateStamp = getTodayString().replace(/-/g, '_');
+        triggerDownload(blob, `課程財務明細_${dateStamp}.csv`);
+        showToast('已成功匯出 Excel CSV 財務明細報表！', 'success');
+      }
+
+      function exportToJSON() {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          version: '3.0',
+          settings: appState.settings,
+          records: appState.records
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const dateStamp = getTodayString().replace(/-/g, '_');
+        triggerDownload(blob, `課程財務系統備份_${dateStamp}.json`);
+        showToast('已下載完整 JSON 系統備份檔！', 'success');
+      }
+
+      function importFromJSON(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (!parsed || !Array.isArray(parsed.records)) {
+              throw new Error('檔案格式不正確');
+            }
+            openConfirmModal(
+              '確認還原備份資料',
+              `偵測到備份檔內含 ${parsed.records.length} 筆排課紀錄。還原將會覆蓋目前畫面上的資料，確定要繼續嗎？`,
+              () => {
+                if (parsed.settings) {
+                  const importedVenues = sanitizeVenuesList(parsed.settings.venues);
+                  appState.settings = {
+                    ...DEFAULT_SETTINGS,
+                    ...parsed.settings,
+                    venueSchemaVersion: VENUE_SCHEMA_VERSION,
+                    venues: importedVenues
+                  };
+                }
+                appState.records = parsed.records;
+                appState.selectedIds.clear();
+                saveAppState();
+                populateFormSelects();
+                populateFilterSelects();
+                renderSettingsUI();
+                renderRecordsTable();
+                showToast(`已成功還原 ${parsed.records.length} 筆排課與系統設定！`, 'success');
+              }
+            );
+          } catch (err) {
+            showToast('讀取 JSON 備份檔失敗，請確認檔案格式是否正確', 'error');
+          } finally {
+            event.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function confirmClearAllRecords() {
+        openConfirmModal(
+          '清空全部排課紀錄',
+          '確定要刪除目前所有的排課紀錄嗎？此動作無法復原（建議先下載 JSON 備份）。',
+          () => {
+            appState.records = [];
+            appState.selectedIds.clear();
+            saveAppState();
+            renderRecordsTable();
+            showToast('已清空所有排課紀錄，您可以開始正式記帳！', 'success');
+          }
+        );
+      }
+
+      // -----------------------------------------------------------
+      // 9. 工具函式 (日期、貨幣格式化、Toast 提示、Modal)
+      // -----------------------------------------------------------
+      function formatCurrency(num) {
+        const n = Math.round(Number(num) || 0);
+        return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('zh-TW');
+      }
+
+      function getTodayString() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function getOffsetDateString(daysOffset) {
+        const d = new Date();
+        d.setDate(d.getDate() + daysOffset);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function addDaysToDateString(dateStr, days) {
+        const [y, m, d] = String(dateStr || getTodayString()).split('-').map(Number);
+        const dt = new Date(y, (m || 1) - 1, d || 1);
+        dt.setDate(dt.getDate() + days);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      }
+
+      function setDefaultDateToday() {
+        const dateInput = document.getElementById('input-date');
+        if (dateInput) dateInput.value = getTodayString();
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+
+        const styles = {
+          success: 'bg-sage-800 text-white border-sage-600',
+          error: 'bg-rose-800 text-white border-rose-600',
+          info: 'bg-wood-600 text-white border-wood-400'
+        };
+        const icons = {
+          success: 'ph-check-circle',
+          error: 'ph-warning-circle',
+          info: 'ph-info'
+        };
+
+        toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold transition-all duration-300 transform translate-y-2 opacity-0 ${styles[type] || styles.success}`;
+        toast.innerHTML = `<i class="ph-fill ${icons[type] || icons.success} text-base shrink-0"></i><span>${message}</span>`;
+
+        container.appendChild(toast);
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      function openConfirmModal(title, message, onConfirm) {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        const cancelBtn = document.getElementById('confirm-cancel-btn');
+        const okBtn = document.getElementById('confirm-ok-btn');
+
+        const cleanup = () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          cancelBtn.onclick = null;
+          okBtn.onclick = null;
+        };
+
+        cancelBtn.onclick = cleanup;
+        okBtn.onclick = () => {
+          cleanup();
+          onConfirm();
+        };
+      }
+
+      // -----------------------------------------------------------
+      // 10. 原生 HTML5 Canvas 高解析度 A4 圖片報表生成引擎
+      // -----------------------------------------------------------
+      function openA4Modal(scope = 'filtered') {
+        const targetRecords = scope === 'selected'
+          ? appState.records.filter(r => appState.selectedIds.has(r.id))
+          : getFilteredRecords();
+
+        if (targetRecords.length === 0) {
+          showToast(scope === 'selected' ? '請先勾選至少一筆課程再匯出' : '目前沒有可生成報表的排課紀錄', 'error');
+          return;
+        }
+
+        appState.a4Config.scope = scope;
+        document.getElementById('a4-selected-badge').textContent = appState.selectedIds.size;
+
+        const monthVal = document.getElementById('filter-month')?.value || '';
+        const defaultSub = scope === 'selected'
+          ? `精選組合場次總覽（共 ${targetRecords.length} 場課程）`
+          : (monthVal ? `${monthVal} 月份排課與場地財務明細` : `全期間排課與場地總表（共 ${targetRecords.length} 場）`);
+        document.getElementById('a4-custom-subtitle').value = defaultSub;
+
+        updateA4ModalButtons();
+
+        const modal = document.getElementById('a4-export-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+
+        renderA4Canvas();
+      }
+
+      function closeA4Modal() {
+        const modal = document.getElementById('a4-export-modal');
         modal.classList.add('hidden');
         modal.classList.remove('flex');
-        cancelBtn.onclick = null;
-        okBtn.onclick = null;
-      };
-
-      cancelBtn.onclick = cleanup;
-      okBtn.onclick = () => {
-        cleanup();
-        onConfirm();
-      };
-    }
-
-    // -----------------------------------------------------------
-    // 10. 原生 HTML5 Canvas 高解析度 A4 圖片報表生成引擎
-    // -----------------------------------------------------------
-    function openA4Modal(scope = 'filtered') {
-      const targetRecords = scope === 'selected'
-        ? appState.records.filter(r => appState.selectedIds.has(r.id))
-        : getFilteredRecords();
-
-      if (targetRecords.length === 0) {
-        showToast(scope === 'selected' ? '請先勾選至少一筆課程再匯出' : '目前沒有可生成報表的排課紀錄', 'error');
-        return;
       }
 
-      appState.a4Config.scope = scope;
-      document.getElementById('a4-selected-badge').textContent = appState.selectedIds.size;
-
-      // 自動生成預設副標題
-      const monthVal = document.getElementById('filter-month').value;
-      const defaultSub = scope === 'selected'
-        ? `精選組合場次總覽（共 ${targetRecords.length} 場課程）`
-        : (monthVal ? `${monthVal} 月份排課與場地財務明細` : `全期間排課與場地總表（共 ${targetRecords.length} 場）`);
-      document.getElementById('a4-custom-subtitle').value = defaultSub;
-
-      updateA4ModalButtons();
-
-      const modal = document.getElementById('a4-export-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      renderA4Canvas();
-    }
-
-    function closeA4Modal() {
-      const modal = document.getElementById('a4-export-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function setA4Scope(scope) {
-      if (scope === 'selected' && appState.selectedIds.size === 0) {
-        showToast('目前尚未勾選任何場次，已維持顯示目前篩選課表', 'info');
-        return;
-      }
-      appState.a4Config.scope = scope;
-      updateA4ModalButtons();
-      renderA4Canvas();
-    }
-
-    function setA4Mode(mode) {
-      appState.a4Config.mode = mode;
-      const titleInput = document.getElementById('a4-custom-title');
-      if (mode === 'schedule' && titleInput.value === '課程場地與損益財務總表') {
-        titleInput.value = '課程場地與師資排程總表';
-      } else if (mode === 'finance' && titleInput.value === '課程場地與師資排程總表') {
-        titleInput.value = '課程場地與損益財務總表';
-      }
-      updateA4ModalButtons();
-      renderA4Canvas();
-    }
-
-    function updateA4ModalButtons() {
-      const { scope, mode } = appState.a4Config;
-
-      // Scope 按鈕樣式
-      const btnFiltered = document.getElementById('a4-scope-filtered');
-      const btnSelected = document.getElementById('a4-scope-selected');
-      if (scope === 'filtered') {
-        btnFiltered.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-sage-600 text-white shadow-xs';
-        btnSelected.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition text-stone-600 hover:bg-cream-50';
-      } else {
-        btnSelected.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-sage-600 text-white shadow-xs';
-        btnFiltered.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition text-stone-600 hover:bg-cream-50';
+      function setA4Scope(scope) {
+        if (scope === 'selected' && appState.selectedIds.size === 0) {
+          showToast('目前尚未勾選任何場次，已維持顯示目前篩選課表', 'info');
+          return;
+        }
+        appState.a4Config.scope = scope;
+        updateA4ModalButtons();
+        renderA4Canvas();
       }
 
-      // Mode 卡片樣式
-      const cardFin = document.getElementById('a4-mode-finance');
-      const cardSch = document.getElementById('a4-mode-schedule');
-      const iconFin = document.getElementById('a4-icon-finance');
-      const iconSch = document.getElementById('a4-icon-schedule');
-
-      if (mode === 'finance') {
-        cardFin.className = 'w-full text-left p-3 rounded-xl border-2 border-sage-600 bg-sage-50 transition';
-        iconFin.className = 'ph-fill ph-check-circle text-sage-600 text-base';
-        cardSch.className = 'w-full text-left p-3 rounded-xl border border-cream-300 bg-white hover:bg-cream-50 transition';
-        iconSch.className = 'ph ph-circle text-stone-400 text-base';
-      } else {
-        cardSch.className = 'w-full text-left p-3 rounded-xl border-2 border-sage-600 bg-sage-50 transition';
-        iconSch.className = 'ph-fill ph-check-circle text-sage-600 text-base';
-        cardFin.className = 'w-full text-left p-3 rounded-xl border border-cream-300 bg-white hover:bg-cream-50 transition';
-        iconFin.className = 'ph ph-circle text-stone-400 text-base';
-      }
-    }
-
-    function getA4TargetRecords() {
-      const list = appState.a4Config.scope === 'selected'
-        ? appState.records.filter(r => appState.selectedIds.has(r.id))
-        : getFilteredRecords();
-      // 報表上依日期正序排列（由早到晚更符合閱讀習慣）
-      return [...list].sort((a, b) => {
-        if (a.date !== b.date) return a.date.localeCompare(b.date);
-        return a.startTime.localeCompare(b.startTime);
-      });
-    }
-
-    function renderA4Canvas() {
-      const canvas = document.getElementById('a4-preview-canvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-
-      const W = 1654; // A4 @ 200 DPI 寬度
-      const H = 2339; // A4 @ 200 DPI 高度
-      const margin = 90;
-      const contentW = W - margin * 2;
-
-      const records = getA4TargetRecords();
-      const isFinance = appState.a4Config.mode === 'finance';
-      const titleText = document.getElementById('a4-custom-title').value.trim() || '課程場地與損益財務總表';
-      const subTitleText = document.getElementById('a4-custom-subtitle').value.trim() || '';
-      const footerNote = document.getElementById('a4-custom-footer').value.trim() || '';
-
-      // 1. 鋪設奶油米白底色紙張
-      ctx.fillStyle = '#FFFDF9';
-      ctx.fillRect(0, 0, W, H);
-
-      // 頂部鼠尾草綠裝飾色帶
-      ctx.fillStyle = '#4A6354';
-      ctx.fillRect(0, 0, W, 28);
-
-      // 外框細線
-      ctx.strokeStyle = '#E2DDD0';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(45, 52, W - 90, H - 104);
-
-      let cursorY = 120;
-
-      // 2. 報表頁首區 (Header)
-      ctx.fillStyle = '#5E7A69';
-      ctx.font = 'bold 22px "Inter", "Noto Sans TC", sans-serif';
-      ctx.fillText(isFinance ? 'COURSE VENUE & FINANCIAL REPORT' : 'COURSE SCHEDULE & VENUE SHEET', margin, cursorY);
-
-      cursorY += 54;
-      ctx.fillStyle = '#25322B';
-      ctx.font = 'bold 50px "Inter", "Noto Sans TC", sans-serif';
-      ctx.fillText(titleText, margin, cursorY);
-
-      // 右上角製表日期徽章
-      const genDateStr = `製表日期：${getTodayString()}`;
-      ctx.font = '500 22px "Inter", "Noto Sans TC", sans-serif';
-      const dateW = ctx.measureText(genDateStr).width;
-      drawRoundedRect(ctx, W - margin - dateW - 36, cursorY - 38, dateW + 36, 48, 12, '#F4F7F5', '#CBD9D0');
-      ctx.fillStyle = '#3B4F43';
-      ctx.fillText(genDateStr, W - margin - dateW - 18, cursorY - 6);
-
-      if (subTitleText) {
-        cursorY += 42;
-        ctx.fillStyle = '#735740';
-        ctx.font = '500 26px "Inter", "Noto Sans TC", sans-serif';
-        ctx.fillText(subTitleText, margin, cursorY);
+      function setA4Mode(mode) {
+        appState.a4Config.mode = mode;
+        const titleInput = document.getElementById('a4-custom-title');
+        if (mode === 'schedule' && titleInput.value === '課程場地與損益財務總表') {
+          titleInput.value = '課程場地與師資排程總表';
+        } else if (mode === 'finance' && titleInput.value === '課程場地與師資排程總表') {
+          titleInput.value = '課程場地與損益財務總表';
+        }
+        updateA4ModalButtons();
+        renderA4Canvas();
       }
 
-      cursorY += 36;
-      // 分隔線
-      ctx.strokeStyle = '#CBD9D0';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(margin, cursorY);
-      ctx.lineTo(W - margin, cursorY);
-      ctx.stroke();
+      function updateA4ModalButtons() {
+        const { scope, mode } = appState.a4Config;
 
-      cursorY += 36;
-
-      // 3. 彙總 KPI 卡片區
-      let sumRev = 0, sumCost = 0, sumGross = 0, sumComm = 0, sumNet = 0, sumStudents = 0, sumTeachHrs = 0, sumRentHrs = 0;
-      records.forEach(r => {
-        sumRev += r.totalRevenue;
-        sumCost += r.totalCost;
-        sumGross += r.grossProfit;
-        sumComm += r.commissionAmount;
-        sumNet += r.netTakeHome;
-        sumStudents += r.students;
-        sumTeachHrs += r.teachingHours;
-        sumRentHrs += r.rentalHours;
-      });
-
-      if (isFinance) {
-        // 財務版：5 張 KPI 卡片
-        const cards = [
-          { label: '總收入合計', value: formatCurrency(sumRev), bg: '#F4F7F5', border: '#CBD9D0', valColor: '#2F3F36' },
-          { label: '場地與雜項支出', value: `-${formatCurrency(sumCost)}`, bg: '#FFF5F5', border: '#FECDD3', valColor: '#BE123C' },
-          { label: '合計淨賺毛利', value: formatCurrency(sumGross), bg: '#F8F6F0', border: '#E2DDD0', valColor: '#735740' },
-          { label: '司機抽成總額', value: `-${formatCurrency(sumComm)}`, bg: '#FFFBEB', border: '#FDE68A', valColor: '#B45309' },
-          { label: '實拿淨利總額', value: formatCurrency(sumNet), bg: '#3B4F43', border: '#2F3F36', valColor: '#6EE7B7', isDark: true }
-        ];
-        const gap = 18;
-        const cardW = (contentW - gap * (cards.length - 1)) / cards.length;
-        const cardH = 128;
-
-        cards.forEach((c, idx) => {
-          const cx = margin + idx * (cardW + gap);
-          drawRoundedRect(ctx, cx, cursorY, cardW, cardH, 16, c.bg, c.border);
-
-          ctx.fillStyle = c.isDark ? '#CBD9D0' : '#57534E';
-          ctx.font = '600 20px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(c.label, cx + 20, cursorY + 42);
-
-          ctx.fillStyle = c.valColor;
-          ctx.font = 'bold 32px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(c.value, cx + 20, cursorY + 95);
-        });
-        cursorY += cardH + 40;
-      } else {
-        // 純行程版：4 張營運統計卡片
-        const cards = [
-          { label: '總排課場次', value: `${records.length} 場`, bg: '#F4F7F5', border: '#CBD9D0', valColor: '#2F3F36' },
-          { label: '累計授課時數', value: `${sumTeachHrs} 小時`, bg: '#F8F6F0', border: '#E2DDD0', valColor: '#735740' },
-          { label: '累計場地租借', value: `${sumRentHrs} 小時`, bg: '#F8F6F0', border: '#E2DDD0', valColor: '#735740' },
-          { label: '服務學生總人次', value: `${sumStudents} 人次`, bg: '#3B4F43', border: '#2F3F36', valColor: '#6EE7B7', isDark: true }
-        ];
-        const gap = 22;
-        const cardW = (contentW - gap * (cards.length - 1)) / cards.length;
-        const cardH = 124;
-
-        cards.forEach((c, idx) => {
-          const cx = margin + idx * (cardW + gap);
-          drawRoundedRect(ctx, cx, cursorY, cardW, cardH, 16, c.bg, c.border);
-
-          ctx.fillStyle = c.isDark ? '#CBD9D0' : '#57534E';
-          ctx.font = '600 21px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(c.label, cx + 22, cursorY + 42);
-
-          ctx.fillStyle = c.valColor;
-          ctx.font = 'bold 34px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(c.value, cx + 22, cursorY + 94);
-        });
-        cursorY += cardH + 40;
-      }
-
-      // 4. 明細表格區
-      const tableHeaderH = 56;
-      drawRoundedRect(ctx, margin, cursorY, contentW, tableHeaderH, 12, '#4A6354', null);
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 21px "Inter", "Noto Sans TC", sans-serif';
-
-      // 定義欄位座標
-      const colsFinance = [
-        { label: '日期 / 時段', x: margin + 18, align: 'left' },
-        { label: '上課地點與場地', x: margin + 250, align: 'left' },
-        { label: '課程與人數', x: margin + 620, align: 'left' },
-        { label: '總收入', x: margin + 1015, align: 'right' },
-        { label: '總支出', x: margin + 1155, align: 'right' },
-        { label: '淨賺毛利', x: margin + 1305, align: 'right' },
-        { label: '實拿淨利', x: margin + contentW - 18, align: 'right' }
-      ];
-
-      const colsSchedule = [
-        { label: '上課日期', x: margin + 20, align: 'left' },
-        { label: '上課時間 (授/租)', x: margin + 210, align: 'left' },
-        { label: '課程級別', x: margin + 470, align: 'left' },
-        { label: '場地規格與詳細地點', x: margin + 780, align: 'left' },
-        { label: '人員配置', x: margin + 1230, align: 'left' },
-        { label: '備註事項', x: margin + contentW - 18, align: 'right' }
-      ];
-
-      const activeCols = isFinance ? colsFinance : colsSchedule;
-      activeCols.forEach(col => {
-        ctx.textAlign = col.align;
-        ctx.fillText(col.label, col.x, cursorY + 36);
-      });
-      ctx.textAlign = 'left';
-
-      cursorY += tableHeaderH + 8;
-
-      // 計算單頁可容納列數（預留底部頁尾空間 200px）
-      const rowHeight = 96;
-      const maxBottomY = H - 210;
-      const maxRows = Math.floor((maxBottomY - cursorY) / rowHeight);
-      const visibleRecords = records.slice(0, maxRows);
-      const omittedCount = records.length - visibleRecords.length;
-
-      document.getElementById('a4-page-info').textContent = omittedCount > 0
-        ? `A4 單頁最多顯示 ${maxRows} 筆明細（另有 ${omittedCount} 筆已計入上方總金額，建議使用月份篩選分批匯出）`
-        : `目前共 ${visibleRecords.length} 筆明細 ・ 完美單頁 A4 排版`;
-
-      visibleRecords.forEach((r, idx) => {
-        // 隔行底色
-        if (idx % 2 === 1) {
-          ctx.fillStyle = '#F8F6F0';
-          ctx.fillRect(margin, cursorY, contentW, rowHeight);
+        const btnFiltered = document.getElementById('a4-scope-filtered');
+        const btnSelected = document.getElementById('a4-scope-selected');
+        if (scope === 'filtered') {
+          btnFiltered.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-sage-600 text-white shadow-xs';
+          btnSelected.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition text-stone-600 hover:bg-cream-50';
+        } else {
+          btnSelected.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-sage-600 text-white shadow-xs';
+          btnFiltered.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition text-stone-600 hover:bg-cream-50';
         }
 
-        // 底部分隔線
-        ctx.strokeStyle = '#EFECE2';
+        const cardFin = document.getElementById('a4-mode-finance');
+        const cardSch = document.getElementById('a4-mode-schedule');
+        const iconFin = document.getElementById('a4-icon-finance');
+        const iconSch = document.getElementById('a4-icon-schedule');
+
+        if (mode === 'finance') {
+          cardFin.className = 'w-full text-left p-3 rounded-xl border-2 border-sage-600 bg-sage-50 transition';
+          iconFin.className = 'ph-fill ph-check-circle text-sage-600 text-base';
+          cardSch.className = 'w-full text-left p-3 rounded-xl border border-cream-300 bg-white hover:bg-cream-50 transition';
+          iconSch.className = 'ph ph-circle text-stone-400 text-base';
+        } else {
+          cardSch.className = 'w-full text-left p-3 rounded-xl border-2 border-sage-600 bg-sage-50 transition';
+          iconSch.className = 'ph-fill ph-check-circle text-sage-600 text-base';
+          cardFin.className = 'w-full text-left p-3 rounded-xl border border-cream-300 bg-white hover:bg-cream-50 transition';
+          iconFin.className = 'ph ph-circle text-stone-400 text-base';
+        }
+      }
+
+      function getA4TargetRecords() {
+        const list = appState.a4Config.scope === 'selected'
+          ? appState.records.filter(r => appState.selectedIds.has(r.id))
+          : getFilteredRecords();
+        return [...list].sort((a, b) => {
+          if (a.date !== b.date) return a.date.localeCompare(b.date);
+          return a.startTime.localeCompare(b.startTime);
+        });
+      }
+
+      function renderA4Canvas() {
+        const canvas = document.getElementById('a4-preview-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+
+        const W = 1654;
+        const H = 2339;
+        const margin = 90;
+        const contentW = W - margin * 2;
+
+        const records = getA4TargetRecords();
+        const isFinance = appState.a4Config.mode === 'finance';
+        const titleText = document.getElementById('a4-custom-title').value.trim() || '課程場地與損益財務總表';
+        const subTitleText = document.getElementById('a4-custom-subtitle').value.trim() || '';
+        const footerNote = document.getElementById('a4-custom-footer').value.trim() || '';
+
+        ctx.fillStyle = '#FFFDF9';
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = '#4A6354';
+        ctx.fillRect(0, 0, W, 28);
+
+        ctx.strokeStyle = '#E2DDD0';
         ctx.lineWidth = 2;
+        ctx.strokeRect(45, 52, W - 90, H - 104);
+
+        let cursorY = 120;
+
+        ctx.fillStyle = '#5E7A69';
+        ctx.font = 'bold 22px "Inter", "Noto Sans TC", sans-serif';
+        ctx.fillText(isFinance ? 'COURSE VENUE & FINANCIAL REPORT' : 'COURSE SCHEDULE & VENUE SHEET', margin, cursorY);
+
+        cursorY += 54;
+        ctx.fillStyle = '#25322B';
+        ctx.font = 'bold 50px "Inter", "Noto Sans TC", sans-serif';
+        ctx.fillText(titleText, margin, cursorY);
+
+        const genDateStr = `製表日期：${getTodayString()}`;
+        ctx.font = '500 22px "Inter", "Noto Sans TC", sans-serif';
+        const dateW = ctx.measureText(genDateStr).width;
+        drawRoundedRect(ctx, W - margin - dateW - 36, cursorY - 38, dateW + 36, 48, 12, '#F4F7F5', '#CBD9D0');
+        ctx.fillStyle = '#3B4F43';
+        ctx.fillText(genDateStr, W - margin - dateW - 18, cursorY - 6);
+
+        if (subTitleText) {
+          cursorY += 42;
+          ctx.fillStyle = '#735740';
+          ctx.font = '500 26px "Inter", "Noto Sans TC", sans-serif';
+          ctx.fillText(subTitleText, margin, cursorY);
+        }
+
+        cursorY += 36;
+        ctx.strokeStyle = '#CBD9D0';
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(margin, cursorY + rowHeight);
-        ctx.lineTo(W - margin, cursorY + rowHeight);
+        ctx.moveTo(margin, cursorY);
+        ctx.lineTo(W - margin, cursorY);
         ctx.stroke();
 
-        const line1Y = cursorY + 38;
-        const line2Y = cursorY + 72;
+        cursorY += 36;
+
+        let sumRev = 0, sumCost = 0, sumGross = 0, sumComm = 0, sumNet = 0, sumStudents = 0, sumTeachHrs = 0, sumRentHrs = 0;
+        records.forEach(r => {
+          sumRev += r.totalRevenue;
+          sumCost += r.totalCost;
+          sumGross += r.grossProfit;
+          sumComm += r.commissionAmount;
+          sumNet += r.netTakeHome;
+          sumStudents += r.students;
+          sumTeachHrs += r.teachingHours;
+          sumRentHrs += r.rentalHours;
+        });
 
         if (isFinance) {
-          // 欄 1：日期 / 時段
-          ctx.fillStyle = '#1C1917';
-          ctx.font = 'bold 22px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(r.date, margin + 18, line1Y);
-          ctx.fillStyle = '#57534E';
-          ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(`${r.startTime}-${r.endTime} (授${r.teachingHours}h)`, margin + 18, line2Y);
+          const cards = [
+            { label: '總收入合計', value: formatCurrency(sumRev), bg: '#F4F7F5', border: '#CBD9D0', valColor: '#2F3F36' },
+            { label: '場地與雜項支出', value: `-${formatCurrency(sumCost)}`, bg: '#FFF5F5', border: '#FECDD3', valColor: '#BE123C' },
+            { label: '合計淨賺毛利', value: formatCurrency(sumGross), bg: '#F8F6F0', border: '#E2DDD0', valColor: '#735740' },
+            { label: '司機抽成總額', value: `-${formatCurrency(sumComm)}`, bg: '#FFFBEB', border: '#FDE68A', valColor: '#B45309' },
+            { label: '實拿淨利總額', value: formatCurrency(sumNet), bg: '#3B4F43', border: '#2F3F36', valColor: '#6EE7B7', isDark: true }
+          ];
+          const gap = 18;
+          const cardW = (contentW - gap * (cards.length - 1)) / cards.length;
+          const cardH = 128;
 
-          // 欄 2：場地與地點
-          ctx.fillStyle = '#1C1917';
-          ctx.font = 'bold 21px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(truncateText(ctx, `${r.venueName} (租${r.rentalHours}h)`, 350), margin + 250, line1Y);
-          ctx.fillStyle = '#735740';
-          ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(truncateText(ctx, r.locationDetail || '—', 350), margin + 250, line2Y);
+          cards.forEach((c, idx) => {
+            const cx = margin + idx * (cardW + gap);
+            drawRoundedRect(ctx, cx, cursorY, cardW, cardH, 16, c.bg, c.border);
 
-          // 欄 3：課程與人數
-          ctx.fillStyle = '#2F3F36';
-          ctx.font = 'bold 21px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(truncateText(ctx, r.courseName, 260), margin + 620, line1Y);
-          ctx.fillStyle = '#57534E';
-          ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
-          const schemeLabel = r.customFee !== null ? '自訂' : (r.pricingMode === 'early' ? '早鳥' : '原價');
-          ctx.fillText(`${r.students}生+${r.staff}師 (${schemeLabel}${formatCurrency(r.perStudentFee)})`, margin + 620, line2Y);
+            ctx.fillStyle = c.isDark ? '#CBD9D0' : '#57534E';
+            ctx.font = '600 20px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(c.label, cx + 20, cursorY + 42);
 
-          // 數字欄（右對齊）
-          ctx.textAlign = 'right';
-          ctx.fillStyle = '#1C1917';
-          ctx.font = '600 22px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(formatCurrency(r.totalRevenue), margin + 1015, line1Y + 14);
-
-          ctx.fillStyle = '#BE123C';
-          ctx.fillText(`-${formatCurrency(r.totalCost)}`, margin + 1155, line1Y + 14);
-
-          ctx.fillStyle = '#735740';
-          ctx.font = 'bold 22px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(formatCurrency(r.grossProfit), margin + 1305, line1Y + 14);
-
-          ctx.fillStyle = '#3B4F43';
-          ctx.font = 'bold 24px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(formatCurrency(r.netTakeHome), margin + contentW - 18, line1Y + 14);
-          ctx.textAlign = 'left';
+            ctx.fillStyle = c.valColor;
+            ctx.font = 'bold 32px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(c.value, cx + 20, cursorY + 95);
+          });
+          cursorY += cardH + 40;
         } else {
-          // 純行程版欄位渲染
-          ctx.fillStyle = '#1C1917';
+          const cards = [
+            { label: '總排課場次', value: `${records.length} 場`, bg: '#F4F7F5', border: '#CBD9D0', valColor: '#2F3F36' },
+            { label: '累計授課時數', value: `${sumTeachHrs} 小時`, bg: '#F8F6F0', border: '#E2DDD0', valColor: '#735740' },
+            { label: '累計場地租借', value: `${sumRentHrs} 小時`, bg: '#F8F6F0', border: '#E2DDD0', valColor: '#735740' },
+            { label: '服務學生總人次', value: `${sumStudents} 人次`, bg: '#3B4F43', border: '#2F3F36', valColor: '#6EE7B7', isDark: true }
+          ];
+          const gap = 22;
+          const cardW = (contentW - gap * (cards.length - 1)) / cards.length;
+          const cardH = 124;
+
+          cards.forEach((c, idx) => {
+            const cx = margin + idx * (cardW + gap);
+            drawRoundedRect(ctx, cx, cursorY, cardW, cardH, 16, c.bg, c.border);
+
+            ctx.fillStyle = c.isDark ? '#CBD9D0' : '#57534E';
+            ctx.font = '600 21px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(c.label, cx + 22, cursorY + 42);
+
+            ctx.fillStyle = c.valColor;
+            ctx.font = 'bold 34px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(c.value, cx + 22, cursorY + 94);
+          });
+          cursorY += cardH + 40;
+        }
+
+        const tableHeaderH = 56;
+        drawRoundedRect(ctx, margin, cursorY, contentW, tableHeaderH, 12, '#4A6354', null);
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 21px "Inter", "Noto Sans TC", sans-serif';
+
+        const colsFinance = [
+          { label: '日期 / 時段', x: margin + 18, align: 'left' },
+          { label: '上課地點與場地', x: margin + 250, align: 'left' },
+          { label: '課程與人數', x: margin + 620, align: 'left' },
+          { label: '總收入', x: margin + 1015, align: 'right' },
+          { label: '總支出', x: margin + 1155, align: 'right' },
+          { label: '淨賺毛利', x: margin + 1305, align: 'right' },
+          { label: '實拿淨利', x: margin + contentW - 18, align: 'right' }
+        ];
+
+        const colsSchedule = [
+          { label: '上課日期', x: margin + 20, align: 'left' },
+          { label: '上課時間 (授/租)', x: margin + 210, align: 'left' },
+          { label: '課程級別', x: margin + 470, align: 'left' },
+          { label: '場地規格與詳細地點', x: margin + 780, align: 'left' },
+          { label: '人員配置', x: margin + 1230, align: 'left' },
+          { label: '備註事項', x: margin + contentW - 18, align: 'right' }
+        ];
+
+        const activeCols = isFinance ? colsFinance : colsSchedule;
+        activeCols.forEach(col => {
+          ctx.textAlign = col.align;
+          ctx.fillText(col.label, col.x, cursorY + 36);
+        });
+        ctx.textAlign = 'left';
+
+        cursorY += tableHeaderH + 8;
+
+        const rowHeight = 96;
+        const maxBottomY = H - 210;
+        const maxRows = Math.floor((maxBottomY - cursorY) / rowHeight);
+        const visibleRecords = records.slice(0, maxRows);
+        const omittedCount = records.length - visibleRecords.length;
+
+        document.getElementById('a4-page-info').textContent = omittedCount > 0
+          ? `A4 單頁最多顯示 ${maxRows} 筆明細（另有 ${omittedCount} 筆已計入上方總金額，建議使用月份篩選分批匯出）`
+          : `目前共 ${visibleRecords.length} 筆明細 ・ 完美單頁 A4 排版`;
+
+        visibleRecords.forEach((r, idx) => {
+          if (idx % 2 === 1) {
+            ctx.fillStyle = '#F8F6F0';
+            ctx.fillRect(margin, cursorY, contentW, rowHeight);
+          }
+
+          ctx.strokeStyle = '#EFECE2';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(margin, cursorY + rowHeight);
+          ctx.lineTo(W - margin, cursorY + rowHeight);
+          ctx.stroke();
+
+          const line1Y = cursorY + 38;
+          const line2Y = cursorY + 72;
+
+          if (isFinance) {
+            ctx.fillStyle = '#1C1917';
+            ctx.font = 'bold 22px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(`${r.date} ${r.period || ''}`, margin + 18, line1Y);
+            ctx.fillStyle = '#57534E';
+            ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(`${r.startTime}-${r.endTime} (授${r.teachingHours}h)`, margin + 18, line2Y);
+
+            ctx.fillStyle = '#1C1917';
+            ctx.font = 'bold 21px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(truncateText(ctx, `${r.venueName} (租${r.rentalHours}h)`, 350), margin + 250, line1Y);
+            ctx.fillStyle = '#735740';
+            ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(truncateText(ctx, r.locationDetail || '—', 350), margin + 250, line2Y);
+
+            ctx.fillStyle = '#2F3F36';
+            ctx.font = 'bold 21px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(truncateText(ctx, r.courseName, 260), margin + 620, line1Y);
+            ctx.fillStyle = '#57534E';
+            ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
+            const schemeLabel = r.customFee !== null ? '自訂' : (r.pricingMode === 'early' ? '早鳥' : '原價');
+            ctx.fillText(`${r.students}生+${r.staff}師 (${schemeLabel}${formatCurrency(r.perStudentFee)})`, margin + 620, line2Y);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#1C1917';
+            ctx.font = '600 22px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(formatCurrency(r.totalRevenue), margin + 1015, line1Y + 14);
+
+            ctx.fillStyle = '#BE123C';
+            ctx.fillText(`-${formatCurrency(r.totalCost)}`, margin + 1155, line1Y + 14);
+
+            ctx.fillStyle = '#735740';
+            ctx.font = 'bold 22px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(formatCurrency(r.grossProfit), margin + 1305, line1Y + 14);
+
+            ctx.fillStyle = '#3B4F43';
+            ctx.font = 'bold 24px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(formatCurrency(r.netTakeHome), margin + contentW - 18, line1Y + 14);
+            ctx.textAlign = 'left';
+          } else {
+            ctx.fillStyle = '#1C1917';
+            ctx.font = 'bold 22px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(`${r.date} ${r.period || ''}`, margin + 20, line1Y + 14);
+
+            ctx.fillStyle = '#2F3F36';
+            ctx.font = 'bold 21px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(`${r.startTime} - ${r.endTime}`, margin + 210, line1Y);
+            ctx.fillStyle = '#57534E';
+            ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(`授課 ${r.teachingHours}h / 租場 ${r.rentalHours}h`, margin + 210, line2Y);
+
+            ctx.fillStyle = '#1C1917';
+            ctx.font = 'bold 22px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(truncateText(ctx, r.courseName, 290), margin + 470, line1Y + 14);
+
+            ctx.fillStyle = '#1C1917';
+            ctx.font = 'bold 21px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(truncateText(ctx, r.venueName, 430), margin + 780, line1Y);
+            ctx.fillStyle = '#735740';
+            ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(truncateText(ctx, r.locationDetail || '未填寫詳細地址', 430), margin + 780, line2Y);
+
+            ctx.fillStyle = '#2F3F36';
+            ctx.font = '600 21px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(`學生 ${r.students} 人`, margin + 1230, line1Y);
+            ctx.fillStyle = '#57534E';
+            ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(`師資助教 ${r.staff} 人`, margin + 1230, line2Y);
+
+            ctx.textAlign = 'right';
+            ctx.fillStyle = '#57534E';
+            ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
+            ctx.fillText(truncateText(ctx, r.notes || '—', 240), margin + contentW - 18, line1Y + 14);
+            ctx.textAlign = 'left';
+          }
+
+          cursorY += rowHeight;
+        });
+
+        if (isFinance) {
+          cursorY += 16;
+          drawRoundedRect(ctx, margin, cursorY, contentW, 68, 12, '#2F3F36', null);
+          ctx.fillStyle = '#FFFFFF';
           ctx.font = 'bold 22px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(r.date, margin + 20, line1Y + 14);
-
-          ctx.fillStyle = '#2F3F36';
-          ctx.font = 'bold 21px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(`${r.startTime} - ${r.endTime}`, margin + 210, line1Y);
-          ctx.fillStyle = '#57534E';
-          ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(`授課 ${r.teachingHours}h / 租場 ${r.rentalHours}h`, margin + 210, line2Y);
-
-          ctx.fillStyle = '#1C1917';
-          ctx.font = 'bold 22px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(truncateText(ctx, r.courseName, 290), margin + 470, line1Y + 14);
-
-          ctx.fillStyle = '#1C1917';
-          ctx.font = 'bold 21px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(truncateText(ctx, r.venueName, 430), margin + 780, line1Y);
-          ctx.fillStyle = '#735740';
-          ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(truncateText(ctx, r.locationDetail || '未填寫詳細地址', 430), margin + 780, line2Y);
-
-          ctx.fillStyle = '#2F3F36';
-          ctx.font = '600 21px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(`學生 ${r.students} 人`, margin + 1230, line1Y);
-          ctx.fillStyle = '#57534E';
-          ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(`師資助教 ${r.staff} 人`, margin + 1230, line2Y);
+          ctx.fillText(`合計總計（共 ${records.length} 場課程，司機抽成合計 -${formatCurrency(sumComm)}）`, margin + 24, cursorY + 42);
 
           ctx.textAlign = 'right';
-          ctx.fillStyle = '#57534E';
-          ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
-          ctx.fillText(truncateText(ctx, r.notes || '—', 240), margin + contentW - 18, line1Y + 14);
+          ctx.fillStyle = '#E5ECE7';
+          ctx.fillText(formatCurrency(sumRev), margin + 1015, cursorY + 42);
+          ctx.fillStyle = '#FDA4AF';
+          ctx.fillText(`-${formatCurrency(sumCost)}`, margin + 1155, cursorY + 42);
+          ctx.fillStyle = '#FDE68A';
+          ctx.fillText(formatCurrency(sumGross), margin + 1305, cursorY + 42);
+          ctx.fillStyle = '#6EE7B7';
+          ctx.font = 'bold 26px "Inter", "Noto Sans TC", sans-serif';
+          ctx.fillText(formatCurrency(sumNet), margin + contentW - 18, cursorY + 43);
           ctx.textAlign = 'left';
         }
 
-        cursorY += rowHeight;
-      });
+        const footerY = H - 145;
+        ctx.strokeStyle = '#E2DDD0';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(margin, footerY);
+        ctx.lineTo(W - margin, footerY);
+        ctx.stroke();
 
-      // 5. 底部總計列與頁尾備註
-      if (isFinance) {
-        cursorY += 16;
-        drawRoundedRect(ctx, margin, cursorY, contentW, 68, 12, '#2F3F36', null);
-        ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 22px "Inter", "Noto Sans TC", sans-serif';
-        ctx.fillText(`合計總計（共 ${records.length} 場課程，司機抽成合計 -${formatCurrency(sumComm)}）`, margin + 24, cursorY + 42);
+        ctx.fillStyle = '#57534E';
+        ctx.font = '500 20px "Inter", "Noto Sans TC", sans-serif';
+        const noteDisplay = footerNote ? `備註事項：${footerNote}` : '備註事項：本報表由「課程場地與損益財務管理系統」自動生成。';
+        ctx.fillText(truncateText(ctx, noteDisplay, contentW - 220), margin, footerY + 42);
 
         ctx.textAlign = 'right';
-        ctx.fillStyle = '#E5ECE7';
-        ctx.fillText(formatCurrency(sumRev), margin + 1015, cursorY + 42);
-        ctx.fillStyle = '#FDA4AF';
-        ctx.fillText(`-${formatCurrency(sumCost)}`, margin + 1155, cursorY + 42);
-        ctx.fillStyle = '#FDE68A';
-        ctx.fillText(formatCurrency(sumGross), margin + 1305, cursorY + 42);
-        ctx.fillStyle = '#6EE7B7';
-        ctx.font = 'bold 26px "Inter", "Noto Sans TC", sans-serif';
-        ctx.fillText(formatCurrency(sumNet), margin + contentW - 18, cursorY + 43);
+        ctx.fillStyle = '#7D9E8A';
+        ctx.font = 'bold 20px "Inter", "Noto Sans TC", sans-serif';
+        ctx.fillText('A4 STANDARD REPORT ・ PAGE 1', W - margin, footerY + 42);
         ctx.textAlign = 'left';
       }
 
-      // 頁尾備註框
-      const footerY = H - 145;
-      ctx.strokeStyle = '#E2DDD0';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(margin, footerY);
-      ctx.lineTo(W - margin, footerY);
-      ctx.stroke();
-
-      ctx.fillStyle = '#57534E';
-      ctx.font = '500 20px "Inter", "Noto Sans TC", sans-serif';
-      const noteDisplay = footerNote ? `備註事項：${footerNote}` : '備註事項：本報表由「課程場地與損益財務管理系統」自動生成。';
-      ctx.fillText(truncateText(ctx, noteDisplay, contentW - 220), margin, footerY + 42);
-
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#7D9E8A';
-      ctx.font = 'bold 20px "Inter", "Noto Sans TC", sans-serif';
-      ctx.fillText('A4 STANDARD REPORT ・ PAGE 1', W - margin, footerY + 42);
-      ctx.textAlign = 'left';
-    }
-
-    function drawRoundedRect(ctx, x, y, width, height, radius, fillColor, strokeColor) {
-      ctx.beginPath();
-      ctx.moveTo(x + radius, y);
-      ctx.lineTo(x + width - radius, y);
-      ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
-      ctx.lineTo(x + width, y + height - radius);
-      ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-      ctx.lineTo(x + radius, y + height);
-      ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
-      ctx.lineTo(x, y + radius);
-      ctx.quadraticCurveTo(x, y, x + radius, y);
-      ctx.closePath();
-      if (fillColor) {
-        ctx.fillStyle = fillColor;
-        ctx.fill();
-      }
-      if (strokeColor) {
-        ctx.strokeStyle = strokeColor;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
-    }
-
-    function truncateText(ctx, text, maxWidth) {
-      if (!text) return '';
-      if (ctx.measureText(text).width <= maxWidth) return text;
-      let str = text;
-      while (str.length > 0 && ctx.measureText(str + '…').width > maxWidth) {
-        str = str.slice(0, -1);
-      }
-      return str + '…';
-    }
-
-    function downloadA4Image() {
-      const canvas = document.getElementById('a4-preview-canvas');
-      if (!canvas) return;
-
-      canvas.toBlob((blob) => {
-        if (!blob) {
-          showToast('生成圖片失敗，請稍後再試', 'error');
-          return;
+      function drawRoundedRect(ctx, x, y, width, height, radius, fillColor, strokeColor) {
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.lineTo(x + width - radius, y);
+        ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+        ctx.lineTo(x + width, y + height - radius);
+        ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+        ctx.lineTo(x + radius, y + height);
+        ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+        ctx.lineTo(x, y + radius);
+        ctx.quadraticCurveTo(x, y, x + radius, y);
+        ctx.closePath();
+        if (fillColor) {
+          ctx.fillStyle = fillColor;
+          ctx.fill();
         }
-        const dateStamp = getTodayString().replace(/-/g, '_');
-        const modeTag = appState.a4Config.mode === 'finance' ? '財務損益表' : '排課行程表';
-        triggerDownload(blob, `課程${modeTag}_A4_${dateStamp}.png`);
-        showToast(`已成功下載高畫質 A4 ${modeTag} (.png)！`, 'success');
-      }, 'image/png', 1.0);
-    }
+        if (strokeColor) {
+          ctx.strokeStyle = strokeColor;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      function truncateText(ctx, text, maxWidth) {
+        if (!text) return '';
+        if (ctx.measureText(text).width <= maxWidth) return text;
+        let str = text;
+        while (str.length > 0 && ctx.measureText(str + '…').width > maxWidth) {
+          str = str.slice(0, -1);
+        }
+        return str + '…';
+      }
+
+      function downloadA4Image() {
+        const canvas = document.getElementById('a4-preview-canvas');
+        if (!canvas) return;
+
+        canvas.toBlob((blob) => {
+          if (!blob) {
+            showToast('生成圖片失敗，請稍後再試', 'error');
+            return;
+          }
+          const dateStamp = getTodayString().replace(/-/g, '_');
+          const modeTag = appState.a4Config.mode === 'finance' ? '財務損益表' : '排課行程表';
+          triggerDownload(blob, `課程${modeTag}_A4_${dateStamp}.png`);
+          showToast(`已成功下載高畫質 A4 ${modeTag} (.png)！`, 'success');
+        }, 'image/png', 1.0);
+      }
+
+      // 將所有 UI 呼叫函式掛載至 window，確保 inline 事件處理器隨時可存取
+      Object.assign(window, {
+        switchTab,
+        resetVenuesToLatest,
+        onPeriodChange,
+        onTimeRangeChange,
+        onCourseChange,
+        setPricingMode,
+        calculateLivePreview,
+        applyRecommendedVenue,
+        applyPreset,
+        handleSaveRecord,
+        resetForm,
+        renderRecordsTable,
+        clearFilters,
+        toggleSelectRecord,
+        toggleSelectAll,
+        clearSelection,
+        editRecord,
+        duplicateRecord,
+        deleteRecord,
+        saveGlobalRates,
+        addVenue,
+        updateVenueRate,
+        removeVenue,
+        addCourseType,
+        removeCourseType,
+        confirmResetDefaults,
+        exportToCSV,
+        exportToJSON,
+        importFromJSON,
+        confirmClearAllRecords,
+        openA4Modal,
+        closeA4Modal,
+        setA4Scope,
+        setA4Mode,
+        renderA4Canvas,
+        downloadA4Image
+      });
+    })();
   </script>
 </body>
 </html>
