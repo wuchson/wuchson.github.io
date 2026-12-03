@@ -308,10 +308,16 @@
               </div>
             </div>
 
-            <!-- 容量超載智慧提醒框 -->
-            <div id="capacity-warning" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-800 flex items-start gap-2">
-              <i class="ph-fill ph-warning text-amber-600 text-base shrink-0 mt-0.5"></i>
-              <div id="capacity-warning-text"></div>
+            <!-- 容量超載 / 智慧匹配建議提醒框 -->
+            <div id="capacity-warning" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-800 flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2">
+                <i id="capacity-warning-icon" class="ph-fill ph-warning text-amber-600 text-base shrink-0 mt-0.5"></i>
+                <div id="capacity-warning-text"></div>
+              </div>
+              <button type="button" id="btn-apply-recommended-venue" onclick="applyRecommendedVenue()"
+                class="hidden shrink-0 px-2.5 py-1.5 rounded-lg bg-sage-600 hover:bg-sage-700 text-white font-bold text-[11px] shadow-xs transition">
+                一鍵套用
+              </button>
             </div>
 
             <!-- 定價方案切換 -->
@@ -344,41 +350,55 @@
             </div>
           </div>
 
-          <!-- 區塊 4：額外收支與備註 -->
-          <div class="space-y-3 pt-2 border-t border-cream-200">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-wood-500 flex items-center gap-1.5">
-              <i class="ph-fill ph-receipt"></i> 4. 額外收支項目與備註（選填）
-            </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="input-extra-income" class="block text-xs font-semibold text-stone-700 mb-1">額外收入金額 (如材料/教材費)</label>
-                <div class="relative">
-                  <span class="absolute left-3 top-2.5 text-sm text-stone-400">$</span>
-                  <input type="number" id="input-extra-income" min="0" value="0" oninput="calculateLivePreview()"
-                    class="w-full rounded-xl border border-cream-300 bg-white pl-7 pr-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
-                </div>
-              </div>
-              <div>
-                <label for="input-extra-expense" class="block text-xs font-semibold text-stone-700 mb-1">額外支出金額 (如茶水/印刷/交通)</label>
-                <div class="relative">
-                  <span class="absolute left-3 top-2.5 text-sm text-stone-400">$</span>
-                  <input type="number" id="input-extra-expense" min="0" value="0" oninput="calculateLivePreview()"
-                    class="w-full rounded-xl border border-cream-300 bg-white pl-7 pr-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
-                </div>
-              </div>
+          <!-- 區塊 4：動態多筆額外收支項目與備註 -->
+          <div class="space-y-4 pt-2 border-t border-cream-200">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-wood-500 flex items-center gap-1.5">
+                <i class="ph-fill ph-receipt"></i> 4. 額外收支項目與備註（選填・可自由增減多筆）
+              </h3>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="input-extra-income-note" class="block text-xs font-semibold text-stone-700 mb-1">額外收入項目說明</label>
-                <input type="text" id="input-extra-income-note" placeholder="例如：英式下午茶教材講義費"
-                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+
+            <!-- 額外收入明細子區塊 -->
+            <div class="rounded-xl bg-sage-50/70 border border-sage-200 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <i class="ph-fill ph-plus-circle text-sage-600 text-base"></i>
+                  <span class="text-xs font-bold text-sage-800">額外收入明細</span>
+                  <span id="extra-income-subtotal-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-sage-200/80 text-sage-800">小計 $0</span>
+                </div>
+                <button type="button" onclick="addExtraItem('income')"
+                  class="px-3 py-1.5 rounded-lg bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1">
+                  <i class="ph-bold ph-plus"></i>
+                  <span>新增額外收入項目</span>
+                </button>
               </div>
-              <div>
-                <label for="input-extra-expense-note" class="block text-xs font-semibold text-stone-700 mb-1">額外支出項目說明</label>
-                <input type="text" id="input-extra-expense-note" placeholder="例如：司機過路費 / 茶點採買"
-                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+              <div id="extra-income-list" class="space-y-2">
+                <!-- JS 動態生成額外收入列 -->
               </div>
+              <p id="extra-income-empty-hint" class="text-[11px] text-stone-500">尚無額外收入（如教材費、證書費、道具加購等可點擊上方按鈕新增）</p>
             </div>
+
+            <!-- 額外支出明細子區塊 -->
+            <div class="rounded-xl bg-cream-100 border border-wood-400/30 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <i class="ph-fill ph-minus-circle text-rose-600 text-base"></i>
+                  <span class="text-xs font-bold text-stone-800">額外支出明細</span>
+                  <span id="extra-expense-subtotal-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">小計 -$0</span>
+                </div>
+                <button type="button" onclick="addExtraItem('expense')"
+                  class="px-3 py-1.5 rounded-lg bg-wood-500 hover:bg-wood-600 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1">
+                  <i class="ph-bold ph-plus"></i>
+                  <span>新增額外支出項目</span>
+                </button>
+              </div>
+              <div id="extra-expense-list" class="space-y-2">
+                <!-- JS 動態生成額外支出列 -->
+              </div>
+              <p id="extra-expense-empty-hint" class="text-[11px] text-stone-500">尚無額外支出（如茶水點心、講義印刷、過路費或車資等可點擊上方按鈕新增）</p>
+            </div>
+
+            <!-- 課程備註 -->
             <div>
               <label for="input-notes" class="block text-xs font-semibold text-stone-700 mb-1">課程備註</label>
               <input type="text" id="input-notes" placeholder="例如：上午場學員續報下午場、講師助理名單..."
@@ -416,7 +436,7 @@
             </div>
 
             <!-- 收入明細 -->
-            <div class="space-y-2.5 text-sm">
+            <div class="space-y-2 text-sm">
               <div class="flex justify-between items-center text-stone-600">
                 <span>單人學費 (<span id="prev-fee-formula">$500 × 3hr × 0.95</span>)</span>
                 <span id="prev-per-student" class="font-semibold text-stone-800">$1,425</span>
@@ -425,10 +445,18 @@
                 <span>學費總收入 (<span id="prev-student-count">4</span> 位學生)</span>
                 <span id="prev-tuition-total" class="font-semibold text-stone-800">$5,700</span>
               </div>
-              <div id="prev-extra-inc-row" class="hidden justify-between items-center text-stone-600">
-                <span>額外收入</span>
-                <span id="prev-extra-inc" class="font-semibold text-stone-800">$0</span>
+
+              <!-- 動態額外收入明細預覽區 -->
+              <div id="prev-extra-inc-container" class="hidden space-y-1.5 pt-1.5 border-t border-cream-200/80">
+                <div class="flex justify-between items-center text-xs font-bold text-sage-700">
+                  <span>額外收入項目合計</span>
+                  <span id="prev-extra-inc">$0</span>
+                </div>
+                <div id="prev-extra-inc-items" class="space-y-1 pl-2.5 border-l-2 border-sage-300 text-xs text-stone-600">
+                  <!-- JS 動態列出每筆額外收入 -->
+                </div>
               </div>
+
               <div class="flex justify-between items-center pt-2 border-t border-dashed border-cream-300 font-bold text-sage-700">
                 <span>總收入合計</span>
                 <span id="prev-total-revenue" class="text-base">$5,700</span>
@@ -436,15 +464,23 @@
             </div>
 
             <!-- 支出明細 -->
-            <div class="space-y-2.5 text-sm mt-4 pt-4 border-t border-cream-200">
+            <div class="space-y-2 text-sm mt-4 pt-4 border-t border-cream-200">
               <div class="flex justify-between items-center text-stone-600">
                 <span>場地租金 (<span id="prev-venue-formula">$375 × 3hr</span>)</span>
                 <span id="prev-venue-cost" class="font-semibold text-rose-700">-$1,125</span>
               </div>
-              <div id="prev-extra-exp-row" class="hidden justify-between items-center text-stone-600">
-                <span>額外雜項支出</span>
-                <span id="prev-extra-exp" class="font-semibold text-rose-700">-$0</span>
+
+              <!-- 動態額外支出明細預覽區 -->
+              <div id="prev-extra-exp-container" class="hidden space-y-1.5 pt-1.5 border-t border-cream-200/80">
+                <div class="flex justify-between items-center text-xs font-bold text-rose-700">
+                  <span>額外支出項目合計</span>
+                  <span id="prev-extra-exp">-$0</span>
+                </div>
+                <div id="prev-extra-exp-items" class="space-y-1 pl-2.5 border-l-2 border-rose-300 text-xs text-stone-600">
+                  <!-- JS 動態列出每筆額外支出 -->
+                </div>
               </div>
+
               <div class="flex justify-between items-center pt-2 border-t border-dashed border-cream-300 font-bold text-rose-700">
                 <span>總支出成本</span>
                 <span id="prev-total-cost" class="text-base">-$1,125</span>
@@ -476,8 +512,8 @@
             <div class="font-bold text-wood-600 flex items-center gap-1.5">
               <i class="ph-fill ph-info"></i> 場地租借與人員配置參考
             </div>
-            <p>• 小會議室（7人）：適合 4 學生 + 3 師資助教（$375/hr）</p>
-            <p>• 大會議室（11人）：適合 8 學生 + 3 師資助教（$675/hr）</p>
+            <p>• <strong>小會議室</strong>：1人 ($200/hr) ｜ 2-6人 ($300/hr) ｜ 7人 ($375/hr)</p>
+            <p>• <strong>大會議室</strong>：8人 ($450/hr) ｜ 9人 ($525/hr) ｜ 10人 ($600/hr) ｜ 11人 ($675/hr)</p>
             <p>• 若實際場地租借時數大於授課時數（如佈場/撤場），系統將自動依「場地租借時數」計算租金。</p>
           </div>
         </div>
@@ -535,7 +571,7 @@
           <h2 class="text-sm font-bold text-stone-800 flex items-center gap-1.5">
             <i class="ph-fill ph-funnel text-sage-600"></i> 課程紀錄篩選與搜尋
           </h2>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
             <button type="button" onclick="clearFilters()" class="text-xs font-medium text-stone-500 hover:text-sage-700 px-2.5 py-1 rounded-lg hover:bg-cream-200 transition">
               清除篩選條件
             </button>
@@ -569,10 +605,10 @@
             </select>
           </div>
           <div class="sm:col-span-2">
-            <label for="filter-keyword" class="block text-[11px] font-semibold text-stone-500 mb-1">關鍵字搜尋 (地點/備註/日期)</label>
+            <label for="filter-keyword" class="block text-[11px] font-semibold text-stone-500 mb-1">關鍵字搜尋 (地點/收支明細/備註/日期)</label>
             <div class="relative">
               <i class="ph ph-magnifying-glass absolute left-3 top-2.5 text-stone-400 text-sm"></i>
-              <input type="text" id="filter-keyword" placeholder="輸入地點名稱、教室或備註關鍵字..." oninput="renderRecordsTable()"
+              <input type="text" id="filter-keyword" placeholder="輸入地點名稱、額外收支項目或備註關鍵字..." oninput="renderRecordsTable()"
                 class="w-full rounded-xl border border-cream-300 bg-white pl-8 pr-3 py-2 text-xs text-stone-800 focus:outline-none focus:border-sage-500" />
             </div>
           </div>
@@ -648,7 +684,7 @@
                 <th class="py-3 pl-4 pr-2 w-10">試算</th>
                 <th class="py-3 px-3">日期與上課時段</th>
                 <th class="py-3 px-3">上課地點與場地</th>
-                <th class="py-3 px-3">課程與人數方案</th>
+                <th class="py-3 px-3">課程、人數與收支明細</th>
                 <th class="py-3 px-3 text-right">總收入</th>
                 <th class="py-3 px-3 text-right">總支出</th>
                 <th class="py-3 px-3 text-right">淨賺毛利</th>
@@ -732,82 +768,6 @@
       <!-- 雙欄管理：場地清單 + 課程級別清單 -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
-        <!-- 場地與時薪管理 -->
-        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-5 shadow-xs space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-sage-800 flex items-center gap-1.5">
-              <i class="ph-fill ph-buildings text-sage-600"></i> 場地規格與每小時租金清單
-            </h3>
-          </div>
-
-          <!-- 新增場地表單 -->
-          <div class="p-3.5 rounded-xl bg-cream-100 border border-cream-200 space-y-2.5">
-            <div class="text-xs font-bold text-stone-700">新增自訂場地</div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input type="text" id="new-venue-name" placeholder="場地名稱 (如: VIP室)"
-                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
-              <input type="number" id="new-venue-capacity" placeholder="容納總人數 (如: 10)" min="1"
-            <!-- 容量超載 / 智慧匹配建議提醒框 -->
-            <div id="capacity-warning" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-800 flex items-start justify-between gap-2">
-              <div class="flex items-start gap-2">
-                <i id="capacity-warning-icon" class="ph-fill ph-warning text-amber-600 text-base shrink-0 mt-0.5"></i>
-                <div id="capacity-warning-text"></div>
-              </div>
-              <button type="button" id="btn-apply-recommended-venue" onclick="applyRecommendedVenue()"
-                class="hidden shrink-0 px-2.5 py-1.5 rounded-lg bg-sage-600 hover:bg-sage-700 text-white font-bold text-[11px] shadow-xs transition">
-                一鍵套用
-              </button>
-            </div>
-
-            <!-- 定價方案切換 -->
-            <div class="font-bold text-wood-600 flex items-center gap-1.5">
-              <i class="ph-fill ph-info"></i> 最新場地租借規格價目表
-            </div>
-            <p>• <strong>小會議室</strong>：1人 ($200/hr) ｜ 2-6人 ($300/hr) ｜ 7人 ($375/hr)</p>
-            <p>• <strong>大會議室</strong>：8人 ($450/hr) ｜ 9人 ($525/hr) ｜ 10人 ($600/hr) ｜ 11人 ($675/hr)</p>
-            <p>• 系統會依「學生 + 師資助教」總人數自動匹配最適規格，並依「場地租借時數」計算租金。</p>
-          </div>
-
-          <!-- 場地列表 -->
-          <div id="settings-venues-list" class="divide-y divide-cream-200 border border-cream-200 rounded-xl overflow-hidden bg-white">
-            <!-- JS 動態生成 -->
-          </div>
-        </div>
-
-        <!-- 課程級別與單人時薪管理 -->
-        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-5 shadow-xs space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-bold text-sage-800 flex items-center gap-1.5">
-              <i class="ph-fill ph-book-open-text text-sage-600"></i> 課程級別與單人時薪標準
-            </h3>
-          </div>
-
-          <!-- 新增課程表單 -->
-          <div class="p-3.5 rounded-xl bg-cream-100 border border-cream-200 space-y-2.5">
-            <div class="text-xs font-bold text-stone-700">新增課程級別</div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <input type="text" id="new-course-name" placeholder="課程名稱 (如: 菁英班)"
-                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
-              <input type="number" id="new-course-rate" placeholder="單人時薪 ($/hr/人)" min="0"
-                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
-              <input type="number" id="new-course-hours" placeholder="預設授課時數 (hr)" step="0.5" min="0.5"
-                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
-            </div>
-            <div class="flex justify-end">
-              <button type="button" onclick="addCourseType()" class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold">
-                新增課程級別
-          <!-- 場地配置小提示 -->
-          <div class="bg-cream-50 border border-cream-300 rounded-2xl p-4 text-xs text-stone-600 space-y-1.5">
-            <div class="font-bold text-wood-600 flex items-center gap-1.5">
-              <i class="ph-fill ph-info"></i> 最新場地租借規格價目表
-            </div>
-            <p>• <strong>小會議室</strong>：1人 ($200/hr) ｜ 2-6人 ($300/hr) ｜ 7人 ($375/hr)</p>
-            <p>• <strong>大會議室</strong>：8人 ($450/hr) ｜ 9人 ($525/hr) ｜ 10人 ($600/hr) ｜ 11人 ($675/hr)</p>
-            <p>• 系統會依「學生 + 師資助教」總人數自動匹配最適規格，並依「場地租借時數」計算租金。</p>
-          </div>
-        </div>
-      </div>
-    </section>
         <!-- 場地與時薪管理 -->
         <div class="bg-cream-50 border border-cream-300 rounded-2xl p-5 shadow-xs space-y-4">
           <div class="flex items-center justify-between gap-2">
@@ -1088,10 +1048,10 @@
       'use strict';
 
       // -----------------------------------------------------------
-      // 1. 預設參數定義 (v3 升級版：含最新 7 種小/大會議室級距費率)
+      // 1. 預設參數定義 (v4 升級版：支援動態多筆額外收支項目陣列)
       // -----------------------------------------------------------
-      const STORAGE_KEY = 'course_finance_system_v3';
-      const LEGACY_STORAGE_KEYS = ['course_finance_system_v2', 'course_finance_system_v1'];
+      const STORAGE_KEY = 'course_finance_system_v4';
+      const LEGACY_STORAGE_KEYS = ['course_finance_system_v3', 'course_finance_system_v2', 'course_finance_system_v1'];
       const VENUE_SCHEMA_VERSION = 3;
 
       const DEFAULT_SETTINGS = {
@@ -1142,6 +1102,8 @@
         records: [],
         selectedIds: new Set(),
         recommendedVenueId: null,
+        formExtraIncomes: [],   // [{ id, note, amount }]
+        formExtraExpenses: [],  // [{ id, note, amount }]
         a4Config: {
           scope: 'filtered', // 'filtered' | 'selected'
           mode: 'finance'    // 'finance' | 'schedule'
@@ -1149,7 +1111,7 @@
       };
 
       // -----------------------------------------------------------
-      // 2. 初始化與資料持久化 (安全容錯 + 舊版相容遷移)
+      // 2. 初始化與資料持久化 (安全容錯 + 舊版收支陣列自動遷移)
       // -----------------------------------------------------------
       function initApp() {
         try {
@@ -1161,6 +1123,7 @@
           if (venueSelect && appState.settings.venues.some(v => v.id === 'v_small_7')) {
             venueSelect.value = 'v_small_7';
           }
+          renderExtraItemsUI();
           renderSettingsUI();
           calculateLivePreview();
           renderRecordsTable();
@@ -1169,11 +1132,11 @@
           console.error('系統初始化錯誤:', err);
           appState.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
           populateFormSelects();
+          renderExtraItemsUI();
           calculateLivePreview();
         }
       }
 
-      // 明確綁定主要分頁按鈕與互動事件，確保任何環境點擊皆有效
       function bindExplicitEventListeners() {
         const tabMap = [
           ['tab-btn-entry', 'entry'],
@@ -1227,6 +1190,58 @@
         }));
       }
 
+      // 向下相容：確保每筆紀錄具備標準 extraIncomes 與 extraExpenses 陣列
+      function normalizeRecordExtras(rec) {
+        if (!rec || typeof rec !== 'object') return rec;
+
+        let extraIncomes = Array.isArray(rec.extraIncomes)
+          ? rec.extraIncomes.map((item, i) => ({
+              id: item.id || `inc_mig_${i}_${Date.now()}`,
+              note: String(item.note || '').trim(),
+              amount: Number(item.amount) || 0
+            }))
+          : [];
+
+        if (extraIncomes.length === 0 && (Number(rec.extraIncome) > 0 || (rec.extraIncomeNote && rec.extraIncomeNote.trim() !== ''))) {
+          extraIncomes = [{
+            id: `inc_legacy_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
+            note: String(rec.extraIncomeNote || '額外收入').trim(),
+            amount: Number(rec.extraIncome) || 0
+          }];
+        }
+
+        let extraExpenses = Array.isArray(rec.extraExpenses)
+          ? rec.extraExpenses.map((item, i) => ({
+              id: item.id || `exp_mig_${i}_${Date.now()}`,
+              note: String(item.note || '').trim(),
+              amount: Number(item.amount) || 0
+            }))
+          : [];
+
+        if (extraExpenses.length === 0 && (Number(rec.extraExpense) > 0 || (rec.extraExpenseNote && rec.extraExpenseNote.trim() !== ''))) {
+          extraExpenses = [{
+            id: `exp_legacy_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
+            note: String(rec.extraExpenseNote || '額外支出').trim(),
+            amount: Number(rec.extraExpense) || 0
+          }];
+        }
+
+        const extraIncome = extraIncomes.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const extraExpense = extraExpenses.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const extraIncomeNote = extraIncomes.map(x => x.note || '額外收入').join('、');
+        const extraExpenseNote = extraExpenses.map(x => x.note || '額外支出').join('、');
+
+        return {
+          ...rec,
+          extraIncomes,
+          extraExpenses,
+          extraIncome,
+          extraExpense,
+          extraIncomeNote,
+          extraExpenseNote
+        };
+      }
+
       function loadAppState() {
         try {
           let raw = safeStorageGet(STORAGE_KEY);
@@ -1267,7 +1282,9 @@
               venues: loadedVenues,
               courses: loadedCourses
             };
-            appState.records = Array.isArray(parsed.records) ? parsed.records : [];
+            appState.records = Array.isArray(parsed.records)
+              ? parsed.records.map(normalizeRecordExtras)
+              : [];
             saveAppState();
           } else {
             appState.records = generateSampleRecords();
@@ -1317,10 +1334,8 @@
             staff: 3,
             pricingMode: 'early',
             customFee: null,
-            extraIncome: 0,
-            extraExpense: 0,
-            extraIncomeNote: '',
-            extraExpenseNote: '',
+            extraIncomes: [],
+            extraExpenses: [],
             notes: '範例紀錄：上午場初級見禮（早鳥4人團報）'
           }),
           buildRecordObject({
@@ -1338,10 +1353,8 @@
             staff: 3,
             pricingMode: 'regular',
             customFee: null,
-            extraIncome: 0,
-            extraExpense: 0,
-            extraIncomeNote: '',
-            extraExpenseNote: '',
+            extraIncomes: [],
+            extraExpenses: [],
             notes: '範例紀錄：下午場國禮英國（含前後佈場共租6小時）'
           }),
           buildRecordObject({
@@ -1359,17 +1372,177 @@
             staff: 3,
             pricingMode: 'early',
             customFee: null,
-            extraIncome: 800,
-            extraExpense: 300,
-            extraIncomeNote: '高級禮儀手冊',
-            extraExpenseNote: '茶點與車資',
-            notes: '範例紀錄：高級課程（含額外收支試算）'
+            extraIncomes: [
+              { id: 's_inc_1', note: '高級禮儀精裝手冊', amount: 600 },
+              { id: 's_inc_2', note: '結業證書工本費', amount: 200 }
+            ],
+            extraExpenses: [
+              { id: 's_exp_1', note: '迎賓茶點採買', amount: 180 },
+              { id: 's_exp_2', note: '講師高鐵接駁車資', amount: 120 }
+            ],
+            notes: '範例紀錄：高級課程（含多筆額外收支明細試算）'
           })
         ];
       }
 
       // -----------------------------------------------------------
-      // 3. 核心財務計算引擎
+      // 3. 動態額外收支項目管理 (新增 / 編輯 / 刪除 / 渲染)
+      // -----------------------------------------------------------
+      function addExtraItem(type, preset = null) {
+        const id = `${type}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+        const item = {
+          id,
+          note: preset?.note || '',
+          amount: preset?.amount !== undefined ? preset.amount : ''
+        };
+
+        if (type === 'income') {
+          appState.formExtraIncomes.push(item);
+        } else {
+          appState.formExtraExpenses.push(item);
+        }
+
+        renderExtraItemsUI();
+        calculateLivePreview();
+
+        // 自動聚焦到剛新增項目的說明欄
+        requestAnimationFrame(() => {
+          const inputEl = document.getElementById(`extra-note-${id}`);
+          if (inputEl) inputEl.focus();
+        });
+      }
+
+      function removeExtraItem(type, id) {
+        if (type === 'income') {
+          appState.formExtraIncomes = appState.formExtraIncomes.filter(item => item.id !== id);
+        } else {
+          appState.formExtraExpenses = appState.formExtraExpenses.filter(item => item.id !== id);
+        }
+        renderExtraItemsUI();
+        calculateLivePreview();
+      }
+
+      function updateExtraItemField(type, id, field, value) {
+        const list = type === 'income' ? appState.formExtraIncomes : appState.formExtraExpenses;
+        const target = list.find(item => item.id === id);
+        if (!target) return;
+
+        if (field === 'note') {
+          target.note = value;
+        } else if (field === 'amount') {
+          target.amount = value === '' ? '' : (parseFloat(value) || 0);
+        }
+
+        updateExtraSubtotalsBadge();
+        calculateLivePreview();
+      }
+
+      function updateExtraSubtotalsBadge() {
+        const incSum = appState.formExtraIncomes.reduce((s, x) => s + (parseFloat(x.amount) || 0), 0);
+        const expSum = appState.formExtraExpenses.reduce((s, x) => s + (parseFloat(x.amount) || 0), 0);
+
+        const incBadge = document.getElementById('extra-income-subtotal-badge');
+        if (incBadge) {
+          if (appState.formExtraIncomes.length > 0) {
+            incBadge.textContent = `小計 ${formatCurrency(incSum)}`;
+            incBadge.classList.remove('hidden');
+          } else {
+            incBadge.classList.add('hidden');
+          }
+        }
+
+        const expBadge = document.getElementById('extra-expense-subtotal-badge');
+        if (expBadge) {
+          if (appState.formExtraExpenses.length > 0) {
+            expBadge.textContent = `小計 -${formatCurrency(expSum)}`;
+            expBadge.classList.remove('hidden');
+          } else {
+            expBadge.classList.add('hidden');
+          }
+        }
+      }
+
+      function escapeHtmlAttr(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/"/g, '&quot;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function renderExtraItemsUI() {
+        const incListEl = document.getElementById('extra-income-list');
+        const incEmptyHint = document.getElementById('extra-income-empty-hint');
+        const expListEl = document.getElementById('extra-expense-list');
+        const expEmptyHint = document.getElementById('extra-expense-empty-hint');
+
+        if (incListEl) {
+          if (appState.formExtraIncomes.length === 0) {
+            incListEl.innerHTML = '';
+            if (incEmptyHint) incEmptyHint.classList.remove('hidden');
+          } else {
+            if (incEmptyHint) incEmptyHint.classList.add('hidden');
+            incListEl.innerHTML = appState.formExtraIncomes.map((item, idx) => `
+              <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-sage-200/90 shadow-2xs">
+                <span class="text-[11px] font-bold text-sage-600 w-5 text-center shrink-0">${idx + 1}.</span>
+                <input type="text" id="extra-note-${item.id}"
+                  value="${escapeHtmlAttr(item.note)}"
+                  placeholder="收入項目說明（如：教材講義費）"
+                  oninput="updateExtraItemField('income', '${item.id}', 'note', this.value)"
+                  class="flex-1 min-w-0 rounded-lg border border-cream-300 bg-cream-50/50 px-2.5 py-1.5 text-xs text-stone-800 focus:outline-none focus:border-sage-500 focus:bg-white" />
+                <div class="relative w-28 sm:w-32 shrink-0">
+                  <span class="absolute left-2.5 top-1.5 text-xs text-stone-400">$</span>
+                  <input type="number" min="0" step="1"
+                    value="${item.amount === '' ? '' : item.amount}"
+                    placeholder="金額"
+                    oninput="updateExtraItemField('income', '${item.id}', 'amount', this.value)"
+                    class="w-full rounded-lg border border-cream-300 bg-cream-50/50 pl-6 pr-2 py-1.5 text-xs font-semibold text-sage-700 text-right focus:outline-none focus:border-sage-500 focus:bg-white" />
+                </div>
+                <button type="button" onclick="removeExtraItem('income', '${item.id}')" title="刪除此收入項目"
+                  class="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
+                  <i class="ph ph-trash text-base"></i>
+                </button>
+              </div>
+            `).join('');
+          }
+        }
+
+        if (expListEl) {
+          if (appState.formExtraExpenses.length === 0) {
+            expListEl.innerHTML = '';
+            if (expEmptyHint) expEmptyHint.classList.remove('hidden');
+          } else {
+            if (expEmptyHint) expEmptyHint.classList.add('hidden');
+            expListEl.innerHTML = appState.formExtraExpenses.map((item, idx) => `
+              <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-cream-300 shadow-2xs">
+                <span class="text-[11px] font-bold text-wood-600 w-5 text-center shrink-0">${idx + 1}.</span>
+                <input type="text" id="extra-note-${item.id}"
+                  value="${escapeHtmlAttr(item.note)}"
+                  placeholder="支出項目說明（如：茶點 / 過路費）"
+                  oninput="updateExtraItemField('expense', '${item.id}', 'note', this.value)"
+                  class="flex-1 min-w-0 rounded-lg border border-cream-300 bg-cream-50/50 px-2.5 py-1.5 text-xs text-stone-800 focus:outline-none focus:border-sage-500 focus:bg-white" />
+                <div class="relative w-28 sm:w-32 shrink-0">
+                  <span class="absolute left-2.5 top-1.5 text-xs text-stone-400">$</span>
+                  <input type="number" min="0" step="1"
+                    value="${item.amount === '' ? '' : item.amount}"
+                    placeholder="金額"
+                    oninput="updateExtraItemField('expense', '${item.id}', 'amount', this.value)"
+                    class="w-full rounded-lg border border-cream-300 bg-cream-50/50 pl-6 pr-2 py-1.5 text-xs font-semibold text-rose-700 text-right focus:outline-none focus:border-sage-500 focus:bg-white" />
+                </div>
+                <button type="button" onclick="removeExtraItem('expense', '${item.id}')" title="刪除此支出項目"
+                  class="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
+                  <i class="ph ph-trash text-base"></i>
+                </button>
+              </div>
+            `).join('');
+          }
+        }
+
+        updateExtraSubtotalsBadge();
+      }
+
+      // -----------------------------------------------------------
+      // 4. 核心財務計算引擎
       // -----------------------------------------------------------
       function calculateFinancials(params) {
         const {
@@ -1423,6 +1596,32 @@
         const venue = appState.settings.venues.find(v => v.id === rawInput.venueId) || appState.settings.venues[0];
         const course = appState.settings.courses.find(c => c.id === rawInput.courseId) || appState.settings.courses[0];
 
+        // 整理額外收入與支出陣列（過濾掉說明空白且金額為 0 的空列）
+        const cleanExtraIncomes = Array.isArray(rawInput.extraIncomes)
+          ? rawInput.extraIncomes
+              .map((item, idx) => ({
+                id: item.id || `inc_${Date.now()}_${idx}`,
+                note: String(item.note || '').trim(),
+                amount: Math.round(Number(item.amount) || 0)
+              }))
+              .filter(item => item.amount > 0 || item.note !== '')
+          : [];
+
+        const cleanExtraExpenses = Array.isArray(rawInput.extraExpenses)
+          ? rawInput.extraExpenses
+              .map((item, idx) => ({
+                id: item.id || `exp_${Date.now()}_${idx}`,
+                note: String(item.note || '').trim(),
+                amount: Math.round(Number(item.amount) || 0)
+              }))
+              .filter(item => item.amount > 0 || item.note !== '')
+          : [];
+
+        const extraIncomeSum = cleanExtraIncomes.reduce((s, item) => s + item.amount, 0);
+        const extraExpenseSum = cleanExtraExpenses.reduce((s, item) => s + item.amount, 0);
+        const extraIncomeNoteSummary = cleanExtraIncomes.map(item => item.note || '額外收入').join('、');
+        const extraExpenseNoteSummary = cleanExtraExpenses.map(item => item.note || '額外支出').join('、');
+
         const fin = calculateFinancials({
           venueHourlyRate: venue ? venue.hourlyRate : 0,
           rentalHours: Number(rawInput.rentalHours),
@@ -1431,8 +1630,8 @@
           students: Number(rawInput.students),
           pricingMode: rawInput.pricingMode,
           customFee: rawInput.customFee,
-          extraIncome: Number(rawInput.extraIncome || 0),
-          extraExpense: Number(rawInput.extraExpense || 0)
+          extraIncome: extraIncomeSum,
+          extraExpense: extraExpenseSum
         });
 
         return {
@@ -1455,17 +1654,19 @@
           staff: Number(rawInput.staff || 0),
           pricingMode: rawInput.pricingMode,
           customFee: (rawInput.customFee !== null && rawInput.customFee !== '') ? Number(rawInput.customFee) : null,
-          extraIncome: Number(rawInput.extraIncome || 0),
-          extraExpense: Number(rawInput.extraExpense || 0),
-          extraIncomeNote: (rawInput.extraIncomeNote || '').trim(),
-          extraExpenseNote: (rawInput.extraExpenseNote || '').trim(),
+          extraIncomes: cleanExtraIncomes,
+          extraExpenses: cleanExtraExpenses,
+          extraIncome: extraIncomeSum,
+          extraExpense: extraExpenseSum,
+          extraIncomeNote: extraIncomeNoteSummary,
+          extraExpenseNote: extraExpenseNoteSummary,
           notes: (rawInput.notes || '').trim(),
           ...fin
         };
       }
 
       // -----------------------------------------------------------
-      // 4. 分頁切換與 UI 控制
+      // 5. 分頁切換與 UI 控制
       // -----------------------------------------------------------
       function switchTab(tabName) {
         try {
@@ -1506,7 +1707,7 @@
       }
 
       // -----------------------------------------------------------
-      // 5. 分頁一：表單互動與即時試算預覽
+      // 6. 分頁一：表單互動與即時試算預覽
       // -----------------------------------------------------------
       function populateFormSelects() {
         const venueSelect = document.getElementById('input-venue');
@@ -1628,8 +1829,12 @@
           const staff = parseInt(document.getElementById('input-staff').value) || 0;
           const pricingMode = document.getElementById('input-pricing-mode').value;
           const customFeeRaw = document.getElementById('input-custom-fee').value;
-          const extraIncome = parseFloat(document.getElementById('input-extra-income').value) || 0;
-          const extraExpense = parseFloat(document.getElementById('input-extra-expense').value) || 0;
+
+          const activeExtraIncomes = appState.formExtraIncomes.filter(x => (parseFloat(x.amount) || 0) > 0 || (x.note && x.note.trim() !== ''));
+          const activeExtraExpenses = appState.formExtraExpenses.filter(x => (parseFloat(x.amount) || 0) > 0 || (x.note && x.note.trim() !== ''));
+
+          const extraIncome = activeExtraIncomes.reduce((s, x) => s + (parseFloat(x.amount) || 0), 0);
+          const extraExpense = activeExtraExpenses.reduce((s, x) => s + (parseFloat(x.amount) || 0), 0);
 
           const venue = appState.settings.venues.find(v => v.id === venueId) || appState.settings.venues[0];
           const course = appState.settings.courses.find(c => c.id === courseId) || appState.settings.courses[0];
@@ -1708,28 +1913,50 @@
           document.getElementById('prev-student-count').textContent = students;
           document.getElementById('prev-tuition-total').textContent = formatCurrency(fin.tuitionTotal);
 
-          const extraIncRow = document.getElementById('prev-extra-inc-row');
-          if (extraIncome > 0) {
-            extraIncRow.classList.remove('hidden');
-            extraIncRow.classList.add('flex');
+          // 即時預覽卡片：動態額外收入明細
+          const extraIncContainer = document.getElementById('prev-extra-inc-container');
+          const extraIncItemsEl = document.getElementById('prev-extra-inc-items');
+          if (activeExtraIncomes.length > 0) {
+            extraIncContainer.classList.remove('hidden');
             document.getElementById('prev-extra-inc').textContent = formatCurrency(extraIncome);
+            extraIncItemsEl.innerHTML = activeExtraIncomes.map((item, idx) => {
+              const label = (item.note && item.note.trim()) ? escapeHtmlAttr(item.note.trim()) : `額外收入 #${idx + 1}`;
+              const amt = parseFloat(item.amount) || 0;
+              return `
+                <div class="flex justify-between items-center gap-2">
+                  <span class="truncate">• ${label}</span>
+                  <span class="font-medium text-sage-800 shrink-0">${formatCurrency(amt)}</span>
+                </div>
+              `;
+            }).join('');
           } else {
-            extraIncRow.classList.add('hidden');
-            extraIncRow.classList.remove('flex');
+            extraIncContainer.classList.add('hidden');
+            extraIncItemsEl.innerHTML = '';
           }
 
           document.getElementById('prev-total-revenue').textContent = formatCurrency(fin.totalRevenue);
           document.getElementById('prev-venue-formula').textContent = `$${venue?.hourlyRate || 0} × ${rentalHours}hr`;
           document.getElementById('prev-venue-cost').textContent = `-${formatCurrency(fin.venueCost)}`;
 
-          const extraExpRow = document.getElementById('prev-extra-exp-row');
-          if (extraExpense > 0) {
-            extraExpRow.classList.remove('hidden');
-            extraExpRow.classList.add('flex');
+          // 即時預覽卡片：動態額外支出明細
+          const extraExpContainer = document.getElementById('prev-extra-exp-container');
+          const extraExpItemsEl = document.getElementById('prev-extra-exp-items');
+          if (activeExtraExpenses.length > 0) {
+            extraExpContainer.classList.remove('hidden');
             document.getElementById('prev-extra-exp').textContent = `-${formatCurrency(extraExpense)}`;
+            extraExpItemsEl.innerHTML = activeExtraExpenses.map((item, idx) => {
+              const label = (item.note && item.note.trim()) ? escapeHtmlAttr(item.note.trim()) : `額外支出 #${idx + 1}`;
+              const amt = parseFloat(item.amount) || 0;
+              return `
+                <div class="flex justify-between items-center gap-2">
+                  <span class="truncate">• ${label}</span>
+                  <span class="font-medium text-rose-700 shrink-0">-${formatCurrency(amt)}</span>
+                </div>
+              `;
+            }).join('');
           } else {
-            extraExpRow.classList.add('hidden');
-            extraExpRow.classList.remove('flex');
+            extraExpContainer.classList.add('hidden');
+            extraExpItemsEl.innerHTML = '';
           }
 
           document.getElementById('prev-total-cost').textContent = `-${formatCurrency(fin.totalCost)}`;
@@ -1823,10 +2050,8 @@
             staff: document.getElementById('input-staff').value,
             pricingMode: document.getElementById('input-pricing-mode').value,
             customFee: document.getElementById('input-custom-fee').value,
-            extraIncome: document.getElementById('input-extra-income').value,
-            extraExpense: document.getElementById('input-extra-expense').value,
-            extraIncomeNote: document.getElementById('input-extra-income-note').value,
-            extraExpenseNote: document.getElementById('input-extra-expense-note').value,
+            extraIncomes: JSON.parse(JSON.stringify(appState.formExtraIncomes)),
+            extraExpenses: JSON.parse(JSON.stringify(appState.formExtraExpenses)),
             notes: document.getElementById('input-notes').value
           };
 
@@ -1883,16 +2108,17 @@
         document.getElementById('input-staff').value = 3;
         setPricingMode('early');
         document.getElementById('input-custom-fee').value = '';
-        document.getElementById('input-extra-income').value = 0;
-        document.getElementById('input-extra-expense').value = 0;
-        document.getElementById('input-extra-income-note').value = '';
-        document.getElementById('input-extra-expense-note').value = '';
+
+        appState.formExtraIncomes = [];
+        appState.formExtraExpenses = [];
+        renderExtraItemsUI();
+
         document.getElementById('input-notes').value = '';
         calculateLivePreview();
       }
 
       // -----------------------------------------------------------
-      // 6. 分頁二：課表與財務明細、篩選、組合試算
+      // 7. 分頁二：課表與財務明細、篩選、組合試算
       // -----------------------------------------------------------
       function populateFilterSelects() {
         const courseFilter = document.getElementById('filter-course');
@@ -1934,14 +2160,31 @@
           if (courseVal && r.courseId !== courseVal) return false;
           if (venueVal && r.venueId !== venueVal) return false;
           if (keyword) {
+            const extraIncNotes = Array.isArray(r.extraIncomes) ? r.extraIncomes.map(x => x.note).join(' ') : (r.extraIncomeNote || '');
+            const extraExpNotes = Array.isArray(r.extraExpenses) ? r.extraExpenses.map(x => x.note).join(' ') : (r.extraExpenseNote || '');
             const haystack = [
               r.date, r.period, r.locationDetail, r.venueName,
-              r.courseName, r.notes, r.extraIncomeNote, r.extraExpenseNote
+              r.courseName, r.notes, extraIncNotes, extraExpNotes
             ].join(' ').toLowerCase();
             if (!haystack.includes(keyword)) return false;
           }
           return true;
         });
+      }
+
+      function formatRecordExtraBadges(r) {
+        const badges = [];
+        if (r.extraIncome > 0) {
+          const count = Array.isArray(r.extraIncomes) && r.extraIncomes.length > 0 ? r.extraIncomes.length : 1;
+          const desc = r.extraIncomeNote ? `：${escapeHtmlAttr(r.extraIncomeNote)}` : '';
+          badges.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold" title="額外收入明細">+${formatCurrency(r.extraIncome)} (${count}筆${desc})</span>`);
+        }
+        if (r.extraExpense > 0) {
+          const count = Array.isArray(r.extraExpenses) && r.extraExpenses.length > 0 ? r.extraExpenses.length : 1;
+          const desc = r.extraExpenseNote ? `：${escapeHtmlAttr(r.extraExpenseNote)}` : '';
+          badges.push(`<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-semibold" title="額外支出明細">-${formatCurrency(r.extraExpense)} (${count}筆${desc})</span>`);
+        }
+        return badges.join('');
       }
 
       function renderRecordsTable() {
@@ -1953,7 +2196,6 @@
           const emptyState = document.getElementById('empty-records-state');
           const summaryHint = document.getElementById('table-summary-hint');
 
-          // 更新頂部 KPI
           const totals = filtered.reduce((acc, r) => {
             acc.rev += Number(r.totalRevenue || 0);
             acc.cost += Number(r.totalCost || 0);
@@ -1984,7 +2226,6 @@
 
           if (emptyState) emptyState.classList.add('hidden');
 
-          // 同步全選核取方塊狀態
           const selectAllBox = document.getElementById('select-all-checkbox');
           if (selectAllBox) {
             selectAllBox.checked = filtered.length > 0 && filtered.every(r => appState.selectedIds.has(r.id));
@@ -1999,6 +2240,8 @@
                   ? `<span class="px-1.5 py-0.5 rounded bg-sage-100 text-sage-700 text-[10px] font-bold">早鳥 ${formatCurrency(r.perStudentFee)}/人</span>`
                   : `<span class="px-1.5 py-0.5 rounded bg-cream-200 text-wood-600 text-[10px] font-bold">原價 ${formatCurrency(r.perStudentFee)}/人</span>`);
 
+              const extraBadges = formatRecordExtraBadges(r);
+
               return `
                 <tr class="hover:bg-cream-100/70 transition align-top">
                   <td class="py-3.5 pl-4 pr-2">
@@ -2011,14 +2254,14 @@
                     <div class="text-[11px] text-wood-600 mt-0.5">授課 ${r.teachingHours}h / 租場 ${r.rentalHours}h</div>
                   </td>
                   <td class="py-3.5 px-3">
-                    <div class="font-bold text-stone-800">${r.venueName}</div>
-                    <div class="text-xs text-wood-600 mt-0.5">${r.locationDetail || '未填寫詳細地點'}</div>
+                    <div class="font-bold text-stone-800">${escapeHtmlAttr(r.venueName)}</div>
+                    <div class="text-xs text-wood-600 mt-0.5">${escapeHtmlAttr(r.locationDetail) || '未填寫詳細地點'}</div>
                   </td>
                   <td class="py-3.5 px-3">
-                    <div class="font-bold text-sage-800">${r.courseName}</div>
+                    <div class="font-bold text-sage-800">${escapeHtmlAttr(r.courseName)}</div>
                     <div class="text-xs text-stone-600 mt-0.5">學生 ${r.students} 人 + 師資助教 ${r.staff} 人</div>
-                    <div class="mt-1 flex flex-wrap items-center gap-1">${schemeTag}</div>
-                    ${r.notes ? `<div class="text-[11px] text-stone-500 mt-1">備註：${r.notes}</div>` : ''}
+                    <div class="mt-1 flex flex-wrap items-center gap-1">${schemeTag}${extraBadges}</div>
+                    ${r.notes ? `<div class="text-[11px] text-stone-500 mt-1">備註：${escapeHtmlAttr(r.notes)}</div>` : ''}
                   </td>
                   <td class="py-3.5 px-3 text-right font-semibold text-stone-800 whitespace-nowrap">${formatCurrency(r.totalRevenue)}</td>
                   <td class="py-3.5 px-3 text-right font-semibold text-rose-700 whitespace-nowrap">-${formatCurrency(r.totalCost)}</td>
@@ -2046,6 +2289,7 @@
           if (mobileList) {
             mobileList.innerHTML = filtered.map(r => {
               const checked = appState.selectedIds.has(r.id) ? 'checked' : '';
+              const extraBadges = formatRecordExtraBadges(r);
               return `
                 <div class="p-4 space-y-3 bg-cream-50">
                   <div class="flex items-start justify-between gap-2">
@@ -2054,8 +2298,9 @@
                         class="w-4 h-4 rounded border-cream-300 text-sage-600 focus:ring-sage-500 cursor-pointer mt-1" />
                       <div>
                         <div class="text-xs font-bold text-sage-700">${r.date}・${r.period || ''} (${r.startTime}-${r.endTime})</div>
-                        <div class="text-sm font-bold text-stone-800 mt-0.5">${r.courseName}</div>
-                        <div class="text-xs text-stone-600">${r.venueName}｜${r.locationDetail || '未填寫地點'}</div>
+                        <div class="text-sm font-bold text-stone-800 mt-0.5">${escapeHtmlAttr(r.courseName)}</div>
+                        <div class="text-xs text-stone-600">${escapeHtmlAttr(r.venueName)}｜${escapeHtmlAttr(r.locationDetail) || '未填寫地點'}</div>
+                        ${extraBadges ? `<div class="mt-1.5 flex flex-wrap gap-1">${extraBadges}</div>` : ''}
                       </div>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
@@ -2147,6 +2392,21 @@
         document.getElementById('combo-net').textContent = formatCurrency(sum.net);
       }
 
+      function loadRecordExtrasIntoForm(rec) {
+        const norm = normalizeRecordExtras(rec);
+        appState.formExtraIncomes = norm.extraIncomes.map((item, idx) => ({
+          id: `inc_edit_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 5)}`,
+          note: item.note,
+          amount: item.amount
+        }));
+        appState.formExtraExpenses = norm.extraExpenses.map((item, idx) => ({
+          id: `exp_edit_${Date.now()}_${idx}_${Math.random().toString(36).substring(2, 5)}`,
+          note: item.note,
+          amount: item.amount
+        }));
+        renderExtraItemsUI();
+      }
+
       function editRecord(id) {
         const rec = appState.records.find(r => r.id === id);
         if (!rec) return;
@@ -2176,10 +2436,8 @@
         document.getElementById('input-staff').value = rec.staff;
         setPricingMode(rec.pricingMode || 'early');
         document.getElementById('input-custom-fee').value = rec.customFee !== null ? rec.customFee : '';
-        document.getElementById('input-extra-income').value = rec.extraIncome || 0;
-        document.getElementById('input-extra-expense').value = rec.extraExpense || 0;
-        document.getElementById('input-extra-income-note').value = rec.extraIncomeNote || '';
-        document.getElementById('input-extra-expense-note').value = rec.extraExpenseNote || '';
+
+        loadRecordExtrasIntoForm(rec);
         document.getElementById('input-notes').value = rec.notes || '';
 
         calculateLivePreview();
@@ -2210,10 +2468,8 @@
         document.getElementById('input-staff').value = rec.staff;
         setPricingMode(rec.pricingMode || 'early');
         document.getElementById('input-custom-fee').value = rec.customFee !== null ? rec.customFee : '';
-        document.getElementById('input-extra-income').value = rec.extraIncome || 0;
-        document.getElementById('input-extra-expense').value = rec.extraExpense || 0;
-        document.getElementById('input-extra-income-note').value = rec.extraIncomeNote || '';
-        document.getElementById('input-extra-expense-note').value = rec.extraExpenseNote || '';
+
+        loadRecordExtrasIntoForm(rec);
         document.getElementById('input-notes').value = rec.notes || '';
 
         calculateLivePreview();
@@ -2232,7 +2488,7 @@
       }
 
       // -----------------------------------------------------------
-      // 7. 分頁三：費率與場地參數管理
+      // 8. 分頁三：費率與場地參數管理
       // -----------------------------------------------------------
       function renderSettingsUI() {
         document.getElementById('setting-early-discount').value = appState.settings.earlyDiscount;
@@ -2243,14 +2499,14 @@
           venuesEl.innerHTML = appState.settings.venues.map(v => `
             <div class="p-3.5 flex items-center justify-between gap-3">
               <div>
-                <div class="text-xs font-bold text-stone-800">${v.name} <span class="text-stone-400 font-normal">(上限 ${v.capacity} 人)</span></div>
-                <div class="text-[11px] text-stone-500 mt-0.5">${v.note || '標準計時場地'}</div>
+                <div class="text-xs font-bold text-stone-800">${escapeHtmlAttr(v.name)} <span class="text-stone-400 font-normal">(上限 ${v.capacity} 人)</span></div>
+                <div class="text-[11px] text-stone-500 mt-0.5">${escapeHtmlAttr(v.note) || '標準計時場地'}</div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
                 <div class="flex items-center bg-sage-50 border border-sage-200 rounded-lg px-2 py-1">
                   <span class="text-xs font-bold text-sage-700 mr-1">$</span>
                   <input type="number" min="0" value="${v.hourlyRate}" onchange="updateVenueRate('${v.id}', this.value)"
-                    aria-label="${v.name}每小時租金"
+                    aria-label="${escapeHtmlAttr(v.name)}每小時租金"
                     class="w-16 bg-transparent text-xs font-bold text-sage-700 focus:outline-none text-right" />
                   <span class="text-[11px] text-sage-600 ml-0.5">/hr</span>
                 </div>
@@ -2269,7 +2525,7 @@
           coursesEl.innerHTML = appState.settings.courses.map(c => `
             <div class="p-3.5 flex items-center justify-between gap-3">
               <div>
-                <div class="text-xs font-bold text-stone-800">${c.name}</div>
+                <div class="text-xs font-bold text-stone-800">${escapeHtmlAttr(c.name)}</div>
                 <div class="text-[11px] text-stone-500 mt-0.5">預設單堂授課 ${c.defaultHours} 小時</div>
               </div>
               <div class="flex items-center gap-2 shrink-0">
@@ -2409,8 +2665,20 @@
       }
 
       // -----------------------------------------------------------
-      // 8. 分頁四：報表匯出 (CSV) 與資料備份還原 (JSON)
+      // 9. 分頁四：報表匯出 (CSV) 與資料備份還原 (JSON)
       // -----------------------------------------------------------
+      function formatExtrasForCSV(items, fallbackNote, fallbackAmount) {
+        if (Array.isArray(items) && items.length > 0) {
+          return items
+            .map(x => `${x.note || '項目'}($${Number(x.amount) || 0})`)
+            .join('、');
+        }
+        if (fallbackNote || Number(fallbackAmount) > 0) {
+          return fallbackNote ? `${fallbackNote}($${Number(fallbackAmount) || 0})` : '';
+        }
+        return '';
+      }
+
       function exportToCSV() {
         if (appState.records.length === 0) {
           showToast('目前沒有可匯出的排課紀錄', 'error');
@@ -2421,8 +2689,8 @@
           '上課日期', '上課時段', '開始時間', '結束時間', '上課地點/地址', '租借場地規格',
           '場地時薪', '場地租借時數', '課程級別', '單人時薪', '實際授課時數',
           '學生人數', '師資助教人數', '計價方案', '單人學費', '學費總收入',
-          '額外收入', '額外收入說明', '總收入合計', '場地租金支出', '額外支出',
-          '額外支出說明', '總支出成本', '淨賺毛利', '司機抽成', '扣除抽成後實拿淨利', '備註'
+          '額外收入合計', '額外收入明細', '總收入合計', '場地租金支出', '額外支出合計',
+          '額外支出明細', '總支出成本', '淨賺毛利', '司機抽成', '扣除抽成後實拿淨利', '備註'
         ];
 
         const rows = appState.records.map(r => [
@@ -2443,11 +2711,11 @@
           r.perStudentFee,
           r.tuitionTotal,
           r.extraIncome,
-          r.extraIncomeNote || '',
+          formatExtrasForCSV(r.extraIncomes, r.extraIncomeNote, r.extraIncome),
           r.totalRevenue,
           r.venueCost,
           r.extraExpense,
-          r.extraExpenseNote || '',
+          formatExtrasForCSV(r.extraExpenses, r.extraExpenseNote, r.extraExpense),
           r.totalCost,
           r.grossProfit,
           r.commissionAmount,
@@ -2491,7 +2759,7 @@
       function exportToJSON() {
         const payload = {
           exportedAt: new Date().toISOString(),
-          version: '3.0',
+          version: '4.0',
           settings: appState.settings,
           records: appState.records
         };
@@ -2525,7 +2793,7 @@
                     venues: importedVenues
                   };
                 }
-                appState.records = parsed.records;
+                appState.records = parsed.records.map(normalizeRecordExtras);
                 appState.selectedIds.clear();
                 saveAppState();
                 populateFormSelects();
@@ -2559,7 +2827,7 @@
       }
 
       // -----------------------------------------------------------
-      // 9. 工具函式 (日期、貨幣格式化、Toast 提示、Modal)
+      // 10. 工具函式 (日期、貨幣格式化、Toast 提示、Modal)
       // -----------------------------------------------------------
       function formatCurrency(num) {
         const n = Math.round(Number(num) || 0);
@@ -2659,7 +2927,7 @@
       }
 
       // -----------------------------------------------------------
-      // 10. 原生 HTML5 Canvas 高解析度 A4 圖片報表生成引擎
+      // 11. 原生 HTML5 Canvas 高解析度 A4 圖片報表生成引擎
       // -----------------------------------------------------------
       function openA4Modal(scope = 'filtered') {
         const targetRecords = scope === 'selected'
@@ -2891,7 +3159,7 @@
         const colsFinance = [
           { label: '日期 / 時段', x: margin + 18, align: 'left' },
           { label: '上課地點與場地', x: margin + 250, align: 'left' },
-          { label: '課程與人數', x: margin + 620, align: 'left' },
+          { label: '課程、人數與額外收支', x: margin + 620, align: 'left' },
           { label: '總收入', x: margin + 1015, align: 'right' },
           { label: '總支出', x: margin + 1155, align: 'right' },
           { label: '淨賺毛利', x: margin + 1305, align: 'right' },
@@ -2961,9 +3229,12 @@
             ctx.font = 'bold 21px "Inter", "Noto Sans TC", sans-serif';
             ctx.fillText(truncateText(ctx, r.courseName, 260), margin + 620, line1Y);
             ctx.fillStyle = '#57534E';
-            ctx.font = '400 19px "Inter", "Noto Sans TC", sans-serif';
+            ctx.font = '400 18px "Inter", "Noto Sans TC", sans-serif';
             const schemeLabel = r.customFee !== null ? '自訂' : (r.pricingMode === 'early' ? '早鳥' : '原價');
-            ctx.fillText(`${r.students}生+${r.staff}師 (${schemeLabel}${formatCurrency(r.perStudentFee)})`, margin + 620, line2Y);
+            const extraTag = (r.extraIncome > 0 || r.extraExpense > 0)
+              ? `｜收+${r.extraIncome}/支-${r.extraExpense}`
+              : '';
+            ctx.fillText(truncateText(ctx, `${r.students}生+${r.staff}師 (${schemeLabel}${formatCurrency(r.perStudentFee)})${extraTag}`, 275), margin + 620, line2Y);
 
             ctx.textAlign = 'right';
             ctx.fillStyle = '#1C1917';
@@ -3118,6 +3389,9 @@
         onTimeRangeChange,
         onCourseChange,
         setPricingMode,
+        addExtraItem,
+        removeExtraItem,
+        updateExtraItemField,
         calculateLivePreview,
         applyRecommendedVenue,
         applyPreset,
