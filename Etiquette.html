@@ -223,9 +223,21 @@
             </h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label for="input-venue" class="block text-xs font-semibold text-stone-700 mb-1">租借場地規格 *</label>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="input-venue" class="block text-xs font-semibold text-stone-700">租借場地規格 *</label>
+                  <button type="button" onclick="resetVenuesToLatest()" class="text-[11px] font-semibold text-sage-600 hover:text-sage-800 hover:underline flex items-center gap-0.5">
+                    <i class="ph ph-arrows-clockwise"></i> 重設場地規格
+                  </button>
+                </div>
                 <select id="input-venue" onchange="calculateLivePreview()"
                   class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20">
+                  <option value="v_small_1">小會議室（1人） — $200/hr</option>
+                  <option value="v_small_2_6">小會議室（2-6人） — $300/hr</option>
+                  <option value="v_small_7" selected>小會議室（7人） — $375/hr</option>
+                  <option value="v_large_8">大會議室（8人） — $450/hr</option>
+                  <option value="v_large_9">大會議室（9人） — $525/hr</option>
+                  <option value="v_large_10">大會議室（10人） — $600/hr</option>
+                  <option value="v_large_11">大會議室（11人） — $675/hr</option>
                 </select>
               </div>
               <div>
@@ -254,6 +266,9 @@
                 <label for="input-course" class="block text-xs font-semibold text-stone-700 mb-1">課程類別 *</label>
                 <select id="input-course" onchange="onCourseChange()"
                   class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20">
+                  <option value="c_beginner" selected>初級課程（見禮） — $500/hr/人</option>
+                  <option value="c_inter">進階課程（國禮・英國） — $600/hr/人</option>
+                  <option value="c_advanced">高級課程 — $700/hr/人</option>
                 </select>
               </div>
               <div>
@@ -709,17 +724,25 @@
               <input type="text" id="new-venue-name" placeholder="場地名稱 (如: VIP室)"
                 class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
               <input type="number" id="new-venue-capacity" placeholder="容納總人數 (如: 10)" min="1"
-                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
-              <input type="number" id="new-venue-rate" placeholder="每小時租金 ($)" min="0"
-                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
-            </div>
-            <div class="flex gap-2">
-              <input type="text" id="new-venue-note" placeholder="地點備註或適用說明 (選填)"
-                class="flex-1 rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
-              <button type="button" onclick="addVenue()" class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold shrink-0">
-                新增場地
+            <!-- 容量超載 / 智慧匹配建議提醒框 -->
+            <div id="capacity-warning" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-800 flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2">
+                <i id="capacity-warning-icon" class="ph-fill ph-warning text-amber-600 text-base shrink-0 mt-0.5"></i>
+                <div id="capacity-warning-text"></div>
+              </div>
+              <button type="button" id="btn-apply-recommended-venue" onclick="applyRecommendedVenue()"
+                class="hidden shrink-0 px-2.5 py-1.5 rounded-lg bg-sage-600 hover:bg-sage-700 text-white font-bold text-[11px] shadow-xs transition">
+                一鍵套用
               </button>
             </div>
+
+            <!-- 定價方案切換 -->
+            <div class="font-bold text-wood-600 flex items-center gap-1.5">
+              <i class="ph-fill ph-info"></i> 最新場地租借規格價目表
+            </div>
+            <p>• <strong>小會議室</strong>：1人 ($200/hr) ｜ 2-6人 ($300/hr) ｜ 7人 ($375/hr)</p>
+            <p>• <strong>大會議室</strong>：8人 ($450/hr) ｜ 9人 ($525/hr) ｜ 10人 ($600/hr) ｜ 11人 ($675/hr)</p>
+            <p>• 系統會依「學生 + 師資助教」總人數自動匹配最適規格，並依「場地租借時數」計算租金。</p>
           </div>
 
           <!-- 場地列表 -->
@@ -750,42 +773,53 @@
             <div class="flex justify-end">
               <button type="button" onclick="addCourseType()" class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold">
                 新增課程級別
+          <!-- 場地配置小提示 -->
+          <div class="bg-cream-50 border border-cream-300 rounded-2xl p-4 text-xs text-stone-600 space-y-1.5">
+            <div class="font-bold text-wood-600 flex items-center gap-1.5">
+              <i class="ph-fill ph-info"></i> 最新場地租借規格價目表
+            </div>
+            <p>• <strong>小會議室</strong>：1人 ($200/hr) ｜ 2-6人 ($300/hr) ｜ 7人 ($375/hr)</p>
+            <p>• <strong>大會議室</strong>：8人 ($450/hr) ｜ 9人 ($525/hr) ｜ 10人 ($600/hr) ｜ 11人 ($675/hr)</p>
+            <p>• 系統會依「學生 + 師資助教」總人數自動匹配最適規格，並依「場地租借時數」計算租金。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+        <!-- 場地與時薪管理 -->
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-5 shadow-xs space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-sage-800 flex items-center gap-1.5">
+              <i class="ph-fill ph-buildings text-sage-600"></i> 場地規格與每小時租金清單
+            </h3>
+            <button type="button" onclick="resetVenuesToLatest()"
+              class="px-2.5 py-1 rounded-lg border border-sage-300 bg-sage-50 hover:bg-sage-100 text-sage-700 text-[11px] font-bold transition flex items-center gap-1 shrink-0">
+              <i class="ph ph-arrows-clockwise"></i> 重設最新 7 種場地規格
+            </button>
+          </div>
+
+          <!-- 新增場地表單 -->
+          <div class="p-3.5 rounded-xl bg-cream-100 border border-cream-200 space-y-2.5">
+            <div class="text-xs font-bold text-stone-700">新增自訂場地</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="text" id="new-venue-name" placeholder="場地名稱 (如: VIP室)"
+                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+              <input type="number" id="new-venue-capacity" placeholder="容納總人數 (如: 10)" min="1"
+                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+              <input type="number" id="new-venue-rate" placeholder="每小時租金 ($/hr)" min="0"
+                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="text" id="new-venue-note" placeholder="場地說明備註 (選填)"
+                class="flex-1 rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+              <button type="button" onclick="addVenue()" class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold shrink-0">
+                新增場地
               </button>
             </div>
           </div>
 
-          <!-- 課程列表 -->
-          <div id="settings-courses-list" class="divide-y divide-cream-200 border border-cream-200 rounded-xl overflow-hidden bg-white">
+          <!-- 場地列表 -->
+          <div id="settings-venues-list" class="divide-y divide-cream-200 border border-cream-200 rounded-xl overflow-hidden bg-white">
             <!-- JS 動態生成 -->
-          </div>
-        </div>
-
-      </div>
-    </section>
-
-    <!-- ========================================================= -->
-    <!-- 分頁四：報表匯出與資料備份                                  -->
-    <!-- ========================================================= -->
-    <section id="section-export" class="tab-section hidden space-y-6">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-        <!-- 匯出 Excel CSV 財務報表 -->
-        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
-          <div class="space-y-2">
-            <div class="w-11 h-11 rounded-2xl bg-sage-100 text-sage-700 flex items-center justify-center mb-3">
-              <i class="ph-fill ph-file-csv text-2xl"></i>
-            </div>
-            <h2 class="text-base font-bold text-stone-800">匯出 Excel 財務明細報表 (CSV)</h2>
-            <p class="text-xs text-stone-600 leading-relaxed">
-              將所有排課紀錄匯出為標準 CSV 檔案（內含 UTF-8 BOM 編碼，Microsoft Excel 與 Google 試算表開啟皆不會亂碼）。欄位完整涵蓋日期、時間、上課地點、場地規格、課程人數、總收入、總支出、毛利、司機抽成與實拿淨利。
-            </p>
-          </div>
-          <div class="pt-2">
-            <button type="button" onclick="exportToCSV()"
-              class="w-full py-3 px-4 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-bold shadow-xs transition flex items-center justify-center gap-2">
-              <i class="ph-bold ph-download-simple text-base"></i>
-              <span>下載財務明細報表 (.csv)</span>
-            </button>
           </div>
         </div>
 
@@ -820,12 +854,12 @@
       <div class="bg-cream-50 border border-rose-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h3 class="text-sm font-bold text-rose-800 flex items-center gap-1.5">
-            <i class="ph-fill ph-trash"></i> 清空所有排課紀錄
+            <i class="ph-fill ph-warning-octagon"></i> 清空所有排課紀錄（開始正式記帳前使用）
           </h3>
-          <p class="text-xs text-stone-600 mt-0.5">若您已檢視完畢系統預載的範例資料，可點此一鍵清空所有排課紀錄，開始正式記帳（自訂費率設定將保留）。</p>
+          <p class="text-xs text-stone-600 mt-0.5">如果您想清除系統預載的範例課程資料，可點擊右側按鈕一鍵清空（不會影響您的場地與課程費率設定）。</p>
         </div>
         <button type="button" onclick="confirmClearAllRecords()"
-          class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-300 text-xs font-bold transition shrink-0">
+          class="px-4 py-2.5 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white text-xs font-bold transition shrink-0">
           清空全部排課紀錄
         </button>
       </div>
@@ -947,18 +981,24 @@
   <!-- ========================================================= -->
   <script>
     // -----------------------------------------------------------
-    // 1. 預設參數定義 (源自課程場地與損益財務試算表.xlsx)
+    // 1. 預設參數定義 (v3 升級版：含最新 7 種小/大會議室級距費率)
     // -----------------------------------------------------------
-    const STORAGE_KEY = 'course_finance_system_v1';
+    const STORAGE_KEY = 'course_finance_system_v3';
+    const LEGACY_STORAGE_KEYS = ['course_finance_system_v2', 'course_finance_system_v1'];
+    const VENUE_SCHEMA_VERSION = 3;
 
     const DEFAULT_SETTINGS = {
+      venueSchemaVersion: VENUE_SCHEMA_VERSION,
       earlyDiscount: 0.95,      // 95折
       commissionRate: 0.20,     // 司機抽成 20%
       venues: [
-        { id: 'v_small_7', name: '小會議室（7人）', capacity: 7, hourlyRate: 375, note: '適用 4學生 + 3師資助教' },
-        { id: 'v_large_8', name: '大會議室（8人）', capacity: 8, hourlyRate: 450, note: '中型小班制場地' },
-        { id: 'v_large_9', name: '大會議室（9人）', capacity: 9, hourlyRate: 525, note: '中大型課程場地' },
-        { id: 'v_large_11', name: '大會議室（11人）', capacity: 11, hourlyRate: 675, note: '適用 8學生 + 3師資助教' }
+        { id: 'v_small_1', name: '小會議室（1人）', minCapacity: 1, capacity: 1, hourlyRate: 200, note: '1人專屬小會議室' },
+        { id: 'v_small_2_6', name: '小會議室（2-6人）', minCapacity: 2, capacity: 6, hourlyRate: 300, note: '適用 2~6 人小班授課' },
+        { id: 'v_small_7', name: '小會議室（7人）', minCapacity: 7, capacity: 7, hourlyRate: 375, note: '適用 4學生 + 3師資助教' },
+        { id: 'v_large_8', name: '大會議室（8人）', minCapacity: 8, capacity: 8, hourlyRate: 450, note: '8人規格大會議室' },
+        { id: 'v_large_9', name: '大會議室（9人）', minCapacity: 9, capacity: 9, hourlyRate: 525, note: '9人規格大會議室' },
+        { id: 'v_large_10', name: '大會議室（10人）', minCapacity: 10, capacity: 10, hourlyRate: 600, note: '10人規格大會議室' },
+        { id: 'v_large_11', name: '大會議室（11人）', minCapacity: 11, capacity: 11, hourlyRate: 675, note: '適用 8學生 + 3師資助教' }
       ],
       courses: [
         { id: 'c_beginner', name: '初級課程（見禮）', hourlyRate: 500, defaultHours: 3 },
@@ -967,11 +1007,34 @@
       ]
     };
 
+    // 記憶體備援儲存（當瀏覽器或 iframe 沙盒限制 localStorage 時自動接管）
+    let memoryStorageFallback = null;
+
+    function safeStorageGet(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch (e) {
+        return key === STORAGE_KEY ? memoryStorageFallback : null;
+      }
+    }
+
+    function safeStorageSet(key, value) {
+      if (key === STORAGE_KEY) {
+        memoryStorageFallback = value;
+      }
+      try {
+        window.localStorage.setItem(key, value);
+      } catch (e) {
+        // 沙盒或無痕限制時靜默降級為記憶體儲存，不中斷後續 UI 渲染
+      }
+    }
+
     // 全域狀態
     let appState = {
       settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
       records: [],
       selectedIds: new Set(),
+      recommendedVenueId: null,
       a4Config: {
         scope: 'filtered', // 'filtered' | 'selected'
         mode: 'finance'    // 'finance' | 'schedule'
@@ -979,50 +1042,127 @@
     };
 
     // -----------------------------------------------------------
-    // 2. 初始化與資料持久化 (localStorage)
+    // 2. 初始化與資料持久化 (安全容錯 + 舊版相容遷移)
     // -----------------------------------------------------------
-    window.addEventListener('DOMContentLoaded', () => {
-      loadAppState();
-      setDefaultDateToday();
-      populateFormSelects();
-      renderSettingsUI();
-      calculateLivePreview();
-      renderRecordsTable();
-    });
+    function initApp() {
+      try {
+        loadAppState();
+        setDefaultDateToday();
+        populateFormSelects();
+        // 預設選中 7 人小會議室（符合預設 4 學生 + 3 師資助教）
+        const venueSelect = document.getElementById('input-venue');
+        if (venueSelect && appState.settings.venues.some(v => v.id === 'v_small_7')) {
+          venueSelect.value = 'v_small_7';
+        }
+        renderSettingsUI();
+        calculateLivePreview();
+        renderRecordsTable();
+      } catch (err) {
+        console.error('系統初始化錯誤:', err);
+        // 即使發生非預期錯誤也強制確保場地與課程選單可用
+        appState.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+        populateFormSelects();
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+
+    function saveAppState() {
+      safeStorageSet(STORAGE_KEY, JSON.stringify({
+        settings: appState.settings,
+        records: appState.records
+      }));
+    }
+
+    function sanitizeVenuesList(rawVenues) {
+      if (!Array.isArray(rawVenues) || rawVenues.length === 0) {
+        return JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
+      }
+      const valid = rawVenues.filter(v => v && typeof v.name === 'string' && v.name.trim() !== '' && !isNaN(Number(v.hourlyRate)));
+      if (valid.length === 0) {
+        return JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
+      }
+      return valid.map((v, idx) => ({
+        id: v.id || `v_custom_${idx}_${Date.now()}`,
+        name: v.name.trim(),
+        minCapacity: Number(v.minCapacity) || 1,
+        capacity: Number(v.capacity) || 1,
+        hourlyRate: Number(v.hourlyRate) || 0,
+        note: v.note || ''
+      }));
+    }
 
     function loadAppState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        let raw = safeStorageGet(STORAGE_KEY);
+        let isMigratedFromLegacy = false;
+
+        // 若 v3 尚未建立，嘗試從舊版 v2 / v1 無痛搬移排課紀錄與自訂場地
+        if (!raw) {
+          for (const legacyKey of LEGACY_STORAGE_KEYS) {
+            const legacyRaw = safeStorageGet(legacyKey);
+            if (legacyRaw) {
+              raw = legacyRaw;
+              isMigratedFromLegacy = true;
+              break;
+            }
+          }
+        }
+
         if (raw) {
           const parsed = JSON.parse(raw);
+          let loadedVenues = sanitizeVenuesList(parsed.settings?.venues);
+          let schemaVer = Number(parsed.settings?.venueSchemaVersion) || 1;
+
+          // 若從舊版遷移或版本低於 v3，補齊最新 7 種場地規格並保留使用者額外新增的自訂場地
+          if (isMigratedFromLegacy || schemaVer < VENUE_SCHEMA_VERSION) {
+            const defaultIds = new Set(DEFAULT_SETTINGS.venues.map(v => v.id));
+            const legacyDefaultIds = new Set(['v_small', 'v_large', 'v_mid', 'v_online']);
+            const customVenues = loadedVenues.filter(v => !defaultIds.has(v.id) && !legacyDefaultIds.has(v.id));
+            loadedVenues = [...JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues)), ...customVenues];
+            schemaVer = VENUE_SCHEMA_VERSION;
+          }
+
+          const loadedCourses = (Array.isArray(parsed.settings?.courses) && parsed.settings.courses.length > 0)
+            ? parsed.settings.courses
+            : JSON.parse(JSON.stringify(DEFAULT_SETTINGS.courses));
+
           appState.settings = {
             ...DEFAULT_SETTINGS,
             ...(parsed.settings || {}),
-            venues: parsed.settings?.venues?.length ? parsed.settings.venues : DEFAULT_SETTINGS.venues,
-            courses: parsed.settings?.courses?.length ? parsed.settings.courses : DEFAULT_SETTINGS.courses,
+            venueSchemaVersion: schemaVer,
+            venues: loadedVenues,
+            courses: loadedCourses
           };
           appState.records = Array.isArray(parsed.records) ? parsed.records : [];
+          saveAppState();
         } else {
           // 首次開啟預載 3 筆範例課程紀錄
           appState.records = generateSampleRecords();
           saveAppState();
         }
       } catch (e) {
-        console.error('讀取本機資料失敗:', e);
+        console.error('讀取本機資料失敗，已切換預設資料:', e);
+        appState.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
         appState.records = generateSampleRecords();
+        saveAppState();
       }
     }
 
-    function saveAppState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          settings: appState.settings,
-          records: appState.records
-        }));
-        updateNavBadge();
-      } catch (e) {
-        showToast('儲存資料時發生錯誤，請確認瀏覽器儲存空間是否已滿', 'error');
-      }
+    function resetVenuesToLatest() {
+      appState.settings.venues = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
+      appState.settings.venueSchemaVersion = VENUE_SCHEMA_VERSION;
+      saveAppState();
+      populateFormSelects();
+      const venueSelect = document.getElementById('input-venue');
+      if (venueSelect) venueSelect.value = 'v_small_7';
+      renderSettingsUI();
+      calculateLivePreview();
+      showToast('已重設為最新 7 種小/大會議室場地規格！', 'success');
     }
 
     function generateSampleRecords() {
@@ -1219,15 +1359,41 @@
     function populateFormSelects() {
       const venueSelect = document.getElementById('input-venue');
       const courseSelect = document.getElementById('input-course');
+      if (!venueSelect || !courseSelect) return;
+
       const currentVenue = venueSelect.value;
       const currentCourse = courseSelect.value;
+
+      // 雙重保險：確保 venues 永遠至少包含預設的 7 種會議室規格
+      if (!Array.isArray(appState.settings.venues) || appState.settings.venues.length === 0) {
+        appState.settings.venues = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
+      }
 
       venueSelect.innerHTML = appState.settings.venues.map(v =>
         `<option value="${v.id}">${v.name} — $${v.hourlyRate}/hr</option>`
       ).join('');
       if (currentVenue && appState.settings.venues.some(v => v.id === currentVenue)) {
         venueSelect.value = currentVenue;
+      } else if (appState.settings.venues.some(v => v.id === 'v_small_7')) {
+        venueSelect.value = 'v_small_7';
       }
+
+      if (!Array.isArray(appState.settings.courses) || appState.settings.courses.length === 0) {
+        appState.settings.courses = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.courses));
+      }
+
+      courseSelect.innerHTML = appState.settings.courses.map(c =>
+        `<option value="${c.id}">${c.name} — $${c.hourlyRate}/hr/人</option>`
+      ).join('');
+      if (currentCourse && appState.settings.courses.some(c => c.id === currentCourse)) {
+        courseSelect.value = currentCourse;
+      }
+
+      // 更新早鳥折數標籤
+      const discountText = Math.round(appState.settings.earlyDiscount * 100);
+      const earlyLabel = document.getElementById('label-early-rate');
+      if (earlyLabel) earlyLabel.textContent = discountText;
+    }
 
       courseSelect.innerHTML = appState.settings.courses.map(c =>
         `<option value="${c.id}">${c.name} — $${c.hourlyRate}/hr/人</option>`
@@ -1283,45 +1449,45 @@
       const btnReg = document.getElementById('btn-price-regular');
 
       if (mode === 'early') {
-        btnEarly.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-sage-500 text-white shadow-xs';
-        btnReg.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition text-stone-600 hover:bg-cream-50';
-      } else {
-        btnReg.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-wood-500 text-white shadow-xs';
-        btnEarly.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition text-stone-600 hover:bg-cream-50';
-      }
-      calculateLivePreview();
-    }
-
-    function calculateLivePreview() {
-      const venueId = document.getElementById('input-venue').value;
-      const courseId = document.getElementById('input-course').value;
-      const venue = appState.settings.venues.find(v => v.id === venueId) || appState.settings.venues[0];
-      const course = appState.settings.courses.find(c => c.id === courseId) || appState.settings.courses[0];
-
-      const rentalHours = parseFloat(document.getElementById('input-rental-hours').value) || 0;
-      const teachingHours = parseFloat(document.getElementById('input-teaching-hours').value) || 0;
-      const students = parseInt(document.getElementById('input-students').value) || 0;
-      const staff = parseInt(document.getElementById('input-staff').value) || 0;
-      const pricingMode = document.getElementById('input-pricing-mode').value;
-      const customFeeRaw = document.getElementById('input-custom-fee').value;
-      const extraIncome = parseFloat(document.getElementById('input-extra-income').value) || 0;
-      const extraExpense = parseFloat(document.getElementById('input-extra-expense').value) || 0;
-
-      // 更新總人數與場地容量檢查
+      // 更新總人數與場地容量智慧匹配檢查
       const totalPeople = students + staff;
       document.getElementById('display-total-people').textContent = `${totalPeople} 人`;
 
       const warnBox = document.getElementById('capacity-warning');
+      const warnIcon = document.getElementById('capacity-warning-icon');
       const warnText = document.getElementById('capacity-warning-text');
+      const applyBtn = document.getElementById('btn-apply-recommended-venue');
+
+      // 找出能容納 totalPeople 且費率最划算（上限最小）的建議場地
+      const suitableVenue = [...appState.settings.venues]
+        .filter(v => v.capacity >= totalPeople)
+        .sort((a, b) => a.capacity - b.capacity || a.hourlyRate - b.hourlyRate)[0];
+
       if (venue && venue.capacity > 0 && totalPeople > venue.capacity) {
-        const suitable = appState.settings.venues
-          .filter(v => v.capacity >= totalPeople)
-          .sort((a, b) => a.capacity - b.capacity)[0];
-        warnBox.classList.remove('hidden');
-        warnText.innerHTML = `目前場內總人數為 <strong>${totalPeople} 人</strong>（${students}學生 + ${staff}師資助教），已超過「${venue.name}」的上限（${venue.capacity}人）。` +
-          (suitable ? `建議改選 <strong>${suitable.name}（$${suitable.hourlyRate}/hr）</strong>。` : `建議確認場地座位配置。`);
+        // 情況 A：總人數超過所選場地容量上限（超載警告）
+        warnBox.className = 'rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-900 flex items-center justify-between gap-2';
+        warnIcon.className = 'ph-fill ph-warning text-amber-600 text-base shrink-0';
+        warnText.innerHTML = `場內共 <strong>${totalPeople} 人</strong>（${students}生+${staff}師），已超過「${venue.name}」上限（${venue.capacity}人）。` +
+          (suitableVenue ? `建議切換為 <strong>${suitableVenue.name}（$${suitableVenue.hourlyRate}/hr）</strong>。` : `請確認大型場地配置。`);
+
+        if (suitableVenue) {
+          appState.recommendedVenueId = suitableVenue.id;
+          applyBtn.classList.remove('hidden');
+        } else {
+          appState.recommendedVenueId = null;
+          applyBtn.classList.add('hidden');
+        }
+      } else if (venue && suitableVenue && suitableVenue.id !== venue.id && suitableVenue.hourlyRate < venue.hourlyRate) {
+        // 情況 B：人數較少，可切換至更省錢的合適場地規格（節費提醒）
+        warnBox.className = 'rounded-xl bg-sage-50 border border-sage-300 p-3 text-xs text-sage-900 flex items-center justify-between gap-2';
+        warnIcon.className = 'ph-fill ph-lightbulb text-sage-600 text-base shrink-0';
+        warnText.innerHTML = `場內共 <strong>${totalPeople} 人</strong>，可改選更經濟的 <strong>${suitableVenue.name}（$${suitableVenue.hourlyRate}/hr）</strong>，每小時可省 $${venue.hourlyRate - suitableVenue.hourlyRate}。`;
+        appState.recommendedVenueId = suitableVenue.id;
+        applyBtn.classList.remove('hidden');
       } else {
         warnBox.classList.add('hidden');
+        appState.recommendedVenueId = null;
+        applyBtn.classList.add('hidden');
       }
 
       // 執行計算
@@ -1388,6 +1554,16 @@
       document.getElementById('prev-commission-rate').textContent = Math.round(fin.commissionRate * 100);
       document.getElementById('prev-commission-amount').textContent = `-${formatCurrency(fin.commissionAmount)}`;
       document.getElementById('prev-net-takehome').textContent = formatCurrency(fin.netTakeHome);
+    }
+
+    function applyRecommendedVenue() {
+      if (!appState.recommendedVenueId) return;
+      const venueSelect = document.getElementById('input-venue');
+      if (appState.settings.venues.some(v => v.id === appState.recommendedVenueId)) {
+        venueSelect.value = appState.recommendedVenueId;
+        calculateLivePreview();
+        showToast('已自動切換為最適人數規格場地！', 'success');
+      }
     }
 
     function applyPreset(presetKey) {
@@ -1495,7 +1671,11 @@
       setDefaultDateToday();
       document.getElementById('input-start-time').value = '09:00';
       document.getElementById('input-end-time').value = '12:00';
-      if (appState.settings.venues.length) document.getElementById('input-venue').value = appState.settings.venues[0].id;
+      if (appState.settings.venues.some(v => v.id === 'v_small_7')) {
+        document.getElementById('input-venue').value = 'v_small_7';
+      } else if (appState.settings.venues.length) {
+        document.getElementById('input-venue').value = appState.settings.venues[0].id;
+      }
       document.getElementById('input-rental-hours').value = 3;
       document.getElementById('input-location-detail').value = '';
       if (appState.settings.courses.length) document.getElementById('input-course').value = appState.settings.courses[0].id;
@@ -1590,266 +1770,13 @@
     }
 
     // -----------------------------------------------------------
-    // 6. 分頁二：課表總覽、篩選與組合試算
-    // -----------------------------------------------------------
-    function populateFilterSelects() {
-      const courseFilter = document.getElementById('filter-course');
-      const venueFilter = document.getElementById('filter-venue');
-      const curC = courseFilter.value;
-      const curV = venueFilter.value;
-
-      const uniqueCourses = [...new Set(appState.records.map(r => r.courseName))];
-      courseFilter.innerHTML = `<option value="">全部課程 (${uniqueCourses.length})</option>` +
-        uniqueCourses.map(c => `<option value="${c}">${c}</option>`).join('');
-      if (uniqueCourses.includes(curC)) courseFilter.value = curC;
-
-      const uniqueVenues = [...new Set(appState.records.map(r => r.venueName))];
-      venueFilter.innerHTML = `<option value="">全部場地 (${uniqueVenues.length})</option>` +
-        uniqueVenues.map(v => `<option value="${v}">${v}</option>`).join('');
-      if (uniqueVenues.includes(curV)) venueFilter.value = curV;
-    }
-
-    function clearFilters() {
-      document.getElementById('filter-month').value = '';
-      document.getElementById('filter-course').value = '';
-      document.getElementById('filter-venue').value = '';
-      document.getElementById('filter-keyword').value = '';
-      renderRecordsTable();
-    }
-
-    function getFilteredRecords() {
-      const monthVal = document.getElementById('filter-month').value;
-      const courseVal = document.getElementById('filter-course').value;
-      const venueVal = document.getElementById('filter-venue').value;
-      const kw = (document.getElementById('filter-keyword').value || '').trim().toLowerCase();
-
-      return appState.records.filter(r => {
-        if (monthVal && !r.date.startsWith(monthVal)) return false;
-        if (courseVal && r.courseName !== courseVal) return false;
-        if (venueVal && r.venueName !== venueVal) return false;
-        if (kw) {
-          const hay = `${r.date} ${r.venueName} ${r.locationDetail} ${r.courseName} ${r.notes}`.toLowerCase();
-          if (!hay.includes(kw)) return false;
-        }
-        return true;
-      });
-    }
-
-    function renderRecordsTable() {
-      updateNavBadge();
-      const filtered = getFilteredRecords();
-
-      // 更新頂部 KPI 統計
-      let sumRev = 0, sumCost = 0, sumGross = 0, sumComm = 0, sumNet = 0;
-      filtered.forEach(r => {
-        sumRev += r.totalRevenue;
-        sumCost += r.totalCost;
-        sumGross += r.grossProfit;
-        sumComm += r.commissionAmount;
-        sumNet += r.netTakeHome;
-      });
-
-      document.getElementById('kpi-count').textContent = `${filtered.length} 場`;
-      document.getElementById('kpi-revenue').textContent = formatCurrency(sumRev);
-      document.getElementById('kpi-cost').textContent = formatCurrency(sumCost);
-      document.getElementById('kpi-gross').textContent = formatCurrency(sumGross);
-      document.getElementById('kpi-commission').textContent = formatCurrency(sumComm);
-      document.getElementById('kpi-net').textContent = formatCurrency(sumNet);
-
-      document.getElementById('table-summary-hint').textContent =
-        filtered.length === appState.records.length
-          ? `共 ${filtered.length} 筆排課紀錄`
-          : `篩選顯示 ${filtered.length} / ${appState.records.length} 筆紀錄`;
-
-      const tbody = document.getElementById('records-table-body');
-      const mobileList = document.getElementById('records-mobile-list');
-      const emptyState = document.getElementById('empty-records-state');
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = '';
-        mobileList.innerHTML = '';
-        emptyState.classList.remove('hidden');
-        updateComboCalculator();
-        return;
-      }
-
-      emptyState.classList.add('hidden');
-
-      // 桌面版表格渲染
-      tbody.innerHTML = filtered.map(r => {
-        const checked = appState.selectedIds.has(r.id) ? 'checked' : '';
-        const modeBadge = r.customFee !== null
-          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">自訂單價</span>`
-          : (r.pricingMode === 'early'
-              ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-sage-100 text-sage-700">早鳥</span>`
-              : `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cream-200 text-stone-700">原價</span>`);
-
-        return `
-          <tr class="hover:bg-cream-100/70 transition ${checked ? 'bg-sage-50/70' : ''}">
-            <td class="py-3.5 pl-4 pr-2">
-              <input type="checkbox" ${checked} onchange="toggleRecordSelect('${r.id}', this.checked)"
-                class="w-4 h-4 rounded border-cream-300 text-sage-600 focus:ring-sage-500 cursor-pointer" />
-            </td>
-            <td class="py-3.5 px-3 whitespace-nowrap">
-              <div class="font-bold text-stone-800">${r.date}</div>
-              <div class="text-xs text-stone-500 flex items-center gap-1 mt-0.5">
-                <i class="ph ph-clock"></i> ${r.startTime} - ${r.endTime}
-                <span class="text-[11px] text-sage-700 font-medium">(授${r.teachingHours}h)</span>
-              </div>
-            </td>
-            <td class="py-3.5 px-3">
-              <div class="font-semibold text-stone-800 text-xs">${r.venueName} <span class="text-stone-400 font-normal">(租${r.rentalHours}h)</span></div>
-              <div class="text-xs text-stone-500 mt-0.5 truncate max-w-[200px]" title="${r.locationDetail || '未填寫詳細地址'}">
-                <i class="ph-fill ph-map-pin text-wood-500"></i> ${r.locationDetail || '未填寫詳細地址'}
-              </div>
-            </td>
-            <td class="py-3.5 px-3">
-              <div class="font-bold text-sage-800 text-xs flex items-center gap-1.5">
-                <span>${r.courseName}</span>
-                ${modeBadge}
-              </div>
-              <div class="text-xs text-stone-500 mt-0.5">
-                ${r.students}學生 + ${r.staff}師資助教 ・ 單人 ${formatCurrency(r.perStudentFee)}
-              </div>
-              ${r.notes ? `<div class="text-[11px] text-wood-600 mt-0.5 truncate max-w-[210px]" title="${r.notes}">註：${r.notes}</div>` : ''}
-            </td>
-            <td class="py-3.5 px-3 text-right font-semibold text-stone-800 whitespace-nowrap">${formatCurrency(r.totalRevenue)}</td>
-            <td class="py-3.5 px-3 text-right font-medium text-rose-700 whitespace-nowrap">-${formatCurrency(r.totalCost)}</td>
-            <td class="py-3.5 px-3 text-right font-bold text-wood-600 whitespace-nowrap">${formatCurrency(r.grossProfit)}</td>
-            <td class="py-3.5 px-3 text-right font-medium text-amber-700 whitespace-nowrap">-${formatCurrency(r.commissionAmount)}</td>
-            <td class="py-3.5 px-3 text-right font-extrabold text-sage-700 whitespace-nowrap">${formatCurrency(r.netTakeHome)}</td>
-            <td class="py-3.5 pl-2 pr-4 text-center whitespace-nowrap">
-              <div class="inline-flex items-center gap-1">
-                <button type="button" onclick="editRecord('${r.id}')" title="編輯紀錄"
-                  class="p-1.5 rounded-lg text-stone-500 hover:text-sage-700 hover:bg-sage-100 transition">
-                  <i class="ph ph-pencil-simple text-base"></i>
-                </button>
-                <button type="button" onclick="duplicateRecord('${r.id}')" title="複製排下一週"
-                  class="p-1.5 rounded-lg text-stone-500 hover:text-wood-600 hover:bg-cream-200 transition">
-                  <i class="ph ph-copy text-base"></i>
-                </button>
-                <button type="button" onclick="deleteRecord('${r.id}')" title="刪除紀錄"
-                  class="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition">
-                  <i class="ph ph-trash text-base"></i>
-                </button>
-              </div>
-            </td>
-          </tr>
-        `;
-      }).join('');
-
-      // 手機版卡片渲染
-      mobileList.innerHTML = filtered.map(r => {
-        const checked = appState.selectedIds.has(r.id) ? 'checked' : '';
-        return `
-          <div class="p-4 space-y-3 ${checked ? 'bg-sage-50/70' : 'bg-cream-50'}">
-            <div class="flex items-start justify-between gap-2">
-              <div class="flex items-start gap-2.5">
-                <input type="checkbox" ${checked} onchange="toggleRecordSelect('${r.id}', this.checked)"
-                  class="mt-1 w-4 h-4 rounded border-cream-300 text-sage-600 focus:ring-sage-500" />
-                <div>
-                  <div class="text-xs font-bold text-stone-500">${r.date} ｜ ${r.startTime}-${r.endTime}</div>
-                  <div class="text-sm font-bold text-sage-800 mt-0.5">${r.courseName}</div>
-                  <div class="text-xs text-stone-600 mt-0.5">
-                    <i class="ph-fill ph-map-pin text-wood-500"></i> ${r.venueName} ${r.locationDetail ? `(${r.locationDetail})` : ''}
-                  </div>
-                </div>
-              </div>
-              <div class="flex items-center gap-1">
-                <button type="button" onclick="editRecord('${r.id}')" class="p-2 rounded-lg bg-cream-200/70 text-stone-700">
-                  <i class="ph ph-pencil-simple"></i>
-                </button>
-                <button type="button" onclick="duplicateRecord('${r.id}')" class="p-2 rounded-lg bg-cream-200/70 text-stone-700">
-                  <i class="ph ph-copy"></i>
-                </button>
-                <button type="button" onclick="deleteRecord('${r.id}')" class="p-2 rounded-lg bg-rose-50 text-rose-600">
-                  <i class="ph ph-trash"></i>
-                </button>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2 bg-cream-100 p-2.5 rounded-xl border border-cream-200 text-xs">
-              <div>
-                <span class="text-[10px] text-stone-500 block">總收入 (${r.students}人)</span>
-                <span class="font-bold text-stone-800">${formatCurrency(r.totalRevenue)}</span>
-              </div>
-              <div>
-                <span class="text-[10px] text-stone-500 block">總支出 (租${r.rentalHours}h)</span>
-                <span class="font-bold text-rose-700">-${formatCurrency(r.totalCost)}</span>
-              </div>
-              <div>
-                <span class="text-[10px] text-stone-500 block">實拿淨利</span>
-                <span class="font-extrabold text-sage-700">${formatCurrency(r.netTakeHome)}</span>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      updateComboCalculator();
-    }
-
-    function toggleRecordSelect(id, isChecked) {
-      if (isChecked) {
-        appState.selectedIds.add(id);
-      } else {
-        appState.selectedIds.delete(id);
-      }
-      renderRecordsTable();
-    }
-
-    function toggleSelectAll(isChecked) {
-      const filtered = getFilteredRecords();
-      if (isChecked) {
-        filtered.forEach(r => appState.selectedIds.add(r.id));
-      } else {
-        filtered.forEach(r => appState.selectedIds.delete(r.id));
-      }
-      renderRecordsTable();
-    }
-
-    function clearSelection() {
-      appState.selectedIds.clear();
-      const selectAllBox = document.getElementById('select-all-checkbox');
-      if (selectAllBox) selectAllBox.checked = false;
-      renderRecordsTable();
-    }
-
-    function updateComboCalculator() {
-      const bar = document.getElementById('combo-calculator-bar');
-      const selectedRecords = appState.records.filter(r => appState.selectedIds.has(r.id));
-
-      if (selectedRecords.length === 0) {
-        bar.classList.add('hidden');
-        return;
-      }
-
-      bar.classList.remove('hidden');
-      let rev = 0, cost = 0, gross = 0, comm = 0, net = 0;
-      selectedRecords.forEach(r => {
-        rev += r.totalRevenue;
-        cost += r.totalCost;
-        gross += r.grossProfit;
-        comm += r.commissionAmount;
-        net += r.netTakeHome;
-      });
-
-      document.getElementById('combo-selected-count').textContent = `已選 ${selectedRecords.length} 場`;
-      document.getElementById('combo-revenue').textContent = formatCurrency(rev);
-      document.getElementById('combo-cost').textContent = `-${formatCurrency(cost)}`;
-      document.getElementById('combo-gross').textContent = formatCurrency(gross);
-      document.getElementById('combo-commission').textContent = `-${formatCurrency(comm)}`;
-      document.getElementById('combo-net').textContent = formatCurrency(net);
-    }
-
-    // -----------------------------------------------------------
     // 7. 分頁三：費率與場地參數管理
     // -----------------------------------------------------------
     function renderSettingsUI() {
       document.getElementById('setting-early-discount').value = appState.settings.earlyDiscount;
       document.getElementById('setting-commission-rate').value = appState.settings.commissionRate;
 
-      // 場地清單
+      // 場地清單（支援直接微調每小時租金）
       const venuesEl = document.getElementById('settings-venues-list');
       venuesEl.innerHTML = appState.settings.venues.map(v => `
         <div class="p-3.5 flex items-center justify-between gap-3">
@@ -1858,7 +1785,13 @@
             <div class="text-[11px] text-stone-500 mt-0.5">${v.note || '標準計時場地'}</div>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <span class="px-2.5 py-1 rounded-lg bg-sage-50 text-sage-700 text-xs font-bold border border-sage-200">$${v.hourlyRate}/hr</span>
+            <div class="flex items-center bg-sage-50 border border-sage-200 rounded-lg px-2 py-1">
+              <span class="text-xs font-bold text-sage-700 mr-1">$</span>
+              <input type="number" min="0" value="${v.hourlyRate}" onchange="updateVenueRate('${v.id}', this.value)"
+                aria-label="${v.name}每小時租金"
+                class="w-16 bg-transparent text-xs font-bold text-sage-700 focus:outline-none text-right" />
+              <span class="text-[11px] text-sage-600 ml-0.5">/hr</span>
+            </div>
             ${appState.settings.venues.length > 1 ? `
               <button type="button" onclick="removeVenue('${v.id}')" class="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg hover:bg-rose-50" title="刪除場地">
                 <i class="ph ph-trash"></i>
@@ -1923,6 +1856,7 @@
       appState.settings.venues.push({
         id: 'v_' + Date.now(),
         name,
+        minCapacity: 1,
         capacity,
         hourlyRate,
         note
@@ -1937,6 +1871,23 @@
       renderSettingsUI();
       populateFormSelects();
       showToast(`已新增場地「${name}」`, 'success');
+    }
+
+    function updateVenueRate(id, newRateRaw) {
+      const rate = parseFloat(newRateRaw);
+      if (isNaN(rate) || rate < 0) {
+        showToast('請輸入有效的場地每小時租金', 'error');
+        renderSettingsUI();
+        return;
+      }
+      const venue = appState.settings.venues.find(v => v.id === id);
+      if (venue) {
+        venue.hourlyRate = rate;
+        saveAppState();
+        populateFormSelects();
+        calculateLivePreview();
+        showToast(`已更新「${venue.name}」租金為 $${rate}/hr`, 'success');
+      }
     }
 
     function removeVenue(id) {
@@ -1983,13 +1934,13 @@
     }
 
     function confirmResetDefaults() {
-      openConfirmModal('還原預設費率', '確定要將場地清單、課程時薪與折數還原為《課程場地與損益財務試算表.xlsx》的預設值嗎？（既有的排課紀錄不會受到影響）', () => {
+      openConfirmModal('還原預設費率', '確定要將場地清單（含最新小/大會議室 7 種級距）、課程時薪與折數還原為標準預設值嗎？（既有的排課紀錄不會受到影響）', () => {
         appState.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
         saveAppState();
         renderSettingsUI();
         populateFormSelects();
         calculateLivePreview();
-        showToast('已還原為 Excel 預設基礎費率參數', 'success');
+        showToast('已還原為標準預設場地與課程費率參數', 'success');
       });
     }
 
@@ -2100,7 +2051,13 @@
             `偵測到備份檔內含 ${parsed.records.length} 筆排課紀錄。還原將會覆蓋目前畫面上的資料，確定要繼續嗎？`,
             () => {
               if (parsed.settings) {
-                appState.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+                const importedVenues = sanitizeVenuesList(parsed.settings.venues);
+                appState.settings = {
+                  ...DEFAULT_SETTINGS,
+                  ...parsed.settings,
+                  venueSchemaVersion: VENUE_SCHEMA_VERSION,
+                  venues: importedVenues
+                };
               }
               appState.records = parsed.records;
               appState.selectedIds.clear();
