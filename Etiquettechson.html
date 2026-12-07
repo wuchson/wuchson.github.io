@@ -1,0 +1,2597 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>課程場地與損益財務管理系統（GitHub + Google 雲端版）</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            sage: {
+              50: '#F4F7F5',
+              100: '#E5ECE7',
+              200: '#CBD9D0',
+              300: '#A6BEAF',
+              400: '#7D9E8A',
+              500: '#5E7A69',
+              600: '#4A6354',
+              700: '#3B4F43',
+              800: '#2F3F36',
+              900: '#25322B',
+            },
+            cream: {
+              50: '#FFFDF9',
+              100: '#F8F6F0',
+              200: '#EFECE2',
+              300: '#E2DDD0',
+            },
+            wood: {
+              400: '#A6876C',
+              500: '#8C6D53',
+              600: '#735740',
+            }
+          },
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-cream-100 text-stone-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- ========================================================= -->
+  <!-- 密碼鎖定畫面（預設密碼：0000）                              -->
+  <!-- ========================================================= -->
+  <div id="lock-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-sage-900/95 backdrop-blur-sm p-4">
+    <div class="bg-cream-50 border border-cream-300 rounded-2xl max-w-sm w-full p-6 shadow-2xl space-y-5">
+      <div class="text-center space-y-2">
+        <div class="w-12 h-12 rounded-2xl bg-sage-600 text-white flex items-center justify-center mx-auto shadow-sm">
+          <i class="ph-fill ph-lock-key text-2xl"></i>
+        </div>
+        <h2 class="text-lg font-bold text-sage-900">系統安全鎖定</h2>
+        <p class="text-xs text-stone-500">請輸入進入密碼以存取課程場地與損益財務系統（預設：<span class="font-bold text-sage-700">0000</span>）</p>
+      </div>
+
+      <form id="unlock-form" onsubmit="handleUnlock(event)" class="space-y-3.5">
+        <div>
+          <label for="unlock-password-input" class="block text-xs font-bold text-stone-700 mb-1">進入密碼</label>
+          <input type="password" id="unlock-password-input" inputmode="numeric" autocomplete="current-password" required
+            placeholder="請輸入密碼（預設 0000）"
+            class="w-full rounded-xl border border-cream-300 bg-white px-3.5 py-2.5 text-center text-base font-bold tracking-widest text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+        </div>
+        <p id="unlock-error-msg" class="hidden text-xs font-semibold text-rose-600 text-center">密碼錯誤，請重新輸入。</p>
+        <button type="submit"
+          class="w-full py-2.5 px-4 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+          <i class="ph-bold ph-lock-open"></i>
+          <span>解鎖進入系統</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 頂部置中標題與控制導覽列 -->
+  <header class="sticky top-0 z-30 bg-cream-50/95 backdrop-blur-md border-b border-cream-300 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 pt-4 pb-3 flex flex-col items-center">
+      <!-- 品牌與系統標題 + 雲端狀態 / 鎖定按鈕 -->
+      <div class="w-full flex flex-col sm:flex-row items-center justify-between gap-2 mb-3">
+        <div class="flex items-center justify-center gap-2.5 text-center sm:text-left">
+          <div class="w-9 h-9 rounded-xl bg-sage-500 text-cream-50 flex items-center justify-center shadow-sm shrink-0">
+            <i class="ph-fill ph-notebook text-xl"></i>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-sage-800">課程場地與損益財務管理系統</h1>
+            <p class="text-xs text-wood-500 font-medium">GitHub Pages ＋ Google 雲端同步 ・ 排課與毛利試算</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="cloud-status-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-cream-200 text-stone-600 border border-cream-300 flex items-center gap-1">
+            <i class="ph-fill ph-cloud-slash text-stone-400"></i>
+            <span>未設定雲端</span>
+          </span>
+          <button type="button" onclick="syncFromCloud(false)" title="從 Google 雲端重新下載最新資料"
+            class="px-2.5 py-1.5 rounded-xl border border-sage-300 bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-bold transition flex items-center gap-1">
+            <i class="ph-bold ph-cloud-arrow-down"></i>
+            <span class="hidden sm:inline">拉取雲端</span>
+          </button>
+          <button type="button" onclick="lockSystem()" title="立即鎖定系統"
+            class="px-2.5 py-1.5 rounded-xl border border-wood-400/50 bg-cream-100 hover:bg-cream-200 text-wood-600 text-xs font-bold transition flex items-center gap-1">
+            <i class="ph-bold ph-lock"></i>
+            <span>鎖定</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 主導覽分頁按鈕（置中設計） -->
+      <nav aria-label="主要功能分頁" class="w-full max-w-2xl bg-cream-200/80 p-1.5 rounded-2xl grid grid-cols-2 sm:grid-cols-4 gap-1.5 border border-cream-300">
+        <button type="button" onclick="switchTab('entry')" id="tab-btn-entry"
+          class="tab-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-200 bg-sage-500 text-white shadow-sm">
+          <i class="ph ph-calendar-plus text-base"></i>
+          <span>排課與收支登記</span>
+        </button>
+        <button type="button" onclick="switchTab('overview')" id="tab-btn-overview"
+          class="tab-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-200 text-stone-600 hover:text-sage-700 hover:bg-cream-50/70">
+          <i class="ph ph-table text-base"></i>
+          <span>課表與財務明細</span>
+          <span id="nav-record-count" class="ml-0.5 text-xs px-1.5 py-0.2 rounded-full bg-sage-100 text-sage-700">0</span>
+        </button>
+        <button type="button" onclick="switchTab('settings')" id="tab-btn-settings"
+          class="tab-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-200 text-stone-600 hover:text-sage-700 hover:bg-cream-50/70">
+          <i class="ph ph-sliders-horizontal text-base"></i>
+          <span>費率與雲端設定</span>
+        </button>
+        <button type="button" onclick="switchTab('export')" id="tab-btn-export"
+          class="tab-btn flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-sm font-semibold transition-all duration-200 text-stone-600 hover:text-sage-700 hover:bg-cream-50/70">
+          <i class="ph ph-export text-base"></i>
+          <span>報表與資料備份</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 全域訊息提示框 -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- 自訂確認對話框 Modal -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/40 backdrop-blur-xs p-4">
+    <div class="bg-cream-50 border border-cream-300 rounded-2xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
+          <i class="ph-fill ph-warning-circle text-xl"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-base font-bold text-stone-800">確認操作</h3>
+          <p id="confirm-message" class="text-sm text-stone-600 mt-1 leading-relaxed">確定要執行此操作嗎？</p>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end gap-2.5">
+        <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium text-stone-600 bg-cream-200 hover:bg-cream-300 transition">
+          取消
+        </button>
+        <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-sage-600 hover:bg-sage-700 transition">
+          確定執行
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 主要內容容器 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ========================================================= -->
+    <!-- 分頁一：排課與收支登記                                      -->
+    <!-- ========================================================= -->
+    <section id="section-entry" class="tab-section space-y-6">
+      <div class="bg-cream-50 border border-cream-300 rounded-2xl p-4 sm:p-5 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <i class="ph-fill ph-sparkle text-wood-500 text-lg"></i>
+            <h2 class="text-sm font-bold text-stone-800">經典組合快速套用範本</h2>
+          </div>
+          <span class="text-xs text-stone-500">點擊一鍵自動帶入課程時段、人數、場地與優惠方案</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+          <button type="button" onclick="applyPreset('morning_jianli_early')"
+            class="text-left p-3 rounded-xl border border-sage-200 bg-sage-50/70 hover:bg-sage-100/80 hover:border-sage-400 transition group">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sage-700">上午・見禮（早鳥4人）</span>
+              <i class="ph ph-arrow-up-right text-sage-500 group-hover:translate-x-0.5 transition-transform"></i>
+            </div>
+            <p class="text-[11px] text-stone-600 mt-1">09:00-12:00 (3hr)｜小會議室(7人)</p>
+          </button>
+
+          <button type="button" onclick="applyPreset('afternoon_guoli_regular')"
+            class="text-left p-3 rounded-xl border border-wood-400/40 bg-cream-100 hover:bg-cream-200/70 hover:border-wood-500 transition group">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-wood-600">下午・國禮英國（原價8人）</span>
+              <i class="ph ph-arrow-up-right text-wood-500 group-hover:translate-x-0.5 transition-transform"></i>
+            </div>
+            <p class="text-[11px] text-stone-600 mt-1">13:30-17:30 (授4hr/租6hr)｜大會議室(11人)</p>
+          </button>
+
+          <button type="button" onclick="applyPreset('fullday_jianli_8')"
+            class="text-left p-3 rounded-xl border border-sage-200 bg-sage-50/70 hover:bg-sage-100/80 hover:border-sage-400 transition group">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-sage-700">全天・見禮（早鳥8人）</span>
+              <i class="ph ph-arrow-up-right text-sage-500 group-hover:translate-x-0.5 transition-transform"></i>
+            </div>
+            <p class="text-[11px] text-stone-600 mt-1">09:00-17:00 (6hr)｜大會議室(11人)</p>
+          </button>
+
+          <button type="button" onclick="applyPreset('advanced_4')"
+            class="text-left p-3 rounded-xl border border-wood-400/40 bg-cream-100 hover:bg-cream-200/70 hover:border-wood-500 transition group">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-wood-600">高級課程（原價4人）</span>
+              <i class="ph ph-arrow-up-right text-wood-500 group-hover:translate-x-0.5 transition-transform"></i>
+            </div>
+            <p class="text-[11px] text-stone-600 mt-1">14:00-17:00 (3hr)｜小會議室(7人)</p>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <form id="schedule-form" onsubmit="handleSaveRecord(event)" class="lg:col-span-7 bg-cream-50 border border-cream-300 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
+          <div class="flex items-center justify-between border-b border-cream-200 pb-3.5">
+            <div class="flex items-center gap-2">
+              <span id="form-mode-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-sage-100 text-sage-700">新增排課</span>
+              <h2 id="form-title" class="text-base sm:text-lg font-bold text-stone-800">課程時間、地點與人數設定</h2>
+            </div>
+            <button type="button" onclick="resetForm()" class="text-xs font-medium text-stone-500 hover:text-sage-600 flex items-center gap-1 py-1 px-2 rounded-lg hover:bg-cream-200/60 transition">
+              <i class="ph ph-arrow-counter-clockwise"></i> 重設表單
+            </button>
+          </div>
+
+          <input type="hidden" id="edit-record-id" value="" />
+
+          <div class="space-y-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-wood-500 flex items-center gap-1.5">
+              <i class="ph-fill ph-clock"></i> 1. 上課日期、時段與時間
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div>
+                <label for="input-date" class="block text-xs font-semibold text-stone-700 mb-1">上課日期 *</label>
+                <input type="date" id="input-date" required
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+              </div>
+              <div>
+                <label for="input-period" class="block text-xs font-semibold text-stone-700 mb-1">上課時段</label>
+                <select id="input-period" onchange="onPeriodChange()"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20">
+                  <option value="上午" selected>上午</option>
+                  <option value="下午">下午</option>
+                  <option value="全天">全天</option>
+                  <option value="晚上">晚上</option>
+                  <option value="自訂">自訂</option>
+                </select>
+              </div>
+              <div>
+                <label for="input-start-time" class="block text-xs font-semibold text-stone-700 mb-1">開始時間 *</label>
+                <input type="time" id="input-start-time" value="09:00" required onchange="onTimeRangeChange()"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+              </div>
+              <div>
+                <label for="input-end-time" class="block text-xs font-semibold text-stone-700 mb-1">結束時間 *</label>
+                <input type="time" id="input-end-time" value="12:00" required onchange="onTimeRangeChange()"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-3 pt-2 border-t border-cream-200">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-wood-500 flex items-center gap-1.5">
+              <i class="ph-fill ph-map-pin"></i> 2. 上課地點與場地規格
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="input-venue" class="block text-xs font-semibold text-stone-700">租借場地規格 *</label>
+                  <button type="button" onclick="resetVenuesToLatest()" class="text-[11px] font-semibold text-sage-600 hover:text-sage-800 hover:underline flex items-center gap-0.5">
+                    <i class="ph ph-arrows-clockwise"></i> 重設場地規格
+                  </button>
+                </div>
+                <select id="input-venue" onchange="calculateLivePreview()"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20">
+                </select>
+              </div>
+              <div>
+                <label for="input-rental-hours" class="block text-xs font-semibold text-stone-700 mb-1">
+                  場地租借時數 (小時) *
+                  <span class="text-[11px] font-normal text-stone-400">可與授課不同</span>
+                </label>
+                <input type="number" id="input-rental-hours" step="0.5" min="0" value="3" required oninput="calculateLivePreview()"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+              </div>
+            </div>
+            <div>
+              <label for="input-location-detail" class="block text-xs font-semibold text-stone-700 mb-1">具體上課地點 / 分館或教室地址</label>
+              <input type="text" id="input-location-detail" placeholder="例如：台北信義旗艦教室 A廳 / 台中市西屯區市政路..."
+                class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+            </div>
+          </div>
+
+          <div class="space-y-3 pt-2 border-t border-cream-200">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-wood-500 flex items-center gap-1.5">
+              <i class="ph-fill ph-graduation-cap"></i> 3. 課程級別、人數與定價方案
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="input-course" class="block text-xs font-semibold text-stone-700 mb-1">課程類別 *</label>
+                <select id="input-course" onchange="onCourseChange()"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20">
+                </select>
+              </div>
+              <div>
+                <label for="input-teaching-hours" class="block text-xs font-semibold text-stone-700 mb-1">實際授課時數 (小時) *</label>
+                <input type="number" id="input-teaching-hours" step="0.5" min="0.5" value="3" required oninput="calculateLivePreview()"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label for="input-students" class="block text-xs font-semibold text-stone-700 mb-1">學生人數 *</label>
+                <input type="number" id="input-students" min="1" value="4" required oninput="calculateLivePreview()"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+              </div>
+              <div>
+                <label for="input-staff" class="block text-xs font-semibold text-stone-700 mb-1">師資助教人數</label>
+                <input type="number" id="input-staff" min="0" value="3" oninput="calculateLivePreview()"
+                  class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-stone-700 mb-1">場內總人數</label>
+                <div id="display-total-people" class="w-full rounded-xl border border-cream-200 bg-cream-100 px-3 py-2.5 text-sm font-bold text-sage-700 text-center">
+                  7 人
+                </div>
+              </div>
+            </div>
+
+            <div id="capacity-warning" class="hidden rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-800 flex items-start justify-between gap-2">
+              <div class="flex items-start gap-2">
+                <i id="capacity-warning-icon" class="ph-fill ph-warning text-amber-600 text-base shrink-0 mt-0.5"></i>
+                <div id="capacity-warning-text"></div>
+              </div>
+              <button type="button" id="btn-apply-recommended-venue" onclick="applyRecommendedVenue()"
+                class="hidden shrink-0 px-2.5 py-1.5 rounded-lg bg-sage-600 hover:bg-sage-700 text-white font-bold text-[11px] shadow-xs transition">
+                一鍵套用
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label class="block text-xs font-semibold text-stone-700 mb-1">是否早鳥優惠</label>
+                <div class="grid grid-cols-2 gap-1.5 bg-cream-200/70 p-1 rounded-xl border border-cream-300">
+                  <button type="button" id="btn-price-early" onclick="setPricingMode('early')"
+                    class="py-2 px-2 rounded-lg text-xs font-bold transition bg-sage-500 text-white shadow-xs">
+                    早鳥優惠 (<span id="label-early-rate">95</span>折)
+                  </button>
+                  <button type="button" id="btn-price-regular" onclick="setPricingMode('regular')"
+                    class="py-2 px-2 rounded-lg text-xs font-semibold transition text-stone-600 hover:bg-cream-50">
+                    原價計費
+                  </button>
+                </div>
+                <input type="hidden" id="input-pricing-mode" value="early" />
+              </div>
+
+              <div>
+                <label for="input-custom-fee" class="block text-xs font-semibold text-stone-700 mb-1">
+                  單人學費 <span class="text-[11px] font-normal text-stone-400">(可自動算或手動微調)</span>
+                </label>
+                <div class="relative">
+                  <span class="absolute left-3 top-2.5 text-sm text-stone-400">$</span>
+                  <input type="number" id="input-custom-fee" min="0" placeholder="留空則自動依時數與折數計算" oninput="calculateLivePreview()"
+                    class="w-full rounded-xl border border-cream-300 bg-white pl-7 pr-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-4 pt-2 border-t border-cream-200">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-wood-500 flex items-center gap-1.5">
+              <i class="ph-fill ph-receipt"></i> 4. 額外收支項目與備註（選填・可自由增減多筆）
+            </h3>
+
+            <div class="rounded-xl bg-sage-50/70 border border-sage-200 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <i class="ph-fill ph-plus-circle text-sage-600 text-base"></i>
+                  <span class="text-xs font-bold text-sage-800">額外收入明細</span>
+                  <span id="extra-income-subtotal-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-sage-200/80 text-sage-800">小計 $0</span>
+                </div>
+                <button type="button" onclick="addExtraItem('income')"
+                  class="px-3 py-1.5 rounded-lg bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1">
+                  <i class="ph-bold ph-plus"></i>
+                  <span>新增額外收入項目</span>
+                </button>
+              </div>
+              <div id="extra-income-list" class="space-y-2"></div>
+              <p id="extra-income-empty-hint" class="text-[11px] text-stone-500">尚無額外收入（如教材費、證書費、道具加購等可點擊上方按鈕新增）</p>
+            </div>
+
+            <div class="rounded-xl bg-cream-100 border border-wood-400/30 p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <i class="ph-fill ph-minus-circle text-rose-600 text-base"></i>
+                  <span class="text-xs font-bold text-stone-800">額外支出明細</span>
+                  <span id="extra-expense-subtotal-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">小計 -$0</span>
+                </div>
+                <button type="button" onclick="addExtraItem('expense')"
+                  class="px-3 py-1.5 rounded-lg bg-wood-500 hover:bg-wood-600 text-white text-xs font-bold shadow-2xs transition flex items-center gap-1">
+                  <i class="ph-bold ph-plus"></i>
+                  <span>新增額外支出項目</span>
+                </button>
+              </div>
+              <div id="extra-expense-list" class="space-y-2"></div>
+              <p id="extra-expense-empty-hint" class="text-[11px] text-stone-500">尚無額外支出（如茶水點心、講義印刷、過路費或車資等可點擊上方按鈕新增）</p>
+            </div>
+
+            <div>
+              <label for="input-notes" class="block text-xs font-semibold text-stone-700 mb-1">課程備註</label>
+              <input type="text" id="input-notes" placeholder="例如：上午場學員續報下午場、講師助理名單..."
+                class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2.5 text-sm text-stone-800 focus:outline-none focus:border-sage-500 focus:ring-2 focus:ring-sage-500/20" />
+            </div>
+          </div>
+
+          <div class="pt-3 flex flex-col sm:flex-row gap-3">
+            <button type="submit" id="submit-record-btn"
+              class="flex-1 bg-sage-600 hover:bg-sage-700 text-white font-bold py-3 px-5 rounded-xl shadow-sm transition flex items-center justify-center gap-2">
+              <i class="ph-fill ph-check-circle text-lg"></i>
+              <span>儲存排課與財務紀錄</span>
+            </button>
+            <button type="button" id="cancel-edit-btn" onclick="resetForm()" class="hidden py-3 px-4 rounded-xl border border-cream-300 bg-cream-100 hover:bg-cream-200 text-stone-700 font-semibold text-sm transition">
+              取消編輯
+            </button>
+          </div>
+        </form>
+
+        <div class="lg:col-span-5 lg:sticky lg:top-32 space-y-4">
+          <div class="bg-cream-50 border-2 border-sage-500/30 rounded-2xl p-5 sm:p-6 shadow-sm">
+            <div class="flex items-center justify-between border-b border-cream-200 pb-3 mb-4">
+              <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-lg bg-sage-100 text-sage-700 flex items-center justify-center">
+                  <i class="ph-fill ph-calculator text-lg"></i>
+                </div>
+                <div>
+                  <h3 class="text-base font-bold text-stone-800">即時單場損益試算</h3>
+                  <p class="text-[11px] text-stone-500">隨左側參數變動自動精算</p>
+                </div>
+              </div>
+              <span id="preview-badge-mode" class="px-2.5 py-1 rounded-full text-xs font-bold bg-sage-100 text-sage-700">早鳥 95 折</span>
+            </div>
+
+            <div class="space-y-2 text-sm">
+              <div class="flex justify-between items-center text-stone-600">
+                <span>單人學費 (<span id="prev-fee-formula">$500 × 3hr × 0.95</span>)</span>
+                <span id="prev-per-student" class="font-semibold text-stone-800">$1,425</span>
+              </div>
+              <div class="flex justify-between items-center text-stone-600">
+                <span>學費總收入 (<span id="prev-student-count">4</span> 位學生)</span>
+                <span id="prev-tuition-total" class="font-semibold text-stone-800">$5,700</span>
+              </div>
+
+              <div id="prev-extra-inc-container" class="hidden space-y-1.5 pt-1.5 border-t border-cream-200/80">
+                <div class="flex justify-between items-center text-xs font-bold text-sage-700">
+                  <span>額外收入項目合計</span>
+                  <span id="prev-extra-inc">$0</span>
+                </div>
+                <div id="prev-extra-inc-items" class="space-y-1 pl-2.5 border-l-2 border-sage-300 text-xs text-stone-600"></div>
+              </div>
+
+              <div class="flex justify-between items-center pt-2 border-t border-dashed border-cream-300 font-bold text-sage-700">
+                <span>總收入合計</span>
+                <span id="prev-total-revenue" class="text-base">$5,700</span>
+              </div>
+            </div>
+
+            <div class="space-y-2 text-sm mt-4 pt-4 border-t border-cream-200">
+              <div class="flex justify-between items-center text-stone-600">
+                <span>場地租金 (<span id="prev-venue-formula">$375 × 3hr</span>)</span>
+                <span id="prev-venue-cost" class="font-semibold text-rose-700">-$1,125</span>
+              </div>
+
+              <div id="prev-extra-exp-container" class="hidden space-y-1.5 pt-1.5 border-t border-cream-200/80">
+                <div class="flex justify-between items-center text-xs font-bold text-rose-700">
+                  <span>額外支出項目合計</span>
+                  <span id="prev-extra-exp">-$0</span>
+                </div>
+                <div id="prev-extra-exp-items" class="space-y-1 pl-2.5 border-l-2 border-rose-300 text-xs text-stone-600"></div>
+              </div>
+
+              <div class="flex justify-between items-center pt-2 border-t border-dashed border-cream-300 font-bold text-rose-700">
+                <span>總支出成本</span>
+                <span id="prev-total-cost" class="text-base">-$1,125</span>
+              </div>
+            </div>
+
+            <div class="mt-5 rounded-xl bg-sage-800 text-cream-50 p-4 space-y-3 shadow-inner">
+              <div class="flex justify-between items-center">
+                <span class="text-xs text-sage-200 font-medium">淨賺毛利 (總收入 - 總成本)</span>
+                <span id="prev-gross-profit" class="text-lg font-bold text-white">$4,575</span>
+              </div>
+              <div class="flex justify-between items-center text-xs text-sage-200 border-t border-sage-700 pt-2.5">
+                <span>司機抽成 (<span id="prev-commission-rate">20</span>% 毛利分潤)</span>
+                <span id="prev-commission-amount" class="font-semibold text-amber-300">-$915</span>
+              </div>
+              <div class="flex justify-between items-center border-t border-sage-600 pt-3">
+                <div>
+                  <span class="text-xs font-bold uppercase tracking-wider text-sage-200 block">扣除抽成後</span>
+                  <span class="text-sm font-bold text-white">實拿淨利金額</span>
+                </div>
+                <span id="prev-net-takehome" class="text-2xl font-extrabold text-emerald-300">$3,660</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 分頁二：課表與財務明細總覽                                  -->
+    <!-- ========================================================= -->
+    <section id="section-overview" class="tab-section hidden space-y-6">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-4 shadow-xs">
+          <div class="text-xs font-medium text-stone-500 flex items-center gap-1">
+            <i class="ph ph-calendar-check text-sage-600"></i> 篩選開課場次
+          </div>
+          <div id="kpi-count" class="text-xl sm:text-2xl font-bold text-stone-800 mt-1">0 場</div>
+        </div>
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-4 shadow-xs">
+          <div class="text-xs font-medium text-stone-500 flex items-center gap-1">
+            <i class="ph ph-coins text-sage-600"></i> 總學費與雜項收入
+          </div>
+          <div id="kpi-revenue" class="text-xl sm:text-2xl font-bold text-sage-700 mt-1">$0</div>
+        </div>
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-4 shadow-xs">
+          <div class="text-xs font-medium text-stone-500 flex items-center gap-1">
+            <i class="ph ph-buildings text-rose-600"></i> 總場地與雜項支出
+          </div>
+          <div id="kpi-cost" class="text-xl sm:text-2xl font-bold text-rose-700 mt-1">$0</div>
+        </div>
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-4 shadow-xs">
+          <div class="text-xs font-medium text-stone-500 flex items-center gap-1">
+            <i class="ph ph-chart-line-up text-wood-600"></i> 合計淨賺毛利
+          </div>
+          <div id="kpi-gross" class="text-xl sm:text-2xl font-bold text-wood-600 mt-1">$0</div>
+        </div>
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-4 shadow-xs">
+          <div class="text-xs font-medium text-stone-500 flex items-center gap-1">
+            <i class="ph ph-car text-amber-600"></i> 司機抽成總額
+          </div>
+          <div id="kpi-commission" class="text-xl sm:text-2xl font-bold text-amber-700 mt-1">$0</div>
+        </div>
+        <div class="bg-sage-700 border border-sage-800 rounded-2xl p-4 shadow-xs text-white">
+          <div class="text-xs font-medium text-sage-200 flex items-center gap-1">
+            <i class="ph-fill ph-wallet text-emerald-300"></i> 實拿淨利總額
+          </div>
+          <div id="kpi-net" class="text-xl sm:text-2xl font-extrabold text-emerald-300 mt-1">$0</div>
+        </div>
+      </div>
+
+      <div class="bg-cream-50 border border-cream-300 rounded-2xl p-4 sm:p-5 shadow-xs space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-stone-800 flex items-center gap-1.5">
+            <i class="ph-fill ph-funnel text-sage-600"></i> 課程紀錄篩選與搜尋
+          </h2>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" onclick="clearFilters()" class="text-xs font-medium text-stone-500 hover:text-sage-700 px-2.5 py-1 rounded-lg hover:bg-cream-200 transition">
+              清除篩選條件
+            </button>
+            <button type="button" onclick="openA4Modal('filtered')" class="text-xs font-bold bg-wood-500 hover:bg-wood-600 text-white px-3 py-1.5 rounded-xl transition flex items-center gap-1 shadow-xs">
+              <i class="ph-fill ph-file-image"></i> 生成 A4 圖片報表
+            </button>
+            <button type="button" onclick="switchTab('entry')" class="text-xs font-bold bg-sage-600 hover:bg-sage-700 text-white px-3 py-1.5 rounded-xl transition flex items-center gap-1">
+              <i class="ph ph-plus"></i> 新增排課
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div>
+            <label for="filter-month" class="block text-[11px] font-semibold text-stone-500 mb-1">月份篩選</label>
+            <input type="month" id="filter-month" onchange="renderRecordsTable()"
+              class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs text-stone-800 focus:outline-none focus:border-sage-500" />
+          </div>
+          <div>
+            <label for="filter-course" class="block text-[11px] font-semibold text-stone-500 mb-1">課程類別</label>
+            <select id="filter-course" onchange="renderRecordsTable()"
+              class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs text-stone-800 focus:outline-none focus:border-sage-500">
+              <option value="">全部課程</option>
+            </select>
+          </div>
+          <div>
+            <label for="filter-venue" class="block text-[11px] font-semibold text-stone-500 mb-1">場地規格</label>
+            <select id="filter-venue" onchange="renderRecordsTable()"
+              class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs text-stone-800 focus:outline-none focus:border-sage-500">
+              <option value="">全部場地</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label for="filter-keyword" class="block text-[11px] font-semibold text-stone-500 mb-1">關鍵字搜尋 (地點/收支明細/備註/日期)</label>
+            <div class="relative">
+              <i class="ph ph-magnifying-glass absolute left-3 top-2.5 text-stone-400 text-sm"></i>
+              <input type="text" id="filter-keyword" placeholder="輸入地點名稱、額外收支項目或備註關鍵字..." oninput="renderRecordsTable()"
+                class="w-full rounded-xl border border-cream-300 bg-white pl-8 pr-3 py-2 text-xs text-stone-800 focus:outline-none focus:border-sage-500" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="combo-calculator-bar" class="hidden bg-sage-800 text-cream-50 rounded-2xl p-4 sm:p-5 shadow-lg border border-sage-600 transition-all">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-start sm:items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
+              <i class="ph-fill ph-intersect-three text-xl"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-sm font-bold text-white">同日 / 跨時段組合試算面板</span>
+                <span id="combo-selected-count" class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-400 text-sage-900">已選 2 場</span>
+              </div>
+              <p class="text-xs text-sage-200 mt-0.5">已將勾選場次的收入、場地租金與分潤自動合併加總</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 bg-sage-900/60 p-3 rounded-xl border border-sage-700">
+            <div>
+              <span class="text-[11px] text-sage-300 block">組合總收入</span>
+              <span id="combo-revenue" class="text-sm font-bold text-white">$0</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-sage-300 block">組合總支出</span>
+              <span id="combo-cost" class="text-sm font-bold text-rose-300">$0</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-sage-300 block">合計淨賺毛利</span>
+              <span id="combo-gross" class="text-sm font-bold text-amber-200">$0</span>
+            </div>
+            <div>
+              <span class="text-[11px] text-sage-300 block">司機抽成</span>
+              <span id="combo-commission" class="text-sm font-bold text-amber-400">$0</span>
+            </div>
+            <div class="col-span-2 sm:col-span-1 border-t sm:border-t-0 sm:border-l border-sage-700 pt-2 sm:pt-0 sm:pl-3">
+              <span class="text-[11px] text-emerald-300 font-semibold block">組合實拿淨利</span>
+              <span id="combo-net" class="text-base font-extrabold text-emerald-300">$0</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 self-end lg:self-center shrink-0">
+            <button type="button" onclick="openA4Modal('selected')" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-sage-950 text-xs font-bold shadow-xs transition flex items-center gap-1.5">
+              <i class="ph-fill ph-file-image text-sm"></i> 匯出所選 A4 圖片
+            </button>
+            <button type="button" onclick="clearSelection()" class="text-xs font-medium text-sage-200 hover:text-white underline px-2 py-1">
+              取消全選
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-cream-50 border border-cream-300 rounded-2xl shadow-xs overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-cream-200 flex items-center justify-between bg-cream-100/60">
+          <div class="flex items-center gap-2">
+            <input type="checkbox" id="select-all-checkbox" onchange="toggleSelectAll(this.checked)"
+              class="w-4 h-4 rounded border-cream-300 text-sage-600 focus:ring-sage-500 cursor-pointer" />
+            <label for="select-all-checkbox" class="text-xs font-bold text-stone-700 cursor-pointer">全選進行組合試算</label>
+          </div>
+          <span id="table-summary-hint" class="text-xs text-stone-500">顯示全部紀錄</span>
+        </div>
+
+        <div class="hidden md:block overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-cream-200 bg-cream-100/40 text-[11px] font-bold uppercase tracking-wider text-stone-500">
+                <th class="py-3 pl-4 pr-2 w-10">試算</th>
+                <th class="py-3 px-3">日期與上課時段</th>
+                <th class="py-3 px-3">上課地點與場地</th>
+                <th class="py-3 px-3">課程、人數與收支明細</th>
+                <th class="py-3 px-3 text-right">總收入</th>
+                <th class="py-3 px-3 text-right">總支出</th>
+                <th class="py-3 px-3 text-right">淨賺毛利</th>
+                <th class="py-3 px-3 text-right">司機抽成</th>
+                <th class="py-3 px-3 text-right text-sage-700">實拿淨利</th>
+                <th class="py-3 pl-2 pr-4 text-center">操作</th>
+              </tr>
+            </thead>
+            <tbody id="records-table-body" class="divide-y divide-cream-200 text-sm"></tbody>
+          </table>
+        </div>
+
+        <div id="records-mobile-list" class="md:hidden divide-y divide-cream-200"></div>
+
+        <div id="empty-records-state" class="hidden py-14 px-4 text-center">
+          <div class="w-14 h-14 rounded-2xl bg-cream-200 text-stone-400 flex items-center justify-center mx-auto mb-3">
+            <i class="ph ph-calendar-blank text-3xl"></i>
+          </div>
+          <h3 class="text-base font-bold text-stone-700">尚無符合條件的排課紀錄</h3>
+          <p class="text-xs text-stone-500 mt-1 max-w-sm mx-auto">您可以前往「排課與收支登記」新增課程，或調整上方篩選條件。</p>
+          <button type="button" onclick="switchTab('entry')" class="mt-4 px-4 py-2 rounded-xl bg-sage-600 text-white text-xs font-bold hover:bg-sage-700 transition">
+            立即新增第一筆排課
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 分頁三：費率、雲端與密碼設定                                -->
+    <!-- ========================================================= -->
+    <section id="section-settings" class="tab-section hidden space-y-6">
+      <!-- Google 雲端同步與密碼設定 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Google 雲端同步設定 -->
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-5 shadow-xs space-y-3.5">
+          <h3 class="text-sm font-bold text-sage-800 flex items-center gap-1.5">
+            <i class="ph-fill ph-cloud-arrow-up text-sage-600 text-base"></i> Google 雲端同步（Apps Script 網址）
+          </h3>
+          <p class="text-xs text-stone-500 leading-relaxed">
+            貼上您部署的 Google Apps Script 網頁應用程式網址（<code class="text-sage-700">.../exec</code>）。每次儲存、編輯或刪除紀錄時，系統會自動同步至 Google 試算表。
+          </p>
+          <div>
+            <label for="setting-cloud-url" class="block text-xs font-bold text-stone-700 mb-1">Apps Script Web App URL</label>
+            <input type="url" id="setting-cloud-url" placeholder="https://script.google.com/macros/s/你的部署ID/exec"
+              class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs text-stone-800 focus:outline-none focus:border-sage-500" />
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="saveCloudConfig()"
+              class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold transition">
+              儲存雲端網址
+            </button>
+            <button type="button" onclick="syncToCloud(true)"
+              class="px-3.5 py-2 rounded-xl bg-wood-500 hover:bg-wood-600 text-white text-xs font-bold transition flex items-center gap-1">
+              <i class="ph-bold ph-cloud-arrow-up"></i> 立即上傳至雲端
+            </button>
+            <button type="button" onclick="syncFromCloud(true)"
+              class="px-3.5 py-2 rounded-xl border border-sage-300 bg-sage-50 hover:bg-sage-100 text-sage-700 text-xs font-bold transition flex items-center gap-1">
+              <i class="ph-bold ph-cloud-arrow-down"></i> 從雲端下載覆蓋
+            </button>
+          </div>
+        </div>
+
+        <!-- 進入密碼設定 -->
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-5 shadow-xs space-y-3.5">
+          <h3 class="text-sm font-bold text-wood-600 flex items-center gap-1.5">
+            <i class="ph-fill ph-key text-wood-500 text-base"></i> 系統進入密碼設定（預設：0000）
+          </h3>
+          <p class="text-xs text-stone-500 leading-relaxed">
+            可隨時更新進入密碼，或一鍵還原為預設密碼 <code class="text-sage-700 font-bold">0000</code>。
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="setting-new-password" class="block text-xs font-bold text-stone-700 mb-1">新進入密碼</label>
+              <input type="text" id="setting-new-password" placeholder="輸入新密碼（至少 1 碼）"
+                class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs font-bold text-stone-800 focus:outline-none focus:border-sage-500" />
+            </div>
+            <div>
+              <label for="setting-confirm-password" class="block text-xs font-bold text-stone-700 mb-1">再次確認新密碼</label>
+              <input type="text" id="setting-confirm-password" placeholder="再次輸入新密碼"
+                class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs font-bold text-stone-800 focus:outline-none focus:border-sage-500" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="updateSystemPassword()"
+              class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold transition">
+              更新密碼
+            </button>
+            <button type="button" onclick="resetPasswordToDefault()"
+              class="px-3.5 py-2 rounded-xl border border-cream-300 bg-cream-100 hover:bg-cream-200 text-stone-700 text-xs font-bold transition">
+              重設為預設 0000
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-cream-50 border border-cream-300 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-stone-800">基礎費率、場地規格與分潤參數管理</h2>
+          <p class="text-xs text-stone-500 mt-0.5">所有修改將自動儲存至本機並同步至 Google 雲端</p>
+        </div>
+        <button type="button" onclick="confirmResetDefaults()"
+          class="px-4 py-2 rounded-xl border border-wood-400 text-wood-600 hover:bg-wood-500 hover:text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0">
+          <i class="ph ph-arrow-counter-clockwise"></i> 還原為預設費率
+        </button>
+      </div>
+
+      <div class="bg-cream-50 border border-cream-300 rounded-2xl p-5 shadow-xs">
+        <h3 class="text-sm font-bold text-wood-600 mb-4 flex items-center gap-1.5">
+          <i class="ph-fill ph-percent"></i> 全域優惠與分潤比例設定
+        </h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+          <div class="p-4 rounded-xl bg-cream-100 border border-cream-200">
+            <label for="setting-early-discount" class="block text-xs font-bold text-stone-700 mb-1">早鳥優惠折數 (例如 0.95 代表 95折)</label>
+            <div class="flex items-center gap-2 mt-2">
+              <input type="number" id="setting-early-discount" step="0.01" min="0.1" max="1" value="0.95"
+                class="w-28 rounded-xl border border-cream-300 bg-white px-3 py-2 text-sm font-bold text-sage-700 focus:outline-none focus:border-sage-500" />
+              <span class="text-xs text-stone-500">預設為 0.95（95折）</span>
+            </div>
+          </div>
+          <div class="p-4 rounded-xl bg-cream-100 border border-cream-200">
+            <label for="setting-commission-rate" class="block text-xs font-bold text-stone-700 mb-1">司機抽成比例 (例如 0.20 代表毛利之 20%)</label>
+            <div class="flex items-center gap-2 mt-2">
+              <input type="number" id="setting-commission-rate" step="0.01" min="0" max="1" value="0.20"
+                class="w-28 rounded-xl border border-cream-300 bg-white px-3 py-2 text-sm font-bold text-amber-700 focus:outline-none focus:border-sage-500" />
+              <span class="text-xs text-stone-500">預設為 0.20（20%）</span>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4">
+          <button type="button" onclick="saveGlobalRates()" class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold transition">
+            儲存比例設定
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-5 shadow-xs space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-sage-800 flex items-center gap-1.5">
+              <i class="ph-fill ph-buildings text-sage-600"></i> 場地規格與每小時租金清單
+            </h3>
+            <button type="button" onclick="resetVenuesToLatest()"
+              class="px-2.5 py-1 rounded-lg border border-sage-300 bg-sage-50 hover:bg-sage-100 text-sage-700 text-[11px] font-bold transition flex items-center gap-1 shrink-0">
+              <i class="ph ph-arrows-clockwise"></i> 重設最新 7 種場地規格
+            </button>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-cream-100 border border-cream-200 space-y-2.5">
+            <div class="text-xs font-bold text-stone-700">新增自訂場地</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="text" id="new-venue-name" placeholder="場地名稱 (如: VIP室)"
+                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+              <input type="number" id="new-venue-capacity" placeholder="容納總人數 (如: 10)" min="1"
+                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+              <input type="number" id="new-venue-rate" placeholder="每小時租金 ($/hr)" min="0"
+                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="text" id="new-venue-note" placeholder="場地說明備註 (選填)"
+                class="flex-1 rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+              <button type="button" onclick="addVenue()" class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold shrink-0">
+                新增場地
+              </button>
+            </div>
+          </div>
+
+          <div id="settings-venues-list" class="divide-y divide-cream-200 border border-cream-200 rounded-xl overflow-hidden bg-white"></div>
+        </div>
+
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-5 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-sage-800 flex items-center gap-1.5">
+              <i class="ph-fill ph-book-open-text text-sage-600"></i> 課程級別與單人時薪標準
+            </h3>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-cream-100 border border-cream-200 space-y-2.5">
+            <div class="text-xs font-bold text-stone-700">新增課程級別</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="text" id="new-course-name" placeholder="課程名稱 (如: 菁英班)"
+                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+              <input type="number" id="new-course-rate" placeholder="單人時薪 ($/hr/人)" min="0"
+                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+              <input type="number" id="new-course-hours" placeholder="預設授課時數 (hr)" step="0.5" min="0.5"
+                class="rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-sage-500" />
+            </div>
+            <div class="flex justify-end">
+              <button type="button" onclick="addCourseType()" class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold">
+                新增課程級別
+              </button>
+            </div>
+          </div>
+
+          <div id="settings-courses-list" class="divide-y divide-cream-200 border border-cream-200 rounded-xl overflow-hidden bg-white"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- 分頁四：報表匯出與資料備份還原                              -->
+    <!-- ========================================================= -->
+    <section id="section-export" class="tab-section hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
+          <div class="space-y-2">
+            <div class="w-11 h-11 rounded-2xl bg-sage-100 text-sage-700 flex items-center justify-center mb-3">
+              <i class="ph-fill ph-file-image text-2xl"></i>
+            </div>
+            <h2 class="text-base font-bold text-stone-800">生成 A4 高畫質圖片報表</h2>
+            <p class="text-xs text-stone-600 leading-relaxed">
+              一鍵生成標準 A4 直式比例（1654 × 2339 px）PNG 圖片，可切換「完整財務損益版」或「純排課場地行程版」。
+            </p>
+          </div>
+          <div class="pt-2">
+            <button type="button" onclick="openA4Modal('filtered')"
+              class="w-full py-3 px-4 rounded-xl bg-wood-500 hover:bg-wood-600 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+              <i class="ph-bold ph-image text-base"></i>
+              <span>開啟 A4 圖片報表預覽</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
+          <div class="space-y-2">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mb-3">
+              <i class="ph-fill ph-file-csv text-2xl"></i>
+            </div>
+            <h2 class="text-base font-bold text-stone-800">匯出 Excel 明細報表 (CSV)</h2>
+            <p class="text-xs text-stone-600 leading-relaxed">
+              匯出含 UTF-8 BOM 編碼的 CSV 試算表檔案，直接以 Excel 或 Google 試算表開啟不會出現中文亂碼。
+            </p>
+          </div>
+          <div class="pt-2">
+            <button type="button" onclick="exportToCSV()"
+              class="w-full py-3 px-4 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+              <i class="ph-bold ph-download-simple text-base"></i>
+              <span>下載 CSV 財務報表</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-cream-50 border border-cream-300 rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
+          <div class="space-y-2">
+            <div class="w-11 h-11 rounded-2xl bg-wood-400/20 text-wood-600 flex items-center justify-center mb-3">
+              <i class="ph-fill ph-database text-2xl"></i>
+            </div>
+            <h2 class="text-base font-bold text-stone-800">系統完整資料備份與還原 (JSON)</h2>
+            <p class="text-xs text-stone-600 leading-relaxed">
+              支援匯出與還原 JSON 備份檔，方便跨裝置遷移或離線保存。
+            </p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
+            <button type="button" onclick="exportToJSON()"
+              class="py-3 px-3 rounded-xl bg-sage-700 hover:bg-sage-800 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5">
+              <i class="ph-bold ph-export text-base"></i>
+              <span>匯出備份 (.json)</span>
+            </button>
+            <label class="py-3 px-3 rounded-xl border-2 border-dashed border-sage-400 bg-sage-50 hover:bg-sage-100 text-sage-800 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="ph-bold ph-upload-simple text-base"></i>
+              <span>匯入還原</span>
+              <input type="file" id="import-json-input" accept=".json" onchange="importFromJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-cream-50 border border-rose-200 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h3 class="text-sm font-bold text-rose-800 flex items-center gap-1.5">
+            <i class="ph-fill ph-warning-octagon"></i> 清空所有排課紀錄
+          </h3>
+          <p class="text-xs text-stone-600 mt-0.5">清除目前所有排課紀錄（不會影響場地與課程費率設定）。</p>
+        </div>
+        <button type="button" onclick="confirmClearAllRecords()"
+          class="px-4 py-2.5 rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white text-xs font-bold transition shrink-0">
+          清空全部排課紀錄
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="mt-auto border-t border-cream-300 bg-cream-50/70 py-4 px-4 text-center text-xs text-stone-500">
+    課程場地與損益財務管理系統 ・ GitHub Pages ＋ Google 雲端同步 ・ 預設進入密碼 0000
+  </footer>
+
+  <!-- A4 圖片報表彈窗 -->
+  <div id="a4-export-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-stone-900/60 backdrop-blur-xs p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-cream-50 border border-cream-300 rounded-2xl max-w-5xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[94vh]">
+      <div class="px-5 py-3.5 bg-sage-800 text-cream-50 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-sage-600 text-emerald-300 flex items-center justify-center">
+            <i class="ph-fill ph-file-image text-lg"></i>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">A4 直式高畫質圖片報表生成器</h3>
+            <p class="text-[11px] text-sage-200">標準 A4 比例 (1654 × 2339 px) PNG 匯出</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeA4Modal()" class="p-1.5 rounded-xl text-sage-200 hover:text-white hover:bg-sage-700 transition">
+          <i class="ph-bold ph-x text-lg"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
+        <div class="lg:col-span-4 p-5 bg-cream-100/80 border-b lg:border-b-0 lg:border-r border-cream-300 space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1.5">1. 報表資料範圍</label>
+            <div class="grid grid-cols-2 gap-1.5 bg-cream-200/80 p-1 rounded-xl border border-cream-300">
+              <button type="button" id="a4-scope-filtered" onclick="setA4Scope('filtered')"
+                class="py-2 px-2 rounded-lg text-xs font-bold transition bg-sage-600 text-white shadow-xs">
+                目前篩選課表
+              </button>
+              <button type="button" id="a4-scope-selected" onclick="setA4Scope('selected')"
+                class="py-2 px-2 rounded-lg text-xs font-semibold transition text-stone-600 hover:bg-cream-50">
+                已勾選場次 (<span id="a4-selected-badge">0</span>)
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-stone-700 mb-1.5">2. 報表顯示模式</label>
+            <div class="space-y-2">
+              <button type="button" id="a4-mode-finance" onclick="setA4Mode('finance')"
+                class="w-full text-left p-3 rounded-xl border-2 border-sage-600 bg-sage-50 transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-sage-800">完整財務損益版</span>
+                  <i class="ph-fill ph-check-circle text-sage-600 text-base" id="a4-icon-finance"></i>
+                </div>
+                <p class="text-[11px] text-stone-600 mt-0.5">含學費收入、場地租金、淨賺毛利與司機抽成明細</p>
+              </button>
+
+              <button type="button" id="a4-mode-schedule" onclick="setA4Mode('schedule')"
+                class="w-full text-left p-3 rounded-xl border border-cream-300 bg-white hover:bg-cream-50 transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-stone-800">純排課場地行程版</span>
+                  <i class="ph ph-circle text-stone-400 text-base" id="a4-icon-schedule"></i>
+                </div>
+                <p class="text-[11px] text-stone-500 mt-0.5">僅顯示日期、時間、課程、場地與人數</p>
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label for="a4-custom-title" class="block text-xs font-bold text-stone-700 mb-1">3. 報表主標題</label>
+            <input type="text" id="a4-custom-title" value="課程場地與損益財務總表" oninput="renderA4Canvas()"
+              class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs text-stone-800 focus:outline-none focus:border-sage-500" />
+          </div>
+
+          <div>
+            <label for="a4-custom-subtitle" class="block text-xs font-bold text-stone-700 mb-1">4. 副標題 / 統計期間說明</label>
+            <input type="text" id="a4-custom-subtitle" oninput="renderA4Canvas()"
+              class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs text-stone-800 focus:outline-none focus:border-sage-500" />
+          </div>
+
+          <div>
+            <label for="a4-custom-footer" class="block text-xs font-bold text-stone-700 mb-1">5. 頁尾補充備註（選填）</label>
+            <input type="text" id="a4-custom-footer" oninput="renderA4Canvas()"
+              class="w-full rounded-xl border border-cream-300 bg-white px-3 py-2 text-xs text-stone-800 focus:outline-none focus:border-sage-500" />
+          </div>
+
+          <div class="pt-2">
+            <button type="button" onclick="downloadA4Image()"
+              class="w-full py-3 px-4 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-bold shadow-md transition flex items-center justify-center gap-2">
+              <i class="ph-bold ph-download-simple text-lg"></i>
+              <span>下載 A4 高畫質圖片 (.png)</span>
+            </button>
+            <p id="a4-page-info" class="text-[11px] text-center text-stone-500 mt-2">目前共 1 頁 A4 報表</p>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 p-4 sm:p-6 bg-stone-200/80 flex flex-col items-center justify-start overflow-y-auto max-h-[75vh]">
+          <div class="w-full max-w-[540px] bg-white shadow-xl rounded-sm overflow-hidden border border-stone-300">
+            <canvas id="a4-preview-canvas" width="1654" height="2339" class="w-full h-auto block"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'course_finance_cloud_v1';
+      const LEGACY_STORAGE_KEYS = ['course_finance_system_v4', 'course_finance_system_v3'];
+      const VENUE_SCHEMA_VERSION = 3;
+      const DEFAULT_PIN = '0000';
+
+      const DEFAULT_SETTINGS = {
+        venueSchemaVersion: VENUE_SCHEMA_VERSION,
+        earlyDiscount: 0.95,
+        commissionRate: 0.20,
+        cloudWebAppUrl: '',
+        pinCode: DEFAULT_PIN,
+        venues: [
+          { id: 'v_small_1', name: '小會議室（1人）', minCapacity: 1, capacity: 1, hourlyRate: 200, note: '1人專屬小會議室' },
+          { id: 'v_small_2_6', name: '小會議室（2-6人）', minCapacity: 2, capacity: 6, hourlyRate: 300, note: '適用 2~6 人小班授課' },
+          { id: 'v_small_7', name: '小會議室（7人）', minCapacity: 7, capacity: 7, hourlyRate: 375, note: '適用 4學生 + 3師資助教' },
+          { id: 'v_large_8', name: '大會議室（8人）', minCapacity: 8, capacity: 8, hourlyRate: 450, note: '8人規格大會議室' },
+          { id: 'v_large_9', name: '大會議室（9人）', minCapacity: 9, capacity: 9, hourlyRate: 525, note: '9人規格大會議室' },
+          { id: 'v_large_10', name: '大會議室（10人）', minCapacity: 10, capacity: 10, hourlyRate: 600, note: '10人規格大會議室' },
+          { id: 'v_large_11', name: '大會議室（11人）', minCapacity: 11, capacity: 11, hourlyRate: 675, note: '適用 8學生 + 3師資助教' }
+        ],
+        courses: [
+          { id: 'c_beginner', name: '初級課程（見禮）', hourlyRate: 500, defaultHours: 3 },
+          { id: 'c_inter', name: '進階課程（國禮・英國）', hourlyRate: 600, defaultHours: 4 },
+          { id: 'c_advanced', name: '高級課程', hourlyRate: 700, defaultHours: 3 }
+        ]
+      };
+
+      let memoryStorageFallback = null;
+      let isUnlocked = false;
+
+      function safeStorageGet(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (e) {
+          return key === STORAGE_KEY ? memoryStorageFallback : null;
+        }
+      }
+
+      function safeStorageSet(key, value) {
+        if (key === STORAGE_KEY) memoryStorageFallback = value;
+        try {
+          window.localStorage.setItem(key, value);
+        } catch (e) {}
+      }
+
+      const appState = {
+        settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS)),
+        records: [],
+        selectedIds: new Set(),
+        recommendedVenueId: null,
+        formExtraIncomes: [],
+        formExtraExpenses: [],
+        a4Config: {
+          scope: 'filtered',
+          mode: 'finance'
+        }
+      };
+
+      // -----------------------------------------------------------
+      // 密碼鎖定邏輯（預設 0000）
+      // -----------------------------------------------------------
+      function getActivePin() {
+        const p = String(appState.settings?.pinCode ?? DEFAULT_PIN).trim();
+        return p || DEFAULT_PIN;
+      }
+
+      function handleUnlock(e) {
+        e.preventDefault();
+        const input = document.getElementById('unlock-password-input');
+        const errEl = document.getElementById('unlock-error-msg');
+        const entered = String(input?.value || '').trim();
+
+        if (entered === getActivePin()) {
+          isUnlocked = true;
+          errEl.classList.add('hidden');
+          document.getElementById('lock-screen').classList.add('hidden');
+          input.value = '';
+          if (appState.settings.cloudWebAppUrl) {
+            syncFromCloud(false);
+          }
+        } else {
+          errEl.classList.remove('hidden');
+          input.select();
+        }
+      }
+
+      function lockSystem() {
+        isUnlocked = false;
+        const lockScreen = document.getElementById('lock-screen');
+        const input = document.getElementById('unlock-password-input');
+        const errEl = document.getElementById('unlock-error-msg');
+        errEl.classList.add('hidden');
+        if (input) input.value = '';
+        lockScreen.classList.remove('hidden');
+        setTimeout(() => input && input.focus(), 50);
+      }
+
+      function updateSystemPassword() {
+        const p1 = String(document.getElementById('setting-new-password').value || '').trim();
+        const p2 = String(document.getElementById('setting-confirm-password').value || '').trim();
+        if (!p1) {
+          showToast('請輸入新密碼', 'error');
+          return;
+        }
+        if (p1 !== p2) {
+          showToast('兩次輸入的密碼不一致', 'error');
+          return;
+        }
+        appState.settings.pinCode = p1;
+        document.getElementById('setting-new-password').value = '';
+        document.getElementById('setting-confirm-password').value = '';
+        persistAndSync(true);
+        showToast('進入密碼已更新！', 'success');
+      }
+
+      function resetPasswordToDefault() {
+        appState.settings.pinCode = DEFAULT_PIN;
+        document.getElementById('setting-new-password').value = '';
+        document.getElementById('setting-confirm-password').value = '';
+        persistAndSync(true);
+        showToast(`進入密碼已重設為預設值 ${DEFAULT_PIN}`, 'success');
+      }
+
+      // -----------------------------------------------------------
+      // Google 雲端同步邏輯
+      // -----------------------------------------------------------
+      function updateCloudBadge(status, label) {
+        const badge = document.getElementById('cloud-status-badge');
+        if (!badge) return;
+        if (status === 'connected') {
+          badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1';
+          badge.innerHTML = `<i class="ph-fill ph-cloud-check text-emerald-600"></i><span>${label || '雲端已連線'}</span>`;
+        } else if (status === 'syncing') {
+          badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1';
+          badge.innerHTML = `<i class="ph-bold ph-arrows-clockwise animate-spin text-amber-700"></i><span>${label || '同步中...'}</span>`;
+        } else if (status === 'error') {
+          badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-300 flex items-center gap-1';
+          badge.innerHTML = `<i class="ph-fill ph-cloud-warning text-rose-600"></i><span>${label || '雲端同步失敗'}</span>`;
+        } else {
+          badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-cream-200 text-stone-600 border border-cream-300 flex items-center gap-1';
+          badge.innerHTML = `<i class="ph-fill ph-cloud-slash text-stone-400"></i><span>${label || '未設定雲端'}</span>`;
+        }
+      }
+
+      function saveCloudConfig() {
+        const url = String(document.getElementById('setting-cloud-url').value || '').trim();
+        if (url && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(url)) {
+          showToast('請確認網址為 Google Apps Script 部署的 /exec 網址', 'error');
+          return;
+        }
+        appState.settings.cloudWebAppUrl = url;
+        saveLocalState();
+        if (url) {
+          updateCloudBadge('connected', '雲端網址已設定');
+          syncFromCloud(true);
+        } else {
+          updateCloudBadge('idle', '未設定雲端');
+          showToast('已清除 Google 雲端網址（僅使用本機儲存）', 'info');
+        }
+      }
+
+      async function syncToCloud(showFeedback = false) {
+        const url = String(appState.settings.cloudWebAppUrl || '').trim();
+        if (!url) {
+          updateCloudBadge('idle', '未設定雲端');
+          if (showFeedback) showToast('請先在「費率與雲端設定」填入 Google Apps Script 網址', 'info');
+          return;
+        }
+        updateCloudBadge('syncing', '上傳雲端中...');
+        try {
+          const payload = {
+            exportedAt: new Date().toISOString(),
+            settings: {
+              ...appState.settings,
+              cloudWebAppUrl: url
+            },
+            records: appState.records
+          };
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'save', payload })
+          });
+          const json = await res.json();
+          if (!json || !json.ok) {
+            throw new Error(json?.error || '雲端回傳異常');
+          }
+          updateCloudBadge('connected', '雲端已同步');
+          if (showFeedback) showToast('已成功同步至 Google 雲端試算表！', 'success');
+        } catch (err) {
+          console.error('雲端上傳失敗:', err);
+          updateCloudBadge('error', '雲端上傳失敗');
+          if (showFeedback) showToast('雲端同步失敗，已保留於本機資料', 'error');
+        }
+      }
+
+      async function syncFromCloud(showFeedback = false) {
+        const url = String(appState.settings.cloudWebAppUrl || '').trim();
+        if (!url) {
+          updateCloudBadge('idle', '未設定雲端');
+          if (showFeedback) showToast('尚未設定 Google 雲端網址', 'info');
+          return;
+        }
+        updateCloudBadge('syncing', '讀取雲端中...');
+        try {
+          const sep = url.includes('?') ? '&' : '?';
+          const res = await fetch(`${url}${sep}t=${Date.now()}`);
+          const json = await res.json();
+          if (!json || !json.ok) {
+            throw new Error(json?.error || '讀取失敗');
+          }
+          if (json.data && Array.isArray(json.data.records)) {
+            const localUrl = appState.settings.cloudWebAppUrl;
+            const localPin = appState.settings.pinCode;
+            if (json.data.settings) {
+              appState.settings = {
+                ...DEFAULT_SETTINGS,
+                ...json.data.settings,
+                venueSchemaVersion: VENUE_SCHEMA_VERSION,
+                venues: sanitizeVenuesList(json.data.settings.venues),
+                cloudWebAppUrl: json.data.settings.cloudWebAppUrl || localUrl,
+                pinCode: json.data.settings.pinCode || localPin
+              };
+            }
+            appState.records = json.data.records.map(normalizeRecordExtras);
+            appState.selectedIds.clear();
+            saveLocalState();
+            populateFormSelects();
+            populateFilterSelects();
+            renderSettingsUI();
+            renderRecordsTable();
+            calculateLivePreview();
+            updateCloudBadge('connected', '雲端已同步');
+            if (showFeedback) showToast(`已從 Google 雲端載入 ${appState.records.length} 筆紀錄`, 'success');
+          } else {
+            updateCloudBadge('connected', '雲端空白（待上傳）');
+            if (showFeedback) showToast('雲端尚無資料，可點擊「立即上傳至雲端」', 'info');
+          }
+        } catch (err) {
+          console.error('雲端下載失敗:', err);
+          updateCloudBadge('error', '雲端連線失敗');
+          if (showFeedback) showToast('無法連線至 Google 雲端，請檢查網址與部署權限', 'error');
+        }
+      }
+
+      function saveLocalState() {
+        try {
+          safeStorageSet(STORAGE_KEY, JSON.stringify({
+            settings: appState.settings,
+            records: appState.records
+          }));
+        } catch (e) {}
+      }
+
+      function persistAndSync(syncCloud = true) {
+        saveLocalState();
+        if (syncCloud && appState.settings.cloudWebAppUrl) {
+          syncToCloud(false);
+        }
+      }
+
+      // -----------------------------------------------------------
+      // 初始化與資料處理
+      // -----------------------------------------------------------
+      function initApp() {
+        try {
+          loadAppState();
+          bindExplicitEventListeners();
+          setDefaultDateToday();
+          populateFormSelects();
+          const venueSelect = document.getElementById('input-venue');
+          if (venueSelect && appState.settings.venues.some(v => v.id === 'v_small_7')) {
+            venueSelect.value = 'v_small_7';
+          }
+          renderExtraItemsUI();
+          renderSettingsUI();
+          calculateLivePreview();
+          renderRecordsTable();
+          updateNavBadge();
+          updateCloudBadge(appState.settings.cloudWebAppUrl ? 'connected' : 'idle', appState.settings.cloudWebAppUrl ? '雲端已就緒' : '未設定雲端');
+          if (!isUnlocked) {
+            setTimeout(() => document.getElementById('unlock-password-input')?.focus(), 50);
+          }
+        } catch (err) {
+          console.error('初始化錯誤:', err);
+        }
+      }
+
+      function bindExplicitEventListeners() {
+        const tabMap = [
+          ['tab-btn-entry', 'entry'],
+          ['tab-btn-overview', 'overview'],
+          ['tab-btn-settings', 'settings'],
+          ['tab-btn-export', 'export']
+        ];
+        tabMap.forEach(([btnId, tabName]) => {
+          const btn = document.getElementById(btnId);
+          if (btn) {
+            btn.addEventListener('click', (e) => {
+              e.preventDefault();
+              switchTab(tabName);
+            });
+          }
+        });
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initApp);
+      } else {
+        initApp();
+      }
+
+      function sanitizeVenuesList(rawVenues) {
+        if (!Array.isArray(rawVenues) || rawVenues.length === 0) {
+          return JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
+        }
+        const valid = rawVenues.filter(v => v && typeof v.name === 'string' && v.name.trim() !== '' && !isNaN(Number(v.hourlyRate)));
+        if (valid.length === 0) return JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
+        return valid.map((v, idx) => ({
+          id: v.id || `v_custom_${idx}_${Date.now()}`,
+          name: v.name.trim(),
+          minCapacity: Number(v.minCapacity) || 1,
+          capacity: Number(v.capacity) || 1,
+          hourlyRate: Number(v.hourlyRate) || 0,
+          note: v.note || ''
+        }));
+      }
+
+      function normalizeRecordExtras(rec) {
+        if (!rec || typeof rec !== 'object') return rec;
+        let extraIncomes = Array.isArray(rec.extraIncomes)
+          ? rec.extraIncomes.map((item, i) => ({
+              id: item.id || `inc_mig_${i}_${Date.now()}`,
+              note: String(item.note || '').trim(),
+              amount: Number(item.amount) || 0
+            }))
+          : [];
+        if (extraIncomes.length === 0 && (Number(rec.extraIncome) > 0 || (rec.extraIncomeNote && rec.extraIncomeNote.trim() !== ''))) {
+          extraIncomes = [{
+            id: `inc_legacy_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
+            note: String(rec.extraIncomeNote || '額外收入').trim(),
+            amount: Number(rec.extraIncome) || 0
+          }];
+        }
+
+        let extraExpenses = Array.isArray(rec.extraExpenses)
+          ? rec.extraExpenses.map((item, i) => ({
+              id: item.id || `exp_mig_${i}_${Date.now()}`,
+              note: String(item.note || '').trim(),
+              amount: Number(item.amount) || 0
+            }))
+          : [];
+        if (extraExpenses.length === 0 && (Number(rec.extraExpense) > 0 || (rec.extraExpenseNote && rec.extraExpenseNote.trim() !== ''))) {
+          extraExpenses = [{
+            id: `exp_legacy_${Date.now()}_${Math.random().toString(36).substring(2, 5)}`,
+            note: String(rec.extraExpenseNote || '額外支出').trim(),
+            amount: Number(rec.extraExpense) || 0
+          }];
+        }
+
+        const extraIncome = extraIncomes.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const extraExpense = extraExpenses.reduce((s, x) => s + (Number(x.amount) || 0), 0);
+        const extraIncomeNote = extraIncomes.map(x => x.note || '額外收入').join('、');
+        const extraExpenseNote = extraExpenses.map(x => x.note || '額外支出').join('、');
+
+        return { ...rec, extraIncomes, extraExpenses, extraIncome, extraExpense, extraIncomeNote, extraExpenseNote };
+      }
+
+      function loadAppState() {
+        try {
+          let raw = safeStorageGet(STORAGE_KEY);
+          if (!raw) {
+            for (const legacyKey of LEGACY_STORAGE_KEYS) {
+              const legacyRaw = safeStorageGet(legacyKey);
+              if (legacyRaw) {
+                raw = legacyRaw;
+                break;
+              }
+            }
+          }
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            appState.settings = {
+              ...DEFAULT_SETTINGS,
+              ...(parsed.settings || {}),
+              venueSchemaVersion: VENUE_SCHEMA_VERSION,
+              venues: sanitizeVenuesList(parsed.settings?.venues),
+              courses: (Array.isArray(parsed.settings?.courses) && parsed.settings.courses.length > 0)
+                ? parsed.settings.courses
+                : JSON.parse(JSON.stringify(DEFAULT_SETTINGS.courses)),
+              pinCode: String(parsed.settings?.pinCode || DEFAULT_PIN)
+            };
+            appState.records = Array.isArray(parsed.records) ? parsed.records.map(normalizeRecordExtras) : [];
+            saveLocalState();
+          } else {
+            appState.records = generateSampleRecords();
+            saveLocalState();
+          }
+        } catch (e) {
+          appState.settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+          appState.records = generateSampleRecords();
+          saveLocalState();
+        }
+      }
+
+      function generateSampleRecords() {
+        const today = getTodayString();
+        return [
+          buildRecordObject({
+            id: 'sample_1',
+            date: today,
+            period: '上午',
+            startTime: '09:00',
+            endTime: '12:00',
+            venueId: 'v_small_7',
+            locationDetail: '台北信義會館・301靜謐廳',
+            rentalHours: 3,
+            courseId: 'c_beginner',
+            teachingHours: 3,
+            students: 4,
+            staff: 3,
+            pricingMode: 'early',
+            customFee: null,
+            extraIncomes: [],
+            extraExpenses: [],
+            notes: '範例紀錄：上午場初級見禮（早鳥4人團報）'
+          })
+        ];
+      }
+
+      function resetVenuesToLatest() {
+        appState.settings.venues = JSON.parse(JSON.stringify(DEFAULT_SETTINGS.venues));
+        appState.settings.venueSchemaVersion = VENUE_SCHEMA_VERSION;
+        persistAndSync(true);
+        populateFormSelects();
+        populateFilterSelects();
+        const venueSelect = document.getElementById('input-venue');
+        if (venueSelect) venueSelect.value = 'v_small_7';
+        renderSettingsUI();
+        calculateLivePreview();
+        showToast('已重設為最新 7 種小/大會議室場地規格！', 'success');
+      }
+
+      function addExtraItem(type, preset = null) {
+        const id = `${type}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+        const item = { id, note: preset?.note || '', amount: preset?.amount !== undefined ? preset.amount : '' };
+        if (type === 'income') appState.formExtraIncomes.push(item);
+        else appState.formExtraExpenses.push(item);
+        renderExtraItemsUI();
+        calculateLivePreview();
+        requestAnimationFrame(() => document.getElementById(`extra-note-${id}`)?.focus());
+      }
+
+      function removeExtraItem(type, id) {
+        if (type === 'income') appState.formExtraIncomes = appState.formExtraIncomes.filter(i => i.id !== id);
+        else appState.formExtraExpenses = appState.formExtraExpenses.filter(i => i.id !== id);
+        renderExtraItemsUI();
+        calculateLivePreview();
+      }
+
+      function updateExtraItemField(type, id, field, value) {
+        const list = type === 'income' ? appState.formExtraIncomes : appState.formExtraExpenses;
+        const target = list.find(i => i.id === id);
+        if (!target) return;
+        if (field === 'note') target.note = value;
+        else if (field === 'amount') target.amount = value === '' ? '' : (parseFloat(value) || 0);
+        updateExtraSubtotalsBadge();
+        calculateLivePreview();
+      }
+
+      function updateExtraSubtotalsBadge() {
+        const incSum = appState.formExtraIncomes.reduce((s, x) => s + (parseFloat(x.amount) || 0), 0);
+        const expSum = appState.formExtraExpenses.reduce((s, x) => s + (parseFloat(x.amount) || 0), 0);
+        const incBadge = document.getElementById('extra-income-subtotal-badge');
+        const expBadge = document.getElementById('extra-expense-subtotal-badge');
+        if (incBadge) {
+          if (appState.formExtraIncomes.length > 0) {
+            incBadge.textContent = `小計 ${formatCurrency(incSum)}`;
+            incBadge.classList.remove('hidden');
+          } else incBadge.classList.add('hidden');
+        }
+        if (expBadge) {
+          if (appState.formExtraExpenses.length > 0) {
+            expBadge.textContent = `小計 -${formatCurrency(expSum)}`;
+            expBadge.classList.remove('hidden');
+          } else expBadge.classList.add('hidden');
+        }
+      }
+
+      function escapeHtmlAttr(str) {
+        return String(str ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function renderExtraItemsUI() {
+        const incListEl = document.getElementById('extra-income-list');
+        const incEmptyHint = document.getElementById('extra-income-empty-hint');
+        const expListEl = document.getElementById('extra-expense-list');
+        const expEmptyHint = document.getElementById('extra-expense-empty-hint');
+
+        if (incListEl) {
+          if (appState.formExtraIncomes.length === 0) {
+            incListEl.innerHTML = '';
+            incEmptyHint?.classList.remove('hidden');
+          } else {
+            incEmptyHint?.classList.add('hidden');
+            incListEl.innerHTML = appState.formExtraIncomes.map((item, idx) => `
+              <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-sage-200/90 shadow-2xs">
+                <span class="text-[11px] font-bold text-sage-600 w-5 text-center shrink-0">${idx + 1}.</span>
+                <input type="text" id="extra-note-${item.id}" value="${escapeHtmlAttr(item.note)}" placeholder="收入項目說明"
+                  oninput="updateExtraItemField('income', '${item.id}', 'note', this.value)"
+                  class="flex-1 min-w-0 rounded-lg border border-cream-300 bg-cream-50/50 px-2.5 py-1.5 text-xs text-stone-800 focus:outline-none focus:border-sage-500 focus:bg-white" />
+                <div class="relative w-28 sm:w-32 shrink-0">
+                  <span class="absolute left-2.5 top-1.5 text-xs text-stone-400">$</span>
+                  <input type="number" min="0" step="1" value="${item.amount === '' ? '' : item.amount}" placeholder="金額"
+                    oninput="updateExtraItemField('income', '${item.id}', 'amount', this.value)"
+                    class="w-full rounded-lg border border-cream-300 bg-cream-50/50 pl-6 pr-2 py-1.5 text-xs font-semibold text-sage-700 text-right focus:outline-none focus:border-sage-500 focus:bg-white" />
+                </div>
+                <button type="button" onclick="removeExtraItem('income', '${item.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
+                  <i class="ph ph-trash text-base"></i>
+                </button>
+              </div>
+            `).join('');
+          }
+        }
+
+        if (expListEl) {
+          if (appState.formExtraExpenses.length === 0) {
+            expListEl.innerHTML = '';
+            expEmptyHint?.classList.remove('hidden');
+          } else {
+            expEmptyHint?.classList.add('hidden');
+            expListEl.innerHTML = appState.formExtraExpenses.map((item, idx) => `
+              <div class="flex items-center gap-2 bg-white p-2 rounded-xl border border-cream-300 shadow-2xs">
+                <span class="text-[11px] font-bold text-wood-600 w-5 text-center shrink-0">${idx + 1}.</span>
+                <input type="text" id="extra-note-${item.id}" value="${escapeHtmlAttr(item.note)}" placeholder="支出項目說明"
+                  oninput="updateExtraItemField('expense', '${item.id}', 'note', this.value)"
+                  class="flex-1 min-w-0 rounded-lg border border-cream-300 bg-cream-50/50 px-2.5 py-1.5 text-xs text-stone-800 focus:outline-none focus:border-sage-500 focus:bg-white" />
+                <div class="relative w-28 sm:w-32 shrink-0">
+                  <span class="absolute left-2.5 top-1.5 text-xs text-stone-400">$</span>
+                  <input type="number" min="0" step="1" value="${item.amount === '' ? '' : item.amount}" placeholder="金額"
+                    oninput="updateExtraItemField('expense', '${item.id}', 'amount', this.value)"
+                    class="w-full rounded-lg border border-cream-300 bg-cream-50/50 pl-6 pr-2 py-1.5 text-xs font-semibold text-rose-700 text-right focus:outline-none focus:border-sage-500 focus:bg-white" />
+                </div>
+                <button type="button" onclick="removeExtraItem('expense', '${item.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0">
+                  <i class="ph ph-trash text-base"></i>
+                </button>
+              </div>
+            `).join('');
+          }
+        }
+        updateExtraSubtotalsBadge();
+      }
+
+      function calculateFinancials(params) {
+        const earlyDiscount = Number(appState.settings.earlyDiscount) || 0.95;
+        const commissionRate = Number(appState.settings.commissionRate) || 0.20;
+        let perStudentFee = 0;
+        if (params.customFee !== null && params.customFee !== '' && !isNaN(Number(params.customFee))) {
+          perStudentFee = Math.round(Number(params.customFee));
+        } else {
+          const discountMultiplier = params.pricingMode === 'early' ? earlyDiscount : 1;
+          perStudentFee = Math.round(params.courseHourlyRate * params.teachingHours * discountMultiplier);
+        }
+        const tuitionTotal = perStudentFee * params.students;
+        const totalRevenue = tuitionTotal + Number(params.extraIncome || 0);
+        const venueCost = Math.round(params.venueHourlyRate * params.rentalHours);
+        const totalCost = venueCost + Number(params.extraExpense || 0);
+        const grossProfit = totalRevenue - totalCost;
+        const commissionAmount = grossProfit > 0 ? Math.round(grossProfit * commissionRate) : 0;
+        const netTakeHome = grossProfit - commissionAmount;
+        return { perStudentFee, tuitionTotal, totalRevenue, venueCost, totalCost, grossProfit, commissionAmount, netTakeHome, earlyDiscount, commissionRate };
+      }
+
+      function buildRecordObject(rawInput) {
+        const venue = appState.settings.venues.find(v => v.id === rawInput.venueId) || appState.settings.venues[0];
+        const course = appState.settings.courses.find(c => c.id === rawInput.courseId) || appState.settings.courses[0];
+        const cleanExtraIncomes = Array.isArray(rawInput.extraIncomes)
+          ? rawInput.extraIncomes.map((item, idx) => ({
+              id: item.id || `inc_${Date.now()}_${idx}`,
+              note: String(item.note || '').trim(),
+              amount: Math.round(Number(item.amount) || 0)
+            })).filter(item => item.amount > 0 || item.note !== '')
+          : [];
+        const cleanExtraExpenses = Array.isArray(rawInput.extraExpenses)
+          ? rawInput.extraExpenses.map((item, idx) => ({
+              id: item.id || `exp_${Date.now()}_${idx}`,
+              note: String(item.note || '').trim(),
+              amount: Math.round(Number(item.amount) || 0)
+            })).filter(item => item.amount > 0 || item.note !== '')
+          : [];
+        const extraIncomeSum = cleanExtraIncomes.reduce((s, x) => s + x.amount, 0);
+        const extraExpenseSum = cleanExtraExpenses.reduce((s, x) => s + x.amount, 0);
+        const fin = calculateFinancials({
+          venueHourlyRate: venue ? venue.hourlyRate : 0,
+          rentalHours: Number(rawInput.rentalHours),
+          courseHourlyRate: course ? course.hourlyRate : 0,
+          teachingHours: Number(rawInput.teachingHours),
+          students: Number(rawInput.students),
+          pricingMode: rawInput.pricingMode,
+          customFee: rawInput.customFee,
+          extraIncome: extraIncomeSum,
+          extraExpense: extraExpenseSum
+        });
+        return {
+          id: rawInput.id || ('rec_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6)),
+          date: rawInput.date,
+          period: rawInput.period || '上午',
+          startTime: rawInput.startTime,
+          endTime: rawInput.endTime,
+          venueId: venue ? venue.id : '',
+          venueName: venue ? venue.name : '自訂場地',
+          venueCapacity: venue ? venue.capacity : 0,
+          venueHourlyRate: venue ? venue.hourlyRate : 0,
+          locationDetail: (rawInput.locationDetail || '').trim(),
+          rentalHours: Number(rawInput.rentalHours),
+          courseId: course ? course.id : '',
+          courseName: course ? course.name : '自訂課程',
+          courseHourlyRate: course ? course.hourlyRate : 0,
+          teachingHours: Number(rawInput.teachingHours),
+          students: Number(rawInput.students),
+          staff: Number(rawInput.staff || 0),
+          pricingMode: rawInput.pricingMode,
+          customFee: (rawInput.customFee !== null && rawInput.customFee !== '') ? Number(rawInput.customFee) : null,
+          extraIncomes: cleanExtraIncomes,
+          extraExpenses: cleanExtraExpenses,
+          extraIncome: extraIncomeSum,
+          extraExpense: extraExpenseSum,
+          extraIncomeNote: cleanExtraIncomes.map(x => x.note || '額外收入').join('、'),
+          extraExpenseNote: cleanExtraExpenses.map(x => x.note || '額外支出').join('、'),
+          notes: (rawInput.notes || '').trim(),
+          ...fin
+        };
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+        document.getElementById(`section-${tabName}`)?.classList.remove('hidden');
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.remove('bg-sage-500', 'text-white', 'shadow-sm');
+          btn.classList.add('text-stone-600', 'hover:text-sage-700', 'hover:bg-cream-50/70');
+        });
+        const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+        if (activeBtn) {
+          activeBtn.classList.remove('text-stone-600', 'hover:text-sage-700', 'hover:bg-cream-50/70');
+          activeBtn.classList.add('bg-sage-500', 'text-white', 'shadow-sm');
+        }
+        if (tabName === 'overview') {
+          populateFilterSelects();
+          renderRecordsTable();
+        } else if (tabName === 'settings') {
+          renderSettingsUI();
+        } else if (tabName === 'entry') {
+          populateFormSelects();
+          calculateLivePreview();
+        }
+      }
+
+      function updateNavBadge() {
+        const badge = document.getElementById('nav-record-count');
+        if (badge) badge.textContent = appState.records.length;
+      }
+
+      function populateFormSelects() {
+        const venueSelect = document.getElementById('input-venue');
+        const courseSelect = document.getElementById('input-course');
+        if (!venueSelect || !courseSelect) return;
+        const currentVenue = venueSelect.value;
+        const currentCourse = courseSelect.value;
+        venueSelect.innerHTML = appState.settings.venues.map(v => `<option value="${v.id}">${v.name} — $${v.hourlyRate}/hr</option>`).join('');
+        if (currentVenue && appState.settings.venues.some(v => v.id === currentVenue)) venueSelect.value = currentVenue;
+        else if (appState.settings.venues.some(v => v.id === 'v_small_7')) venueSelect.value = 'v_small_7';
+        courseSelect.innerHTML = appState.settings.courses.map(c => `<option value="${c.id}">${c.name} — $${c.hourlyRate}/hr/人</option>`).join('');
+        if (currentCourse && appState.settings.courses.some(c => c.id === currentCourse)) courseSelect.value = currentCourse;
+        const earlyLabel = document.getElementById('label-early-rate');
+        if (earlyLabel) earlyLabel.textContent = Math.round((Number(appState.settings.earlyDiscount) || 0.95) * 100);
+      }
+
+      function onPeriodChange() {
+        const period = document.getElementById('input-period')?.value;
+        const startEl = document.getElementById('input-start-time');
+        const endEl = document.getElementById('input-end-time');
+        if (!period || period === '自訂' || !startEl || !endEl) return;
+        if (period === '上午') { startEl.value = '09:00'; endEl.value = '12:00'; }
+        else if (period === '下午') { startEl.value = '13:30'; endEl.value = '17:30'; }
+        else if (period === '全天') { startEl.value = '09:00'; endEl.value = '17:00'; }
+        else if (period === '晚上') { startEl.value = '18:30'; endEl.value = '21:30'; }
+        onTimeRangeChange();
+      }
+
+      function onTimeRangeChange() {
+        const start = document.getElementById('input-start-time').value;
+        const end = document.getElementById('input-end-time').value;
+        if (start && end) {
+          const [sh, sm] = start.split(':').map(Number);
+          const [eh, em] = end.split(':').map(Number);
+          let diff = (eh + em / 60) - (sh + sm / 60);
+          if (diff <= 0) diff += 24;
+          const rounded = Math.round(diff * 2) / 2;
+          if (rounded > 0) {
+            document.getElementById('input-teaching-hours').value = rounded;
+            document.getElementById('input-rental-hours').value = rounded;
+          }
+        }
+        calculateLivePreview();
+      }
+
+      function onCourseChange() {
+        const course = appState.settings.courses.find(c => c.id === document.getElementById('input-course').value);
+        if (course && course.defaultHours) {
+          document.getElementById('input-teaching-hours').value = course.defaultHours;
+        }
+        calculateLivePreview();
+      }
+
+      function setPricingMode(mode) {
+        document.getElementById('input-pricing-mode').value = mode;
+        const btnEarly = document.getElementById('btn-price-early');
+        const btnReg = document.getElementById('btn-price-regular');
+        if (mode === 'early') {
+          btnEarly.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-sage-500 text-white shadow-xs';
+          btnReg.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition text-stone-600 hover:bg-cream-50';
+        } else {
+          btnReg.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-wood-500 text-white shadow-xs';
+          btnEarly.className = 'py-2 px-2 rounded-lg text-xs font-semibold transition text-stone-600 hover:bg-cream-50';
+        }
+        calculateLivePreview();
+      }
+
+      function calculateLivePreview() {
+        const venueId = document.getElementById('input-venue').value;
+        const courseId = document.getElementById('input-course').value;
+        const rentalHours = parseFloat(document.getElementById('input-rental-hours').value) || 0;
+        const teachingHours = parseFloat(document.getElementById('input-teaching-hours').value) || 0;
+        const students = parseInt(document.getElementById('input-students').value) || 0;
+        const staff = parseInt(document.getElementById('input-staff').value) || 0;
+        const pricingMode = document.getElementById('input-pricing-mode').value;
+        const customFeeRaw = document.getElementById('input-custom-fee').value;
+
+        const activeExtraIncomes = appState.formExtraIncomes.filter(x => (parseFloat(x.amount) || 0) > 0 || (x.note && x.note.trim() !== ''));
+        const activeExtraExpenses = appState.formExtraExpenses.filter(x => (parseFloat(x.amount) || 0) > 0 || (x.note && x.note.trim() !== ''));
+        const extraIncome = activeExtraIncomes.reduce((s, x) => s + (parseFloat(x.amount) || 0), 0);
+        const extraExpense = activeExtraExpenses.reduce((s, x) => s + (parseFloat(x.amount) || 0), 0);
+
+        const venue = appState.settings.venues.find(v => v.id === venueId) || appState.settings.venues[0];
+        const course = appState.settings.courses.find(c => c.id === courseId) || appState.settings.courses[0];
+        const totalPeople = students + staff;
+        document.getElementById('display-total-people').textContent = `${totalPeople} 人`;
+
+        const warnBox = document.getElementById('capacity-warning');
+        const warnText = document.getElementById('capacity-warning-text');
+        const applyBtn = document.getElementById('btn-apply-recommended-venue');
+        const suitableVenue = [...appState.settings.venues]
+          .filter(v => v.capacity >= totalPeople)
+          .sort((a, b) => a.capacity - b.capacity || a.hourlyRate - b.hourlyRate)[0];
+
+        if (venue && venue.capacity > 0 && totalPeople > venue.capacity) {
+          warnBox.className = 'rounded-xl bg-amber-50 border border-amber-300 p-3 text-xs text-amber-900 flex items-center justify-between gap-2';
+          warnText.innerHTML = `場內共 <strong>${totalPeople} 人</strong>，超過「${venue.name}」上限（${venue.capacity}人）。` +
+            (suitableVenue ? `建議切換為 <strong>${suitableVenue.name}（$${suitableVenue.hourlyRate}/hr）</strong>。` : '');
+          if (suitableVenue) { appState.recommendedVenueId = suitableVenue.id; applyBtn.classList.remove('hidden'); }
+        } else if (venue && suitableVenue && suitableVenue.id !== venue.id && suitableVenue.hourlyRate < venue.hourlyRate) {
+          warnBox.className = 'rounded-xl bg-sage-50 border border-sage-300 p-3 text-xs text-sage-900 flex items-center justify-between gap-2';
+          warnText.innerHTML = `場內共 <strong>${totalPeople} 人</strong>，可改選更經濟的 <strong>${suitableVenue.name}（$${suitableVenue.hourlyRate}/hr）</strong>。`;
+          appState.recommendedVenueId = suitableVenue.id;
+          applyBtn.classList.remove('hidden');
+        } else {
+          warnBox.classList.add('hidden');
+          applyBtn.classList.add('hidden');
+        }
+
+        const fin = calculateFinancials({
+          venueHourlyRate: venue ? venue.hourlyRate : 0,
+          rentalHours,
+          courseHourlyRate: course ? course.hourlyRate : 0,
+          teachingHours,
+          students,
+          pricingMode,
+          customFee: customFeeRaw,
+          extraIncome,
+          extraExpense
+        });
+
+        const badgeEl = document.getElementById('preview-badge-mode');
+        if (customFeeRaw !== '') {
+          badgeEl.textContent = '自訂單價';
+          document.getElementById('prev-fee-formula').textContent = '手動指定單價';
+        } else if (pricingMode === 'early') {
+          badgeEl.textContent = `早鳥 ${Math.round(fin.earlyDiscount * 100)} 折`;
+          document.getElementById('prev-fee-formula').textContent = `$${course?.hourlyRate || 0} × ${teachingHours}hr × ${fin.earlyDiscount}`;
+        } else {
+          badgeEl.textContent = '原價計費';
+          document.getElementById('prev-fee-formula').textContent = `$${course?.hourlyRate || 0} × ${teachingHours}hr`;
+        }
+
+        document.getElementById('prev-per-student').textContent = formatCurrency(fin.perStudentFee);
+        document.getElementById('prev-student-count').textContent = students;
+        document.getElementById('prev-tuition-total').textContent = formatCurrency(fin.tuitionTotal);
+
+        const extraIncContainer = document.getElementById('prev-extra-inc-container');
+        const extraIncItemsEl = document.getElementById('prev-extra-inc-items');
+        if (activeExtraIncomes.length > 0) {
+          extraIncContainer.classList.remove('hidden');
+          document.getElementById('prev-extra-inc').textContent = formatCurrency(extraIncome);
+          extraIncItemsEl.innerHTML = activeExtraIncomes.map((item, idx) =>
+            `<div class="flex justify-between items-center gap-2"><span class="truncate">• ${escapeHtmlAttr(item.note.trim() || `額外收入 #${idx + 1}`)}</span><span class="font-medium text-sage-800">${formatCurrency(parseFloat(item.amount) || 0)}</span></div>`
+          ).join('');
+        } else {
+          extraIncContainer.classList.add('hidden');
+        }
+
+        document.getElementById('prev-total-revenue').textContent = formatCurrency(fin.totalRevenue);
+        document.getElementById('prev-venue-formula').textContent = `$${venue?.hourlyRate || 0} × ${rentalHours}hr`;
+        document.getElementById('prev-venue-cost').textContent = `-${formatCurrency(fin.venueCost)}`;
+
+        const extraExpContainer = document.getElementById('prev-extra-exp-container');
+        const extraExpItemsEl = document.getElementById('prev-extra-exp-items');
+        if (activeExtraExpenses.length > 0) {
+          extraExpContainer.classList.remove('hidden');
+          document.getElementById('prev-extra-exp').textContent = `-${formatCurrency(extraExpense)}`;
+          extraExpItemsEl.innerHTML = activeExtraExpenses.map((item, idx) =>
+            `<div class="flex justify-between items-center gap-2"><span class="truncate">• ${escapeHtmlAttr(item.note.trim() || `額外支出 #${idx + 1}`)}</span><span class="font-medium text-rose-700">-${formatCurrency(parseFloat(item.amount) || 0)}</span></div>`
+          ).join('');
+        } else {
+          extraExpContainer.classList.add('hidden');
+        }
+
+        document.getElementById('prev-total-cost').textContent = `-${formatCurrency(fin.totalCost)}`;
+        document.getElementById('prev-gross-profit').textContent = formatCurrency(fin.grossProfit);
+        document.getElementById('prev-commission-rate').textContent = Math.round(fin.commissionRate * 100);
+        document.getElementById('prev-commission-amount').textContent = `-${formatCurrency(fin.commissionAmount)}`;
+        document.getElementById('prev-net-takehome').textContent = formatCurrency(fin.netTakeHome);
+      }
+
+      function applyRecommendedVenue() {
+        if (!appState.recommendedVenueId) return;
+        document.getElementById('input-venue').value = appState.recommendedVenueId;
+        calculateLivePreview();
+        showToast('已自動切換為最適人數規格場地！', 'success');
+      }
+
+      function applyPreset(presetKey) {
+        resetForm();
+        if (presetKey === 'morning_jianli_early') {
+          document.getElementById('input-period').value = '上午';
+          document.getElementById('input-start-time').value = '09:00';
+          document.getElementById('input-end-time').value = '12:00';
+          document.getElementById('input-venue').value = 'v_small_7';
+          document.getElementById('input-rental-hours').value = 3;
+          document.getElementById('input-course').value = 'c_beginner';
+          document.getElementById('input-teaching-hours').value = 3;
+          document.getElementById('input-students').value = 4;
+          document.getElementById('input-staff').value = 3;
+          setPricingMode('early');
+        } else if (presetKey === 'afternoon_guoli_regular') {
+          document.getElementById('input-period').value = '下午';
+          document.getElementById('input-start-time').value = '13:30';
+          document.getElementById('input-end-time').value = '17:30';
+          document.getElementById('input-venue').value = 'v_large_11';
+          document.getElementById('input-rental-hours').value = 6;
+          document.getElementById('input-course').value = 'c_inter';
+          document.getElementById('input-teaching-hours').value = 4;
+          document.getElementById('input-students').value = 8;
+          document.getElementById('input-staff').value = 3;
+          setPricingMode('regular');
+        } else if (presetKey === 'fullday_jianli_8') {
+          document.getElementById('input-period').value = '全天';
+          document.getElementById('input-start-time').value = '09:00';
+          document.getElementById('input-end-time').value = '17:00';
+          document.getElementById('input-venue').value = 'v_large_11';
+          document.getElementById('input-rental-hours').value = 6;
+          document.getElementById('input-course').value = 'c_beginner';
+          document.getElementById('input-teaching-hours').value = 6;
+          document.getElementById('input-students').value = 8;
+          document.getElementById('input-staff').value = 3;
+          setPricingMode('early');
+        } else if (presetKey === 'advanced_4') {
+          document.getElementById('input-period').value = '下午';
+          document.getElementById('input-start-time').value = '14:00';
+          document.getElementById('input-end-time').value = '17:00';
+          document.getElementById('input-venue').value = 'v_small_7';
+          document.getElementById('input-rental-hours').value = 3;
+          document.getElementById('input-course').value = 'c_advanced';
+          document.getElementById('input-teaching-hours').value = 3;
+          document.getElementById('input-students').value = 4;
+          document.getElementById('input-staff').value = 3;
+          setPricingMode('regular');
+        }
+        calculateLivePreview();
+        showToast('已套用快速排課範本', 'info');
+      }
+
+      function handleSaveRecord(e) {
+        e.preventDefault();
+        const editId = document.getElementById('edit-record-id').value;
+        const record = buildRecordObject({
+          id: editId || null,
+          date: document.getElementById('input-date').value,
+          period: document.getElementById('input-period').value,
+          startTime: document.getElementById('input-start-time').value,
+          endTime: document.getElementById('input-end-time').value,
+          venueId: document.getElementById('input-venue').value,
+          locationDetail: document.getElementById('input-location-detail').value,
+          rentalHours: document.getElementById('input-rental-hours').value,
+          courseId: document.getElementById('input-course').value,
+          teachingHours: document.getElementById('input-teaching-hours').value,
+          students: document.getElementById('input-students').value,
+          staff: document.getElementById('input-staff').value,
+          pricingMode: document.getElementById('input-pricing-mode').value,
+          customFee: document.getElementById('input-custom-fee').value,
+          extraIncomes: JSON.parse(JSON.stringify(appState.formExtraIncomes)),
+          extraExpenses: JSON.parse(JSON.stringify(appState.formExtraExpenses)),
+          notes: document.getElementById('input-notes').value
+        });
+
+        if (editId) {
+          const idx = appState.records.findIndex(r => r.id === editId);
+          if (idx !== -1) appState.records[idx] = record;
+          showToast('排課與財務紀錄已更新！', 'success');
+        } else {
+          appState.records.unshift(record);
+          showToast('已新增排課紀錄！', 'success');
+        }
+
+        appState.records.sort((a, b) => a.date !== b.date ? b.date.localeCompare(a.date) : a.startTime.localeCompare(b.startTime));
+        persistAndSync(true);
+        resetForm();
+        renderRecordsTable();
+        updateNavBadge();
+      }
+
+      function resetForm() {
+        document.getElementById('edit-record-id').value = '';
+        document.getElementById('form-mode-badge').textContent = '新增排課';
+        document.getElementById('form-title').textContent = '課程時間、地點與人數設定';
+        document.getElementById('submit-record-btn').innerHTML = '<i class="ph-fill ph-check-circle text-lg"></i><span>儲存排課與財務紀錄</span>';
+        document.getElementById('cancel-edit-btn').classList.add('hidden');
+        setDefaultDateToday();
+        document.getElementById('input-period').value = '上午';
+        document.getElementById('input-start-time').value = '09:00';
+        document.getElementById('input-end-time').value = '12:00';
+        if (appState.settings.venues.some(v => v.id === 'v_small_7')) document.getElementById('input-venue').value = 'v_small_7';
+        document.getElementById('input-rental-hours').value = 3;
+        document.getElementById('input-location-detail').value = '';
+        if (appState.settings.courses.length) document.getElementById('input-course').value = appState.settings.courses[0].id;
+        document.getElementById('input-teaching-hours').value = 3;
+        document.getElementById('input-students').value = 4;
+        document.getElementById('input-staff').value = 3;
+        setPricingMode('early');
+        document.getElementById('input-custom-fee').value = '';
+        appState.formExtraIncomes = [];
+        appState.formExtraExpenses = [];
+        renderExtraItemsUI();
+        document.getElementById('input-notes').value = '';
+        calculateLivePreview();
+      }
+
+      function populateFilterSelects() {
+        const courseFilter = document.getElementById('filter-course');
+        const venueFilter = document.getElementById('filter-venue');
+        if (!courseFilter || !venueFilter) return;
+        const prevCourse = courseFilter.value;
+        const prevVenue = venueFilter.value;
+        courseFilter.innerHTML = '<option value="">全部課程</option>' + appState.settings.courses.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+        venueFilter.innerHTML = '<option value="">全部場地</option>' + appState.settings.venues.map(v => `<option value="${v.id}">${v.name}</option>`).join('');
+        if (prevCourse) courseFilter.value = prevCourse;
+        if (prevVenue) venueFilter.value = prevVenue;
+      }
+
+      function clearFilters() {
+        document.getElementById('filter-month').value = '';
+        document.getElementById('filter-course').value = '';
+        document.getElementById('filter-venue').value = '';
+        document.getElementById('filter-keyword').value = '';
+        renderRecordsTable();
+      }
+
+      function getFilteredRecords() {
+        const monthVal = document.getElementById('filter-month')?.value || '';
+        const courseVal = document.getElementById('filter-course')?.value || '';
+        const venueVal = document.getElementById('filter-venue')?.value || '';
+        const keyword = (document.getElementById('filter-keyword')?.value || '').trim().toLowerCase();
+        return appState.records.filter(r => {
+          if (monthVal && !String(r.date || '').startsWith(monthVal)) return false;
+          if (courseVal && r.courseId !== courseVal) return false;
+          if (venueVal && r.venueId !== venueVal) return false;
+          if (keyword) {
+            const haystack = [r.date, r.period, r.locationDetail, r.venueName, r.courseName, r.notes, r.extraIncomeNote, r.extraExpenseNote].join(' ').toLowerCase();
+            if (!haystack.includes(keyword)) return false;
+          }
+          return true;
+        });
+      }
+
+      function formatRecordExtraBadges(r) {
+        const badges = [];
+        if (r.extraIncome > 0) badges.push(`<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-semibold">+${formatCurrency(r.extraIncome)}</span>`);
+        if (r.extraExpense > 0) badges.push(`<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-semibold">-${formatCurrency(r.extraExpense)}</span>`);
+        return badges.join('');
+      }
+
+      function renderRecordsTable() {
+        updateNavBadge();
+        const filtered = getFilteredRecords();
+        const tbody = document.getElementById('records-table-body');
+        const mobileList = document.getElementById('records-mobile-list');
+        const emptyState = document.getElementById('empty-records-state');
+
+        const totals = filtered.reduce((acc, r) => {
+          acc.rev += Number(r.totalRevenue || 0);
+          acc.cost += Number(r.totalCost || 0);
+          acc.gross += Number(r.grossProfit || 0);
+          acc.comm += Number(r.commissionAmount || 0);
+          acc.net += Number(r.netTakeHome || 0);
+          return acc;
+        }, { rev: 0, cost: 0, gross: 0, comm: 0, net: 0 });
+
+        document.getElementById('kpi-count').textContent = `${filtered.length} 場`;
+        document.getElementById('kpi-revenue').textContent = formatCurrency(totals.rev);
+        document.getElementById('kpi-cost').textContent = formatCurrency(totals.cost);
+        document.getElementById('kpi-gross').textContent = formatCurrency(totals.gross);
+        document.getElementById('kpi-commission').textContent = formatCurrency(totals.comm);
+        document.getElementById('kpi-net').textContent = formatCurrency(totals.net);
+        document.getElementById('table-summary-hint').textContent = `顯示 ${filtered.length} / ${appState.records.length} 筆紀錄`;
+
+        if (filtered.length === 0) {
+          if (tbody) tbody.innerHTML = '';
+          if (mobileList) mobileList.innerHTML = '';
+          emptyState?.classList.remove('hidden');
+          updateComboBar();
+          return;
+        }
+        emptyState?.classList.add('hidden');
+
+        if (tbody) {
+          tbody.innerHTML = filtered.map(r => {
+            const checked = appState.selectedIds.has(r.id) ? 'checked' : '';
+            return `
+              <tr class="hover:bg-cream-100/70 transition align-top">
+                <td class="py-3.5 pl-4 pr-2"><input type="checkbox" ${checked} onchange="toggleSelectRecord('${r.id}', this.checked)" class="w-4 h-4 rounded cursor-pointer mt-1" /></td>
+                <td class="py-3.5 px-3 whitespace-nowrap">
+                  <div class="font-bold text-stone-800">${r.date} <span class="text-xs px-1.5 py-0.5 rounded bg-sage-50 text-sage-700">${r.period || ''}</span></div>
+                  <div class="text-xs text-stone-500 mt-0.5">${r.startTime} - ${r.endTime}</div>
+                </td>
+                <td class="py-3.5 px-3">
+                  <div class="font-bold text-stone-800">${escapeHtmlAttr(r.venueName)}</div>
+                  <div class="text-xs text-wood-600 mt-0.5">${escapeHtmlAttr(r.locationDetail) || '未填寫詳細地點'}</div>
+                </td>
+                <td class="py-3.5 px-3">
+                  <div class="font-bold text-sage-800">${escapeHtmlAttr(r.courseName)}</div>
+                  <div class="text-xs text-stone-600 mt-0.5">學生 ${r.students} 人 + 師資助教 ${r.staff} 人</div>
+                  <div class="mt-1 flex flex-wrap gap-1">${formatRecordExtraBadges(r)}</div>
+                </td>
+                <td class="py-3.5 px-3 text-right font-semibold text-stone-800">${formatCurrency(r.totalRevenue)}</td>
+                <td class="py-3.5 px-3 text-right font-semibold text-rose-700">-${formatCurrency(r.totalCost)}</td>
+                <td class="py-3.5 px-3 text-right font-bold text-wood-600">${formatCurrency(r.grossProfit)}</td>
+                <td class="py-3.5 px-3 text-right font-semibold text-amber-700">-${formatCurrency(r.commissionAmount)}</td>
+                <td class="py-3.5 px-3 text-right font-extrabold text-sage-700">${formatCurrency(r.netTakeHome)}</td>
+                <td class="py-3.5 pl-2 pr-4 text-center whitespace-nowrap">
+                  <button type="button" onclick="editRecord('${r.id}')" class="p-1.5 rounded-lg text-stone-600 hover:text-sage-700 hover:bg-sage-100"><i class="ph ph-pencil-simple"></i></button>
+                  <button type="button" onclick="duplicateRecord('${r.id}')" class="p-1.5 rounded-lg text-stone-600 hover:text-wood-600 hover:bg-cream-200"><i class="ph ph-copy"></i></button>
+                  <button type="button" onclick="deleteRecord('${r.id}')" class="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50"><i class="ph ph-trash"></i></button>
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        if (mobileList) {
+          mobileList.innerHTML = filtered.map(r => `
+            <div class="p-4 space-y-2 bg-cream-50">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold text-sage-700">${r.date}・${r.period || ''} (${r.startTime}-${r.endTime})</div>
+                  <div class="text-sm font-bold text-stone-800">${escapeHtmlAttr(r.courseName)}</div>
+                  <div class="text-xs text-stone-600">${escapeHtmlAttr(r.venueName)}｜${escapeHtmlAttr(r.locationDetail) || '未填寫地點'}</div>
+                </div>
+                <div class="flex gap-1">
+                  <button type="button" onclick="editRecord('${r.id}')" class="p-1.5 rounded-lg bg-cream-200/70"><i class="ph ph-pencil-simple"></i></button>
+                  <button type="button" onclick="deleteRecord('${r.id}')" class="p-1.5 rounded-lg bg-rose-50 text-rose-600"><i class="ph ph-trash"></i></button>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 bg-cream-100 rounded-xl p-2 text-center text-xs">
+                <div><span class="text-[10px] text-stone-500 block">總收入</span><strong>${formatCurrency(r.totalRevenue)}</strong></div>
+                <div><span class="text-[10px] text-stone-500 block">總支出</span><strong class="text-rose-700">-${formatCurrency(r.totalCost)}</strong></div>
+                <div><span class="text-[10px] text-sage-700 block">實拿淨利</span><strong class="text-sage-700">${formatCurrency(r.netTakeHome)}</strong></div>
+              </div>
+            </div>
+          `).join('');
+        }
+        updateComboBar();
+      }
+
+      function toggleSelectRecord(id, isChecked) {
+        if (isChecked) appState.selectedIds.add(id);
+        else appState.selectedIds.delete(id);
+        updateComboBar();
+      }
+
+      function toggleSelectAll(isChecked) {
+        const filtered = getFilteredRecords();
+        if (isChecked) filtered.forEach(r => appState.selectedIds.add(r.id));
+        else filtered.forEach(r => appState.selectedIds.delete(r.id));
+        renderRecordsTable();
+      }
+
+      function clearSelection() {
+        appState.selectedIds.clear();
+        renderRecordsTable();
+      }
+
+      function updateComboBar() {
+        const bar = document.getElementById('combo-calculator-bar');
+        const selected = appState.records.filter(r => appState.selectedIds.has(r.id));
+        if (selected.length === 0) { bar?.classList.add('hidden'); return; }
+        bar?.classList.remove('hidden');
+        document.getElementById('combo-selected-count').textContent = `已選 ${selected.length} 場`;
+        const sum = selected.reduce((acc, r) => {
+          acc.rev += r.totalRevenue || 0; acc.cost += r.totalCost || 0; acc.gross += r.grossProfit || 0; acc.comm += r.commissionAmount || 0; acc.net += r.netTakeHome || 0;
+          return acc;
+        }, { rev: 0, cost: 0, gross: 0, comm: 0, net: 0 });
+        document.getElementById('combo-revenue').textContent = formatCurrency(sum.rev);
+        document.getElementById('combo-cost').textContent = `-${formatCurrency(sum.cost)}`;
+        document.getElementById('combo-gross').textContent = formatCurrency(sum.gross);
+        document.getElementById('combo-commission').textContent = `-${formatCurrency(sum.comm)}`;
+        document.getElementById('combo-net').textContent = formatCurrency(sum.net);
+      }
+
+      function loadRecordExtrasIntoForm(rec) {
+        const norm = normalizeRecordExtras(rec);
+        appState.formExtraIncomes = norm.extraIncomes.map((x, i) => ({ id: `inc_e_${Date.now()}_${i}`, note: x.note, amount: x.amount }));
+        appState.formExtraExpenses = norm.extraExpenses.map((x, i) => ({ id: `exp_e_${Date.now()}_${i}`, note: x.note, amount: x.amount }));
+        renderExtraItemsUI();
+      }
+
+      function editRecord(id) {
+        const rec = appState.records.find(r => r.id === id);
+        if (!rec) return;
+        switchTab('entry');
+        document.getElementById('edit-record-id').value = rec.id;
+        document.getElementById('form-mode-badge').textContent = '編輯模式';
+        document.getElementById('form-title').textContent = `正在編輯：${rec.date} ${rec.courseName}`;
+        document.getElementById('submit-record-btn').innerHTML = '<i class="ph-fill ph-floppy-disk text-lg"></i><span>更新排課紀錄</span>';
+        document.getElementById('cancel-edit-btn').classList.remove('hidden');
+        document.getElementById('input-date').value = rec.date;
+        document.getElementById('input-period').value = rec.period || '上午';
+        document.getElementById('input-start-time').value = rec.startTime;
+        document.getElementById('input-end-time').value = rec.endTime;
+        if (appState.settings.venues.some(v => v.id === rec.venueId)) document.getElementById('input-venue').value = rec.venueId;
+        document.getElementById('input-rental-hours').value = rec.rentalHours;
+        document.getElementById('input-location-detail').value = rec.locationDetail || '';
+        if (appState.settings.courses.some(c => c.id === rec.courseId)) document.getElementById('input-course').value = rec.courseId;
+        document.getElementById('input-teaching-hours').value = rec.teachingHours;
+        document.getElementById('input-students').value = rec.students;
+        document.getElementById('input-staff').value = rec.staff;
+        setPricingMode(rec.pricingMode || 'early');
+        document.getElementById('input-custom-fee').value = rec.customFee !== null ? rec.customFee : '';
+        loadRecordExtrasIntoForm(rec);
+        document.getElementById('input-notes').value = rec.notes || '';
+        calculateLivePreview();
+      }
+
+      function duplicateRecord(id) {
+        const rec = appState.records.find(r => r.id === id);
+        if (!rec) return;
+        switchTab('entry');
+        resetForm();
+        document.getElementById('input-date').value = addDaysToDateString(rec.date, 7);
+        document.getElementById('input-period').value = rec.period || '上午';
+        document.getElementById('input-start-time').value = rec.startTime;
+        document.getElementById('input-end-time').value = rec.endTime;
+        if (appState.settings.venues.some(v => v.id === rec.venueId)) document.getElementById('input-venue').value = rec.venueId;
+        document.getElementById('input-rental-hours').value = rec.rentalHours;
+        document.getElementById('input-location-detail').value = rec.locationDetail || '';
+        if (appState.settings.courses.some(c => c.id === rec.courseId)) document.getElementById('input-course').value = rec.courseId;
+        document.getElementById('input-teaching-hours').value = rec.teachingHours;
+        document.getElementById('input-students').value = rec.students;
+        document.getElementById('input-staff').value = rec.staff;
+        setPricingMode(rec.pricingMode || 'early');
+        document.getElementById('input-custom-fee').value = rec.customFee !== null ? rec.customFee : '';
+        loadRecordExtrasIntoForm(rec);
+        document.getElementById('input-notes').value = rec.notes || '';
+        calculateLivePreview();
+      }
+
+      function deleteRecord(id) {
+        openConfirmModal('刪除排課紀錄', '確定要刪除這筆排課與財務紀錄嗎？', () => {
+          appState.records = appState.records.filter(r => r.id !== id);
+          appState.selectedIds.delete(id);
+          persistAndSync(true);
+          renderRecordsTable();
+          showToast('已刪除該筆排課紀錄', 'success');
+        });
+      }
+
+      function renderSettingsUI() {
+        document.getElementById('setting-cloud-url').value = appState.settings.cloudWebAppUrl || '';
+        document.getElementById('setting-early-discount').value = appState.settings.earlyDiscount;
+        document.getElementById('setting-commission-rate').value = appState.settings.commissionRate;
+
+        const venuesEl = document.getElementById('settings-venues-list');
+        if (venuesEl) {
+          venuesEl.innerHTML = appState.settings.venues.map(v => `
+            <div class="p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-stone-800">${escapeHtmlAttr(v.name)} <span class="text-stone-400 font-normal">(上限 ${v.capacity} 人)</span></div>
+                <div class="text-[11px] text-stone-500 mt-0.5">${escapeHtmlAttr(v.note) || '標準計時場地'}</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center bg-sage-50 border border-sage-200 rounded-lg px-2 py-1">
+                  <span class="text-xs font-bold text-sage-700 mr-1">$</span>
+                  <input type="number" min="0" value="${v.hourlyRate}" onchange="updateVenueRate('${v.id}', this.value)"
+                    class="w-16 bg-transparent text-xs font-bold text-sage-700 focus:outline-none text-right" />
+                  <span class="text-[11px] text-sage-600 ml-0.5">/hr</span>
+                </div>
+                ${appState.settings.venues.length > 1 ? `<button type="button" onclick="removeVenue('${v.id}')" class="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg"><i class="ph ph-trash"></i></button>` : ''}
+              </div>
+            </div>
+          `).join('');
+        }
+
+        const coursesEl = document.getElementById('settings-courses-list');
+        if (coursesEl) {
+          coursesEl.innerHTML = appState.settings.courses.map(c => `
+            <div class="p-3.5 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-stone-800">${escapeHtmlAttr(c.name)}</div>
+                <div class="text-[11px] text-stone-500 mt-0.5">預設單堂授課 ${c.defaultHours} 小時</div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="px-2.5 py-1 rounded-lg bg-cream-100 text-wood-600 text-xs font-bold border border-cream-300">$${c.hourlyRate}/hr/人</span>
+                ${appState.settings.courses.length > 1 ? `<button type="button" onclick="removeCourseType('${c.id}')" class="p-1.5 text-stone-400 hover:text-rose-600 rounded-lg"><i class="ph ph-trash"></i></button>` : ''}
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+
+      function saveGlobalRates() {
+        const early = parseFloat(document.getElementById('setting-early-discount').value);
+        const comm = parseFloat(document.getElementById('setting-commission-rate').value);
+        if (isNaN(early) || early <= 0 || early > 1 || isNaN(comm) || comm < 0 || comm > 1) {
+          showToast('請輸入有效的折數與抽成比例', 'error');
+          return;
+        }
+        appState.settings.earlyDiscount = early;
+        appState.settings.commissionRate = comm;
+        persistAndSync(true);
+        populateFormSelects();
+        calculateLivePreview();
+        showToast('已更新全域折數與司機抽成比例！', 'success');
+      }
+
+      function addVenue() {
+        const name = document.getElementById('new-venue-name').value.trim();
+        const capacity = parseInt(document.getElementById('new-venue-capacity').value) || 8;
+        const hourlyRate = parseFloat(document.getElementById('new-venue-rate').value);
+        const note = document.getElementById('new-venue-note').value.trim();
+        if (!name || isNaN(hourlyRate) || hourlyRate < 0) { showToast('請完整填寫場地名稱與每小時租金', 'error'); return; }
+        appState.settings.venues.push({ id: 'v_' + Date.now(), name, minCapacity: 1, capacity, hourlyRate, note });
+        document.getElementById('new-venue-name').value = '';
+        document.getElementById('new-venue-capacity').value = '';
+        document.getElementById('new-venue-rate').value = '';
+        document.getElementById('new-venue-note').value = '';
+        persistAndSync(true);
+        renderSettingsUI();
+        populateFormSelects();
+        showToast(`已新增場地「${name}」`, 'success');
+      }
+
+      function updateVenueRate(id, newRateRaw) {
+        const rate = parseFloat(newRateRaw);
+        if (isNaN(rate) || rate < 0) { showToast('請輸入有效的場地每小時租金', 'error'); return; }
+        const venue = appState.settings.venues.find(v => v.id === id);
+        if (venue) {
+          venue.hourlyRate = rate;
+          persistAndSync(true);
+          populateFormSelects();
+          calculateLivePreview();
+          showToast(`已更新「${venue.name}」租金為 $${rate}/hr`, 'success');
+        }
+      }
+
+      function removeVenue(id) {
+        appState.settings.venues = appState.settings.venues.filter(v => v.id !== id);
+        persistAndSync(true);
+        renderSettingsUI();
+        populateFormSelects();
+      }
+
+      function addCourseType() {
+        const name = document.getElementById('new-course-name').value.trim();
+        const hourlyRate = parseFloat(document.getElementById('new-course-rate').value);
+        const defaultHours = parseFloat(document.getElementById('new-course-hours').value) || 3;
+        if (!name || isNaN(hourlyRate) || hourlyRate < 0) { showToast('請完整填寫課程名稱與單人時薪', 'error'); return; }
+        appState.settings.courses.push({ id: 'c_' + Date.now(), name, hourlyRate, defaultHours });
+        document.getElementById('new-course-name').value = '';
+        document.getElementById('new-course-rate').value = '';
+        document.getElementById('new-course-hours').value = '';
+        persistAndSync(true);
+        renderSettingsUI();
+        populateFormSelects();
+        showToast(`已新增課程級別「${name}」`, 'success');
+      }
+
+      function removeCourseType(id) {
+        appState.settings.courses = appState.settings.courses.filter(c => c.id !== id);
+        persistAndSync(true);
+        renderSettingsUI();
+        populateFormSelects();
+      }
+
+      function confirmResetDefaults() {
+        openConfirmModal('還原預設費率', '確定要將場地清單、課程時薪與折數還原為預設值嗎？', () => {
+          const keepUrl = appState.settings.cloudWebAppUrl;
+          const keepPin = appState.settings.pinCode;
+          appState.settings = { ...JSON.parse(JSON.stringify(DEFAULT_SETTINGS)), cloudWebAppUrl: keepUrl, pinCode: keepPin };
+          persistAndSync(true);
+          renderSettingsUI();
+          populateFormSelects();
+          calculateLivePreview();
+          showToast('已還原預設費率', 'success');
+        });
+      }
+
+      function exportToCSV() {
+        if (appState.records.length === 0) { showToast('目前沒有可匯出的排課紀錄', 'error'); return; }
+        const headers = ['上課日期', '上課時段', '開始時間', '結束時間', '上課地點/地址', '租借場地規格', '場地租借時數', '課程級別', '實際授課時數', '學生人數', '師資助教人數', '總收入合計', '總支出成本', '淨賺毛利', '司機抽成', '扣除抽成後實拿淨利', '備註'];
+        const rows = appState.records.map(r => [r.date, r.period, r.startTime, r.endTime, r.locationDetail, r.venueName, r.rentalHours, r.courseName, r.teachingHours, r.students, r.staff, r.totalRevenue, r.totalCost, r.grossProfit, r.commissionAmount, r.netTakeHome, r.notes]);
+        const escapeCSV = (val) => {
+          const str = String(val ?? '');
+          return (str.includes(',') || str.includes('"') || str.includes('\n')) ? `"${str.replace(/"/g, '""')}"` : str;
+        };
+        const csvContent = '\uFEFF' + [headers.map(escapeCSV).join(','), ...rows.map(row => row.map(escapeCSV).join(','))].join('\n');
+        triggerDownload(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }), `課程財務明細_${getTodayString().replace(/-/g, '_')}.csv`);
+        showToast('已匯出 CSV 報表！', 'success');
+      }
+
+      function exportToJSON() {
+        const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), settings: appState.settings, records: appState.records }, null, 2)], { type: 'application/json' });
+        triggerDownload(blob, `課程財務系統備份_${getTodayString().replace(/-/g, '_')}.json`);
+        showToast('已下載 JSON 備份檔！', 'success');
+      }
+
+      function importFromJSON(event) {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            if (!parsed || !Array.isArray(parsed.records)) throw new Error('格式錯誤');
+            openConfirmModal('確認還原備份資料', `偵測到 ${parsed.records.length} 筆紀錄，確定還原並同步嗎？`, () => {
+              if (parsed.settings) {
+                appState.settings = {
+                  ...DEFAULT_SETTINGS,
+                  ...parsed.settings,
+                  venueSchemaVersion: VENUE_SCHEMA_VERSION,
+                  venues: sanitizeVenuesList(parsed.settings.venues),
+                  cloudWebAppUrl: parsed.settings.cloudWebAppUrl || appState.settings.cloudWebAppUrl,
+                  pinCode: parsed.settings.pinCode || appState.settings.pinCode
+                };
+              }
+              appState.records = parsed.records.map(normalizeRecordExtras);
+              persistAndSync(true);
+              populateFormSelects();
+              populateFilterSelects();
+              renderSettingsUI();
+              renderRecordsTable();
+              showToast('已還原備份資料！', 'success');
+            });
+          } catch (err) {
+            showToast('讀取 JSON 失敗', 'error');
+          } finally {
+            event.target.value = '';
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function confirmClearAllRecords() {
+        openConfirmModal('清空全部排課紀錄', '確定要刪除目前所有的排課紀錄嗎？', () => {
+          appState.records = [];
+          appState.selectedIds.clear();
+          persistAndSync(true);
+          renderRecordsTable();
+          showToast('已清空所有排課紀錄', 'success');
+        });
+      }
+
+      function formatCurrency(num) {
+        const n = Math.round(Number(num) || 0);
+        return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('zh-TW');
+      }
+
+      function getTodayString() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      }
+
+      function addDaysToDateString(dateStr, days) {
+        const [y, m, d] = String(dateStr || getTodayString()).split('-').map(Number);
+        const dt = new Date(y, (m || 1) - 1, d || 1);
+        dt.setDate(dt.getDate() + days);
+        return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      }
+
+      function setDefaultDateToday() {
+        const dateInput = document.getElementById('input-date');
+        if (dateInput) dateInput.value = getTodayString();
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const toast = document.createElement('div');
+        const styles = { success: 'bg-sage-800 text-white border-sage-600', error: 'bg-rose-800 text-white border-rose-600', info: 'bg-wood-600 text-white border-wood-400' };
+        toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-lg text-xs font-semibold transition-all duration-300 ${styles[type] || styles.success}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => { toast.classList.add('opacity-0'); setTimeout(() => toast.remove(), 300); }, 3000);
+      }
+
+      function openConfirmModal(title, message, onConfirm) {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        const cancelBtn = document.getElementById('confirm-cancel-btn');
+        const okBtn = document.getElementById('confirm-ok-btn');
+        const cleanup = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); cancelBtn.onclick = null; okBtn.onclick = null; };
+        cancelBtn.onclick = cleanup;
+        okBtn.onclick = () => { cleanup(); onConfirm(); };
+      }
+
+      // A4 報表繪製
+      function openA4Modal(scope = 'filtered') {
+        const target = scope === 'selected' ? appState.records.filter(r => appState.selectedIds.has(r.id)) : getFilteredRecords();
+        if (target.length === 0) { showToast('目前沒有可生成報表的排課紀錄', 'error'); return; }
+        appState.a4Config.scope = scope;
+        document.getElementById('a4-selected-badge').textContent = appState.selectedIds.size;
+        document.getElementById('a4-custom-subtitle').value = `排課與場地總表（共 ${target.length} 場）`;
+        updateA4ModalButtons();
+        const modal = document.getElementById('a4-export-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        renderA4Canvas();
+      }
+
+      function closeA4Modal() {
+        const modal = document.getElementById('a4-export-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function setA4Scope(scope) {
+        if (scope === 'selected' && appState.selectedIds.size === 0) { showToast('尚未勾選任何場次', 'info'); return; }
+        appState.a4Config.scope = scope;
+        updateA4ModalButtons();
+        renderA4Canvas();
+      }
+
+      function setA4Mode(mode) {
+        appState.a4Config.mode = mode;
+        updateA4ModalButtons();
+        renderA4Canvas();
+      }
+
+      function updateA4ModalButtons() {
+        const { scope, mode } = appState.a4Config;
+        document.getElementById('a4-scope-filtered').className = scope === 'filtered' ? 'py-2 px-2 rounded-lg text-xs font-bold bg-sage-600 text-white' : 'py-2 px-2 rounded-lg text-xs font-semibold text-stone-600';
+        document.getElementById('a4-scope-selected').className = scope === 'selected' ? 'py-2 px-2 rounded-lg text-xs font-bold bg-sage-600 text-white' : 'py-2 px-2 rounded-lg text-xs font-semibold text-stone-600';
+        document.getElementById('a4-mode-finance').className = mode === 'finance' ? 'w-full text-left p-3 rounded-xl border-2 border-sage-600 bg-sage-50' : 'w-full text-left p-3 rounded-xl border border-cream-300 bg-white';
+        document.getElementById('a4-mode-schedule').className = mode === 'schedule' ? 'w-full text-left p-3 rounded-xl border-2 border-sage-600 bg-sage-50' : 'w-full text-left p-3 rounded-xl border border-cream-300 bg-white';
+      }
+
+      function renderA4Canvas() {
+        const canvas = document.getElementById('a4-preview-canvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const W = 1654, H = 2339, margin = 90, contentW = W - margin * 2;
+        const records = (appState.a4Config.scope === 'selected' ? appState.records.filter(r => appState.selectedIds.has(r.id)) : getFilteredRecords());
+        const isFinance = appState.a4Config.mode === 'finance';
+        ctx.fillStyle = '#FFFDF9'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#4A6354'; ctx.fillRect(0, 0, W, 28);
+        ctx.fillStyle = '#25322B'; ctx.font = 'bold 48px "Noto Sans TC", sans-serif';
+        ctx.fillText(document.getElementById('a4-custom-title').value || '課程場地與損益財務總表', margin, 130);
+        let y = 210;
+        records.slice(0, 16).forEach((r, idx) => {
+          if (idx % 2 === 1) { ctx.fillStyle = '#F8F6F0'; ctx.fillRect(margin, y, contentW, 84); }
+          ctx.fillStyle = '#1C1917'; ctx.font = 'bold 22px "Noto Sans TC", sans-serif';
+          ctx.fillText(`${r.date} ${r.startTime}-${r.endTime}｜${r.courseName}｜${r.venueName}`, margin + 16, y + 36);
+          if (isFinance) {
+            ctx.textAlign = 'right'; ctx.fillStyle = '#3B4F43';
+            ctx.fillText(`收 ${formatCurrency(r.totalRevenue)} / 支 -${formatCurrency(r.totalCost)} / 實拿 ${formatCurrency(r.netTakeHome)}`, W - margin - 16, y + 66);
+            ctx.textAlign = 'left';
+          }
+          y += 88;
+        });
+      }
+
+      function downloadA4Image() {
+        const canvas = document.getElementById('a4-preview-canvas');
+        if (!canvas) return;
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          triggerDownload(blob, `課程報表_A4_${getTodayString().replace(/-/g, '_')}.png`);
+          showToast('已下載 A4 圖片報表！', 'success');
+        }, 'image/png', 1.0);
+      }
+
+      Object.assign(window, {
+        handleUnlock, lockSystem, updateSystemPassword, resetPasswordToDefault,
+        saveCloudConfig, syncToCloud, syncFromCloud,
+        switchTab, resetVenuesToLatest, onPeriodChange, onTimeRangeChange, onCourseChange,
+        setPricingMode, addExtraItem, removeExtraItem, updateExtraItemField, calculateLivePreview,
+        applyRecommendedVenue, applyPreset, handleSaveRecord, resetForm, renderRecordsTable,
+        clearFilters, toggleSelectRecord, toggleSelectAll, clearSelection, editRecord,
+        duplicateRecord, deleteRecord, saveGlobalRates, addVenue, updateVenueRate,
+        removeVenue, addCourseType, removeCourseType, confirmResetDefaults, exportToCSV,
+        exportToJSON, importFromJSON, confirmClearAllRecords, openA4Modal, closeA4Modal,
+        setA4Scope, setA4Mode, renderA4Canvas, downloadA4Image
+      });
+    })();
+  </script>
+</body>
+</html>
