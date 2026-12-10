@@ -524,8 +524,15 @@ button:active{
 </div>
 
 <script>
-const MODEL_VERSION = "ModelMV3v2_6";
+const MODEL_VERSION = "ModelMV3v2_7";
 const TARGET_PER_CATEGORY = 305;
+
+function cleanPromptTag(text){
+  return (text || "")
+    .replace(/（#\d+・[^）]+）/g, "")
+    .replace(/｜變奏#\d+（[^）]+）/g, "")
+    .trim();
+}
 
 function buildUnique305(seeds, modifiers, formatter){
   const seen = new Set();
@@ -835,7 +842,7 @@ function populateSelect(id, arr){
 
 function getSelectedDanceText(){
   const mode = $("danceSourceMode").value;
-  return mode === "douyin" ? $("douyinDanceSelect").value : $("dance").value;
+  return cleanPromptTag(mode === "douyin" ? $("douyinDanceSelect").value : $("dance").value);
 }
 
 function updateDanceModeUI(){
@@ -884,18 +891,23 @@ function switchTab(tab){
 }
 
 function buildImageOnlyPrompt(){
-  const gender = $("gender").value;
-  const face = $("faceShape").value;
-  const hair = $("hairStyle").value;
-  const body = $("bodyType").value;
-  const outfit = $("outfit").value;
-  const artStyle = $("artStyle").value;
-  const scene = $("scene").value;
-  const camera = $("camera").value;
+  const gender = cleanPromptTag($("gender").value);
+  const face = cleanPromptTag($("faceShape").value);
+  const hair = cleanPromptTag($("hairStyle").value);
+  const body = cleanPromptTag($("bodyType").value);
+  const outfit = cleanPromptTag($("outfit").value);
+  const artStyle = cleanPromptTag($("artStyle").value);
+  const scene = cleanPromptTag($("scene").value);
+  const camera = cleanPromptTag($("camera").value);
+  const ratio = cleanPromptTag($("ratio").value);
   const custom = $("custom").value.trim();
 
+  const photoDetails = Array.from(document.querySelectorAll('#videoChecks input[type="checkbox"]:checked'))
+    .map(cb => cb.value)
+    .filter(v => !v.includes("Lip-sync") && !v.includes("口型"));
+
   const lines = [
-    `【純生圖指令】`,
+    `【純生圖指令｜畫面比例 ${ratio}】`,
     `美術風格：${artStyle}`,
     `主角氣質與神態：${gender}`,
     `五官臉型與妝容：${face}`,
@@ -903,8 +915,12 @@ function buildImageOnlyPrompt(){
     `身材比例：${body}`,
     `服裝穿搭：${outfit}`,
     `場景地點：${scene}`,
-    `鏡頭構圖：${camera}`
+    `鏡頭角度、運鏡視角與構圖：${camera}`
   ];
+
+  if(photoDetails.length > 0){
+    lines.push(`神態與光影細節：${photoDetails.join("；")}`);
+  }
 
   if(custom){
     lines.push(`補充細節：${custom}`);
@@ -915,19 +931,19 @@ function buildImageOnlyPrompt(){
 }
 
 function buildSingleImageVideoPrompt(){
-  const gender = $("gender").value;
-  const hair = $("hairStyle").value;
-  const outfit = $("outfit").value;
-  const musicType = $("musicType").value;
-  const beat = $("beat").value;
+  const gender = cleanPromptTag($("gender").value);
+  const hair = cleanPromptTag($("hairStyle").value);
+  const outfit = cleanPromptTag($("outfit").value);
+  const musicType = cleanPromptTag($("musicType").value);
+  const beat = cleanPromptTag($("beat").value);
   const song = $("song").value.trim();
   const duration = $("videoDuration").value;
   const mode = $("danceSourceMode").value;
   const danceText = getSelectedDanceText();
-  const dancePower = $("dancePower").value;
-  const scene = $("scene").value;
-  const camera = $("camera").value;
-  const ratio = $("ratio").value;
+  const dancePower = cleanPromptTag($("dancePower").value);
+  const scene = cleanPromptTag($("scene").value);
+  const camera = cleanPromptTag($("camera").value);
+  const ratio = cleanPromptTag($("ratio").value);
   const custom = $("custom").value.trim();
 
   const prefix = musicType.split(" ")[0];
@@ -945,7 +961,7 @@ function buildSingleImageVideoPrompt(){
     `樂舞同步規則：依音樂風格與節拍演出對應舞步（${syncNote}），所有肢體擺動、轉身、比心與表情變化皆隨音樂節拍與重音卡點。`,
     `舞步資料庫模式：${mode === "douyin" ? "抖音舞專屬卡點舞庫" : "原本經典姿勢與舞蹈庫"}`,
     `核心舞步與動作：${danceText}（強度：${dancePower}）`,
-    `鏡頭運鏡：${camera}`,
+    `鏡頭角度、運鏡與動態視角：${camera}`,
     `主角與場景參考：${gender}；${hair}；${outfit}；場景為${scene}。`
   ];
 
@@ -1032,8 +1048,8 @@ function generateImage(){
 
   ctx.fillStyle = "#7a3b4e";
   ctx.font = "11px sans-serif";
-  const shortOutfit = ($("outfit").value || "").slice(0, 20);
-  const shortScene = ($("scene").value || "").slice(0, 20);
+  const shortOutfit = cleanPromptTag($("outfit").value || "").slice(0, 20);
+  const shortScene = cleanPromptTag($("scene").value || "").slice(0, 20);
   ctx.fillText(shortOutfit, 130, 232);
   ctx.fillText(shortScene, 130, 252);
 
@@ -1260,7 +1276,7 @@ function init(){
   });
 
   $("save").addEventListener("click", () => {
-    localStorage.setItem("ModelMV3v2_6_settings", JSON.stringify(collectSettings()));
+    localStorage.setItem("ModelMV3v2_7_settings", JSON.stringify(collectSettings()));
     const btn = $("save");
     const orig = btn.textContent;
     btn.textContent = "✅ 已儲存設定";
@@ -1272,7 +1288,7 @@ function init(){
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "ModelMV3v2_6-settings.json";
+    a.download = "ModelMV3v2_7-settings.json";
     a.click();
     URL.revokeObjectURL(url);
   });
@@ -1297,11 +1313,11 @@ function init(){
   });
 
   $("reset").addEventListener("click", () => {
-    localStorage.removeItem("ModelMV3v2_6_settings");
+    localStorage.removeItem("ModelMV3v2_7_settings");
     location.reload();
   });
 
-  const saved = localStorage.getItem("ModelMV3v2_6_settings");
+  const saved = localStorage.getItem("ModelMV3v2_7_settings");
   if(saved){
     try{
       applySettings(JSON.parse(saved));
