@@ -1,0 +1,2550 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>互動式組別計分器</title>
+    <!-- Tailwind CSS CDN (離線或受限環境下亦有內建基礎樣式備援) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SheetJS (xlsx) CDN 用於匯出多工作表 Excel 檔案 -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-dark: #1e293b;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            background-color: #020617;
+            color: #f8fafc;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        .hidden { display: none !important; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+
+        /* 基礎佈局備援（確保在無網路或 content:// 受限環境中卡片依然完整顯示） */
+        #teamsGrid {
+            display: grid;
+            gap: 1.25rem;
+            width: 100%;
+        }
+
+        /* 領先者呼吸發光特效 */
+        @keyframes leaderPulse {
+            0%, 100% {
+                box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.7), 0 12px 30px -6px rgba(250, 204, 21, 0.25);
+                border-color: #facc15;
+            }
+            50% {
+                box-shadow: 0 0 0 4px rgba(250, 204, 21, 0.95), 0 16px 40px -4px rgba(250, 204, 21, 0.4);
+                border-color: #fef08a;
+            }
+        }
+        .leader-card {
+            animation: leaderPulse 2.6s infinite ease-in-out;
+            border-color: #facc15 !important;
+        }
+
+        /* 搜尋定位短暫高亮 */
+        @keyframes locateFlash {
+            0% { box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.95); }
+            100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+        }
+        .locate-flash {
+            animation: locateFlash 1.1s ease-out;
+        }
+
+        /* 分數變動彈跳動畫 */
+        @keyframes scorePop {
+            0% { transform: scale(1); }
+            40% { transform: scale(1.22); }
+            100% { transform: scale(1); }
+        }
+        .animate-score-pop {
+            animation: scorePop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* 飄浮加減分提示 */
+        @keyframes floatUpFade {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(0.85);
+            }
+            40% {
+                opacity: 1;
+                transform: translate(-50%, -22px) scale(1.1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -44px) scale(0.95);
+            }
+        }
+        .floating-delta {
+            position: absolute;
+            left: 50%;
+            top: 28%;
+            pointer-events: none;
+            font-weight: 900;
+            font-size: 1.75rem;
+            text-shadow: 0 4px 12px rgba(0, 0, 0, 0.85);
+            z-index: 30;
+            animation: floatUpFade 0.85s ease-out forwards;
+        }
+
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-indigo-500 selection:text-white">
+
+    <!-- 頂部導覽與主控工具列 -->
+    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-xl">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3.5">
+            <!-- 左側：可編輯活動大標題與即時組數徽章 -->
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/25 shrink-0">
+                    <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>
+                    </svg>
+                </div>
+                <div class="min-w-0 flex-grow">
+                    <div class="flex items-center gap-2">
+                        <h1 id="boardTitle" contenteditable="true" spellcheck="false" title="點擊可直接修改活動名稱"
+                            class="text-xl sm:text-2xl font-black text-white tracking-tight truncate outline-none focus:bg-slate-800 focus:px-2.5 py-0.5 rounded-lg cursor-text transition-all">
+                            組別競賽計分板
+                        </h1>
+                        <span id="teamCountBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-indigo-300 border border-slate-700 shrink-0">
+                            4 組
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 hidden sm:block">點擊標題或組名可直接編輯 • 點擊色圓點可切換顏色 • 所有資料自動儲存</p>
+                </div>
+            </div>
+
+            <!-- 右側：功能按鈕群組 -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btnAddTeam" type="button"
+                    class="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-bold px-3.5 py-2 rounded-xl shadow-md shadow-indigo-600/20 transition-all text-sm cursor-pointer">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span id="addTeamBtnLabel">新增第5組</span>
+                </button>
+
+                <div class="relative" id="teamManageDropdownWrapper">
+                    <button id="btnTeamManage" type="button"
+                        class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 font-semibold px-3 py-2 rounded-xl transition-all text-sm cursor-pointer">
+                        <svg class="w-4 h-4 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                        <span>組別設定</span>
+                        <svg class="w-3.5 h-3.5 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+
+                    <div id="teamManageMenu" class="hidden absolute left-0 sm:right-0 sm:left-auto mt-2 w-64 bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl py-1.5 z-50">
+                        <button id="menuBatchSetup" type="button" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-800 flex items-start gap-2.5 transition-colors">
+                            <svg class="w-4 h-4 text-indigo-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                            <div>
+                                <div class="font-bold text-white">批量重設組別數量</div>
+                                <div class="text-xs text-slate-400">輸入任意組數重新生成（無上限）</div>
+                            </div>
+                        </button>
+                        <button id="menuRenumberTeams" type="button" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-800 flex items-start gap-2.5 transition-colors border-t border-slate-800">
+                            <svg class="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="10" y1="6" x2="21" y2="6"/><line x1="10" y1="12" x2="21" y2="12"/><line x1="10" y1="18" x2="21" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>
+                            <div>
+                                <div class="font-bold text-white">依序重整為第1組～第N組</div>
+                                <div class="text-xs text-slate-400">保留目前分數，統一修正組別編號</div>
+                            </div>
+                        </button>
+                        <button id="menuClearAllTeams" type="button" class="w-full text-left px-4 py-2.5 text-sm text-rose-300 hover:bg-rose-950/50 flex items-start gap-2.5 transition-colors border-t border-slate-800">
+                            <svg class="w-4 h-4 text-rose-400 mt-0.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                            <div>
+                                <div class="font-bold text-rose-300">清空所有組別</div>
+                                <div class="text-xs text-rose-400/80">移除全部組別並進入空狀態設定</div>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <button id="btnOpenScratchpad" type="button"
+                    class="flex items-center gap-1.5 bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-amber-300 border border-amber-500/40 font-semibold px-3 py-2 rounded-xl transition-all text-sm cursor-pointer">
+                    <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                    <span>暫存本</span>
+                    <span id="snapshotCountBadge" class="px-1.5 py-0.2 rounded-full text-xs font-black bg-amber-500 text-slate-950">0</span>
+                </button>
+
+                <button id="btnOpenExportExcel" type="button"
+                    class="flex items-center gap-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 text-emerald-300 border border-emerald-500/40 font-semibold px-3 py-2 rounded-xl transition-all text-sm cursor-pointer">
+                    <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+                    <span>匯出 Excel</span>
+                </button>
+
+                <button id="btnOpenPoster" type="button"
+                    class="flex items-center gap-1.5 bg-purple-500/15 hover:bg-purple-500/25 active:scale-95 text-purple-300 border border-purple-500/40 font-semibold px-3 py-2 rounded-xl transition-all text-sm cursor-pointer">
+                    <svg class="w-4 h-4 text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <span>匯出圖片</span>
+                </button>
+
+                <button id="btnOpenBackup" type="button" title="匯出或匯入完整備份檔 (.json)"
+                    class="flex items-center gap-1.5 bg-sky-500/15 hover:bg-sky-500/25 active:scale-95 text-sky-300 border border-sky-500/40 font-semibold px-3 py-2 rounded-xl transition-all text-sm cursor-pointer">
+                    <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    <span>匯出 / 匯入</span>
+                </button>
+
+                <button id="btnCycleViewMode" type="button" title="切換顯示密度：標準卡片 / 緊湊卡片 / 精簡列表"
+                    class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 font-medium px-3 py-2 rounded-xl transition-all text-sm cursor-pointer">
+                    <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    <span id="viewModeBtnText">標準卡片</span>
+                </button>
+
+                <button id="btnToggleSort" type="button" title="切換原始順序與依分數高低排名"
+                    class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 font-medium px-3 py-2 rounded-xl transition-all text-sm cursor-pointer">
+                    <svg class="w-4 h-4 text-yellow-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>
+                    <span id="sortBtnText">原始順序</span>
+                </button>
+
+                <button id="btnUndo" type="button" disabled title="復原上一步操作"
+                    class="flex items-center gap-1 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none active:scale-95 text-slate-200 border border-slate-700 font-medium px-3 py-2 rounded-xl transition-all text-sm cursor-pointer">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+                    <span class="hidden sm:inline">復原</span>
+                </button>
+
+                <button id="btnResetScores" type="button" title="將所有組別分數歸零"
+                    class="flex items-center gap-1 bg-slate-800 hover:bg-rose-950/70 hover:text-rose-300 hover:border-rose-800 active:scale-95 text-slate-300 border border-slate-700 font-medium px-3 py-2 rounded-xl transition-all text-sm cursor-pointer">
+                    <svg class="w-4 h-4 text-rose-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                    <span class="hidden sm:inline">全部歸零</span>
+                </button>
+
+                <button id="btnToggleSound" type="button" title="開啟或靜音計分音效"
+                    class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer">
+                    <svg id="iconSoundOn" class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                    <svg id="iconSoundOff" class="w-4 h-4 text-slate-500 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+                </button>
+
+                <button id="btnToggleFullscreen" type="button" title="切換全螢幕投影模式"
+                    class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer">
+                    <svg class="w-4 h-4 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要計分板內容區 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col justify-start">
+
+        <!-- 組別搜尋列（始終顯示，方便手機或任意組數快速找組） -->
+        <section id="searchToolbar" class="mb-4 bg-slate-900/90 border border-slate-800 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+            <div class="relative flex-grow max-w-md">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+                <input type="text" id="teamSearchInput" placeholder="搜尋組別名稱或編號（例如：2、第2組）..."
+                    class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 rounded-xl pl-10 pr-9 py-2 text-sm font-bold text-white outline-none placeholder:text-slate-500 transition-colors">
+                <button id="btnClearSearch" type="button" title="清除搜尋條件"
+                    class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white px-1.5 py-0.5 rounded-md hover:bg-slate-800 text-xs font-bold cursor-pointer">
+                    ✕
+                </button>
+            </div>
+            <div class="flex items-center justify-between sm:justify-end gap-3 text-xs sm:text-sm">
+                <span id="searchResultStatus" class="text-slate-400 font-medium">顯示全部 4 組</span>
+                <span class="text-slate-500 hidden md:inline">輸入數字或組名即時過濾</span>
+            </div>
+        </section>
+
+        <!-- 多組別版面密度建議橫幅 -->
+        <div id="densityHintBanner" class="hidden mb-4 bg-cyan-950/60 border border-cyan-500/40 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="flex items-center gap-2 text-cyan-200">
+                <span class="font-black text-cyan-400">💡 檢視建議：</span>
+                <span id="densityHintText">目前組別數量較多，建議切換為「緊湊卡片」或「精簡列表」以提升同屏計分效率！</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="btnHintCompact" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 font-bold transition-colors cursor-pointer">緊湊卡片</button>
+                <button id="btnHintList" type="button" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 font-bold transition-colors cursor-pointer">精簡列表</button>
+                <button id="btnDismissDensityHint" type="button" class="p-1 text-slate-400 hover:text-white cursor-pointer" title="關閉提示">✕</button>
+            </div>
+        </div>
+
+        <!-- 搜尋無符合組別提示 -->
+        <div id="noSearchMatchBox" class="hidden my-8 bg-slate-900/90 border border-dashed border-slate-700 rounded-2xl p-8 text-center">
+            <p class="text-base font-bold text-slate-200 mb-1">找不到符合「<span id="noMatchQueryText" class="text-indigo-400"></span>」的組別</p>
+            <p class="text-xs text-slate-400 mb-4">請嘗試輸入其他關鍵字或數字，或清除搜尋條件顯示全部組別</p>
+            <button id="btnResetSearchFromBox" type="button"
+                class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold cursor-pointer">
+                顯示全部組別
+            </button>
+        </div>
+
+        <!-- 組別卡片 / 列表容器 -->
+        <div id="teamsGrid" class="grid gap-5 transition-all duration-300"></div>
+
+        <!-- 0 組時的空狀態引導畫面 -->
+        <div id="emptyStateContainer" class="hidden max-w-xl w-full mx-auto my-8 bg-slate-900/95 border-2 border-dashed border-slate-700 rounded-3xl p-7 sm:p-10 text-center shadow-2xl">
+            <div class="w-16 h-16 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center mx-auto mb-5 text-indigo-400">
+                <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <h2 class="text-2xl font-black text-white mb-2">目前尚未設定任何組別</h2>
+            <p class="text-sm text-slate-400 leading-relaxed mb-6">
+                所有組別皆已清空！請輸入任意組別數量（無上限）一鍵批量生成「第1組、第2組...」，或直接新增第1組開始計分。
+            </p>
+
+            <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 sm:p-5 mb-5">
+                <label for="emptyBatchCountInput" class="block text-xs font-bold text-slate-300 mb-2.5 text-left">
+                    快速批量建立組別（輸入任意正整數，無數量上限）
+                </label>
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <div class="flex items-center bg-slate-900 border border-slate-700 focus-within:border-indigo-500 rounded-xl px-3 py-2 flex-grow">
+                        <button id="btnEmptyBatchDec" type="button" class="px-2 py-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 font-bold cursor-pointer">−</button>
+                        <input type="number" id="emptyBatchCountInput" value="4" min="1"
+                            class="w-full bg-transparent text-center text-xl font-black text-white outline-none">
+                        <button id="btnEmptyBatchInc" type="button" class="px-2 py-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 font-bold cursor-pointer">＋</button>
+                        <span class="text-sm font-bold text-slate-400 ml-1 shrink-0">組</span>
+                    </div>
+                    <button id="btnEmptyBatchSubmit" type="button"
+                        class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 active:scale-95 text-white font-black px-6 py-3 rounded-xl shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer">
+                        <span>✨ 一鍵生成組別</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 mt-3.5 pt-3 border-t border-slate-800/80">
+                    <span class="text-xs text-slate-500">常用組數：</span>
+                    <button type="button" data-quick-batch="2" class="quick-batch-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition-colors cursor-pointer">2 組</button>
+                    <button type="button" data-quick-batch="4" class="quick-batch-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition-colors cursor-pointer">4 組</button>
+                    <button type="button" data-quick-batch="6" class="quick-batch-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition-colors cursor-pointer">6 組</button>
+                    <button type="button" data-quick-batch="8" class="quick-batch-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition-colors cursor-pointer">8 組</button>
+                    <button type="button" data-quick-batch="12" class="quick-batch-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition-colors cursor-pointer">12 組</button>
+                    <button type="button" data-quick-batch="24" class="quick-batch-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition-colors cursor-pointer">24 組</button>
+                    <button type="button" data-quick-batch="120" class="quick-batch-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 transition-colors cursor-pointer">120 組</button>
+                </div>
+            </div>
+
+            <button id="btnEmptyAddSingle" type="button"
+                class="text-sm font-bold text-indigo-400 hover:text-indigo-300 underline underline-offset-4 cursor-pointer">
+                或先單獨新增「第1組」
+            </button>
+        </div>
+
+        <!-- 底部即時動態積分長條圖 -->
+        <section id="liveChartSection" class="mt-8 bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-xl">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse"></span>
+                    <h2 class="text-sm sm:text-base font-bold text-slate-200">即時積分對比長條圖</h2>
+                </div>
+                <span id="chartSummaryText" class="text-xs text-slate-400">總積分：0 分</span>
+            </div>
+            <div id="liveBarChart" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+        </section>
+    </main>
+
+    <!-- 彈窗 1：批量重設組別數量 -->
+    <div id="batchSetupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="text-xl font-black text-white">批量重設組別數量</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">重新產生「第1組～第N組」並將分數歸零（無上限）</p>
+                </div>
+                <button type="button" data-close-modal="batchSetupModal" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">✕</button>
+            </div>
+
+            <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-4 mb-5">
+                <label for="modalBatchCountInput" class="block text-xs font-bold text-slate-300 mb-2">
+                    請輸入欲建立的組別總數（正整數，無上限）
+                </label>
+                <div class="flex items-center bg-slate-900 border border-slate-700 focus-within:border-indigo-500 rounded-xl px-3 py-2">
+                    <button id="btnModalBatchDec" type="button" class="px-2.5 py-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 font-bold cursor-pointer">−</button>
+                    <input type="number" id="modalBatchCountInput" value="4" min="1"
+                        class="w-full bg-transparent text-center text-2xl font-black text-white outline-none">
+                    <button id="btnModalBatchInc" type="button" class="px-2.5 py-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 font-bold cursor-pointer">＋</button>
+                </div>
+
+                <div class="flex flex-wrap gap-1.5 mt-3">
+                    <button type="button" data-modal-batch="2" class="modal-batch-preset px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 cursor-pointer">2 組</button>
+                    <button type="button" data-modal-batch="4" class="modal-batch-preset px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 cursor-pointer">4 組</button>
+                    <button type="button" data-modal-batch="8" class="modal-batch-preset px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 cursor-pointer">8 組</button>
+                    <button type="button" data-modal-batch="12" class="modal-batch-preset px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 cursor-pointer">12 組</button>
+                    <button type="button" data-modal-batch="24" class="modal-batch-preset px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 cursor-pointer">24 組</button>
+                    <button type="button" data-modal-batch="50" class="modal-batch-preset px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 cursor-pointer">50 組</button>
+                    <button type="button" data-modal-batch="120" class="modal-batch-preset px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 cursor-pointer">120 組</button>
+                </div>
+
+                <p id="modalBatchHint" class="hidden mt-3 text-xs text-cyan-300 bg-cyan-950/60 border border-cyan-500/30 rounded-xl px-3 py-2">
+                    💡 組數超過 12 組，建立後將自動為您切換為最適合的緊湊瀏覽模式！
+                </p>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5">
+                <button type="button" data-close-modal="batchSetupModal" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm cursor-pointer">取消</button>
+                <button id="btnConfirmBatchSetup" type="button" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-sm shadow-lg shadow-indigo-600/25 cursor-pointer">確認建立</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 彈窗 2：通用確認對話框 -->
+    <div id="confirmDialogModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 id="confirmDialogTitle" class="text-xl font-black text-white mb-2">確認操作</h3>
+            <p id="confirmDialogMessage" class="text-sm text-slate-300 leading-relaxed mb-6">確定要執行此操作嗎？</p>
+            <div class="flex items-center justify-end gap-2.5">
+                <button type="button" data-close-modal="confirmDialogModal" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm cursor-pointer">取消</button>
+                <button id="btnConfirmDialogYes" type="button" class="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm shadow-lg shadow-rose-600/25 cursor-pointer">確定執行</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 彈窗 3：暫存本 -->
+    <div id="scratchpadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-xl font-black text-white flex items-center gap-2">
+                        <span class="text-amber-400">🔖</span>
+                        <span>賽事暫存本（多回合快照與跨場統計）</span>
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">將目前各組分數存為回合快照，可隨時還原、合併加總或檢視跨回合總分</p>
+                </div>
+                <button type="button" data-close-modal="scratchpadModal" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">✕</button>
+            </div>
+
+            <div class="px-6 py-4 bg-slate-950/70 border-b border-slate-800">
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <input type="text" id="snapshotLabelInput" placeholder="輸入回合名稱，例如：第 1 回合結束"
+                        class="flex-grow bg-slate-900 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white outline-none">
+                    <button id="btnSaveSnapshot" type="button"
+                        class="bg-amber-500 hover:bg-amber-400 active:scale-95 text-slate-950 font-black px-5 py-2.5 rounded-xl text-sm shadow-lg shadow-amber-500/20 shrink-0 cursor-pointer">
+                        ＋ 儲存目前分數快照
+                    </button>
+                </div>
+            </div>
+
+            <div class="px-6 pt-3 border-b border-slate-800 flex items-center gap-2 bg-slate-900">
+                <button id="tabSnapshotList" type="button"
+                    class="px-4 py-2 text-sm font-bold border-b-2 border-amber-400 text-amber-300 cursor-pointer">
+                    已存回合清單 (<span id="tabListCount">0</span>)
+                </button>
+                <button id="tabSnapshotSummary" type="button"
+                    class="px-4 py-2 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer">
+                    全回合總結表（跨場累計）
+                </button>
+            </div>
+
+            <div class="p-6 overflow-y-auto flex-grow">
+                <div id="snapshotListPanel" class="space-y-3"></div>
+                <div id="snapshotSummaryPanel" class="hidden">
+                    <div id="snapshotSummaryTableContainer" class="overflow-x-auto"></div>
+                    <div id="snapshotSummaryActions" class="mt-4 flex justify-end hidden">
+                        <button id="btnLoadCumulativeToBoard" type="button"
+                            class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2 rounded-xl text-sm shadow-md cursor-pointer">
+                            將全回合累計總分套用至主計分板
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 彈窗 4：匯出 Excel / CSV -->
+    <div id="exportExcelModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="text-xl font-black text-white">匯出計分報表</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">支援標準 Excel 活頁簿 (.xlsx) 與相容純文字 (.csv)</p>
+                </div>
+                <button type="button" data-close-modal="exportExcelModal" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">✕</button>
+            </div>
+
+            <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 mb-5 space-y-2 text-xs text-slate-300">
+                <div class="font-bold text-emerald-400 text-sm mb-1">📊 Excel (.xlsx) 活頁簿包含 3 個工作表：</div>
+                <div>1. <strong class="text-white">目前計分總覽</strong>：即時排名、組別名稱、積分、落後第一名分差、總分佔比</div>
+                <div>2. <strong class="text-white">各回合暫存紀錄</strong>：暫存本內所有回合分數對照與累計總分矩陣</div>
+                <div>3. <strong class="text-white">操作歷史紀錄</strong>：完整時間軸加減分流水帳紀錄</div>
+            </div>
+
+            <div class="space-y-2.5">
+                <button id="btnDownloadXlsx" type="button"
+                    class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 cursor-pointer">
+                    <span>⬇️ 下載 Excel 檔案 (.xlsx)</span>
+                </button>
+                <button id="btnDownloadCsv" type="button"
+                    class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+                    <span>📄 下載 CSV 備用檔 (.csv UTF-8)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 彈窗 5：匯出高解析度戰報圖片 (PNG) -->
+    <div id="posterModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/85 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-2xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl font-black text-white">賽事戰報圖片預覽</h3>
+                    <p class="text-xs text-slate-400">1080px 高解析度 PNG 海報（已針對組別數量自動調整版面高度）</p>
+                </div>
+                <button type="button" data-close-modal="posterModal" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">✕</button>
+            </div>
+
+            <div class="p-4 bg-slate-950 overflow-y-auto flex-grow flex items-start justify-center">
+                <img id="posterPreviewImg" alt="賽事戰報預覽" class="max-w-full h-auto rounded-2xl border border-slate-800 shadow-2xl">
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-800 bg-slate-900 flex flex-wrap items-center justify-end gap-2.5">
+                <button id="btnCopyPoster" type="button"
+                    class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold text-sm cursor-pointer">
+                    📋 複製圖片至剪貼簿
+                </button>
+                <button id="btnDownloadPoster" type="button"
+                    class="px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 active:scale-95 text-white font-black text-sm shadow-lg shadow-purple-600/25 cursor-pointer">
+                    ⬇️ 下載 PNG 戰報圖片
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 彈窗 6：匯出 / 匯入完整備份 (.json) -->
+    <div id="backupModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-start justify-between gap-3 mb-4">
+                <div>
+                    <h3 class="text-xl font-black text-white">匯出 / 匯入完整備份</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">完整備份或還原所有組別、分數、顏色、暫存本與操作紀錄 (.json)</p>
+                </div>
+                <button type="button" data-close-modal="backupModal" class="p-1.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer">✕</button>
+            </div>
+
+            <div class="space-y-4">
+                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
+                    <div class="font-bold text-sky-400 text-sm mb-1.5">📤 匯出備份檔 (.json)</div>
+                    <p class="text-xs text-slate-400 mb-3">將目前的活動標題、組別分數、暫存本回合快照與歷史紀錄打包下載，方便跨裝置轉移或存檔。</p>
+                    <button id="btnExportJsonBackup" type="button"
+                        class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 active:scale-95 text-white font-black text-sm shadow-lg shadow-sky-600/25 flex items-center justify-center gap-2 cursor-pointer">
+                        <span>⬇️ 下載完整備份檔 (.json)</span>
+                    </button>
+                </div>
+
+                <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">
+                    <div class="font-bold text-amber-400 text-sm mb-1.5">📥 匯入還原 (.json)</div>
+                    <p class="text-xs text-slate-400 mb-3">選擇先前匯出的 .json 備份檔，還原後將覆蓋目前畫面（還原前會自動保留「復原」紀錄）。</p>
+                    <input type="file" id="importJsonFileInput" accept=".json,application/json" class="hidden">
+                    <button id="btnTriggerImportJson" type="button"
+                        class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-amber-300 border border-amber-500/40 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+                        <span>📂 選擇 JSON 備份檔並還原</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部輕量 Toast 通知氣泡 -->
+    <div id="toastNotification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+        <div id="toastMessage" class="bg-slate-800/95 backdrop-blur-md text-white border border-slate-600 px-5 py-2.5 rounded-full shadow-2xl text-sm font-bold whitespace-nowrap">
+            操作成功
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            var STORAGE_KEY = 'interactive_team_scoreboard_v4';
+            var MAX_HISTORY = 50;
+            var memoryStorageFallback = null;
+
+            var COLOR_PALETTE = [
+                { name: '熱情紅', hex: '#ef4444', bg: 'rgba(239, 68, 68, 0.14)' },
+                { name: '海洋藍', hex: '#3b82f6', bg: 'rgba(59, 130, 246, 0.14)' },
+                { name: '翡翠綠', hex: '#10b981', bg: 'rgba(16, 185, 129, 0.14)' },
+                { name: '陽光黃', hex: '#f59e0b', bg: 'rgba(245, 158, 11, 0.14)' },
+                { name: '夢幻紫', hex: '#a855f7', bg: 'rgba(168, 85, 247, 0.14)' },
+                { name: '活力橘', hex: '#f97316', bg: 'rgba(249, 115, 22, 0.14)' },
+                { name: '玫瑰粉', hex: '#ec4899', bg: 'rgba(236, 72, 153, 0.14)' },
+                { name: '青瓷色', hex: '#06b6d4', bg: 'rgba(6, 182, 212, 0.14)' },
+                { name: '萊姆綠', hex: '#84cc16', bg: 'rgba(132, 204, 22, 0.14)' },
+                { name: '靛青藍', hex: '#6366f1', bg: 'rgba(99, 102, 241, 0.14)' },
+                { name: '珊瑚紅', hex: '#f43f5e', bg: 'rgba(244, 63, 94, 0.14)' },
+                { name: '湖水綠', hex: '#14b8a6', bg: 'rgba(20, 184, 166, 0.14)' },
+                { name: '紫羅蘭', hex: '#8b5cf6', bg: 'rgba(139, 92, 246, 0.14)' },
+                { name: '晴空藍', hex: '#0ea5e9', bg: 'rgba(14, 165, 233, 0.14)' },
+                { name: '洋紅色', hex: '#d946ef', bg: 'rgba(217, 70, 239, 0.14)' },
+                { name: '琥珀金', hex: '#eab308', bg: 'rgba(234, 179, 8, 0.14)' }
+            ];
+
+            function getTeamColor(index) {
+                var idx = Math.max(0, parseInt(index, 10) || 0);
+                if (idx < COLOR_PALETTE.length) {
+                    return COLOR_PALETTE[idx];
+                }
+                var extra = idx - COLOR_PALETTE.length + 1;
+                var hue = Math.round((extra * 137.508 + 25) % 360);
+                var sat = 80;
+                var light = 56;
+                return {
+                    name: '自訂色 #' + (idx + 1),
+                    hex: 'hsl(' + hue + ', ' + sat + '%, ' + light + '%)',
+                    bg: 'hsla(' + hue + ', ' + sat + '%, ' + light + '%, 0.14)'
+                };
+            }
+
+            var state = {
+                title: '組別競賽計分板',
+                teams: [],
+                isSorted: false,
+                soundEnabled: true,
+                viewMode: 'standard',
+                snapshots: [],
+                actionLogs: []
+            };
+
+            var searchQuery = '';
+            var historyStack = [];
+            var currentSnapshotTab = 'list';
+            var densityHintDismissed = false;
+            var confirmCallback = null;
+            var generatedPosterDataURL = '';
+            var generatedPosterBlob = null;
+            var audioCtx = null;
+            var toastTimer = null;
+
+            function generateId() {
+                return 'team_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+            }
+
+            function escapeHTML(str) {
+                var div = document.createElement('div');
+                div.textContent = String(str === null || str === undefined ? '' : str);
+                return div.innerHTML;
+            }
+
+            function formatTimestamp(dateObj) {
+                var d = dateObj || new Date();
+                var pad = function (n) { return String(n).padStart(2, '0'); };
+                return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' +
+                       pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+            }
+
+            function showToast(msg) {
+                var container = document.getElementById('toastNotification');
+                var textEl = document.getElementById('toastMessage');
+                if (!container || !textEl) return;
+
+                textEl.textContent = msg;
+                container.classList.remove('opacity-0', 'translate-y-2');
+                container.classList.add('opacity-100', 'translate-y-0');
+
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(function () {
+                    container.classList.remove('opacity-100', 'translate-y-0');
+                    container.classList.add('opacity-0', 'translate-y-2');
+                }, 2600);
+            }
+
+            function playSound(type) {
+                if (!state.soundEnabled) return;
+                try {
+                    var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioContextClass) return;
+                    if (!audioCtx) audioCtx = new AudioContextClass();
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                    var osc = audioCtx.createOscillator();
+                    var gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    var now = audioCtx.currentTime;
+                    if (type === 'add') {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(523.25, now);
+                        osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.12);
+                        gain.gain.setValueAtTime(0.15, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                        osc.start(now);
+                        osc.stop(now + 0.16);
+                    } else if (type === 'bigAdd') {
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(523.25, now);
+                        osc.frequency.setValueAtTime(659.25, now + 0.07);
+                        osc.frequency.setValueAtTime(1046.5, now + 0.14);
+                        gain.gain.setValueAtTime(0.18, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                        osc.start(now);
+                        osc.stop(now + 0.29);
+                    } else if (type === 'sub') {
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(280, now);
+                        osc.frequency.exponentialRampToValueAtTime(170, now + 0.14);
+                        gain.gain.setValueAtTime(0.1, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                        osc.start(now);
+                        osc.stop(now + 0.17);
+                    } else {
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(620, now);
+                        gain.gain.setValueAtTime(0.07, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                        osc.start(now);
+                        osc.stop(now + 0.07);
+                    }
+                } catch (err) {}
+            }
+
+            function createDefaultTeams(count) {
+                var safeCount = Math.max(1, parseInt(count, 10) || 4);
+                var list = [];
+                for (var i = 1; i <= safeCount; i++) {
+                    list.push({
+                        id: generateId() + '_' + i,
+                        name: '第' + i + '組',
+                        score: 0,
+                        colorIndex: i - 1,
+                        order: i
+                    });
+                }
+                return list;
+            }
+
+            // 安全讀寫 localStorage（相容手機檔案管理器 content:// 沙盒環境）
+            function safeGetStorage(key) {
+                try {
+                    if (typeof window !== 'undefined' && window.localStorage) {
+                        return window.localStorage.getItem(key);
+                    }
+                } catch (e) {}
+                return memoryStorageFallback;
+            }
+
+            function safeSetStorage(key, value) {
+                memoryStorageFallback = value;
+                try {
+                    if (typeof window !== 'undefined' && window.localStorage) {
+                        window.localStorage.setItem(key, value);
+                    }
+                } catch (e) {}
+            }
+
+            function saveState() {
+                try {
+                    safeSetStorage(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {}
+            }
+
+            function loadState() {
+                try {
+                    var raw = safeGetStorage(STORAGE_KEY);
+                    if (raw) {
+                        var parsed = JSON.parse(raw);
+                        if (parsed && Array.isArray(parsed.teams)) {
+                            state.title = (typeof parsed.title === 'string' && parsed.title.trim()) ? parsed.title.trim() : '組別競賽計分板';
+                            state.teams = parsed.teams.map(function (t, idx) {
+                                return {
+                                    id: t.id || (generateId() + '_' + idx),
+                                    name: (typeof t.name === 'string' && t.name.trim()) ? t.name.trim() : ('第' + (idx + 1) + '組'),
+                                    score: Number.isFinite(Number(t.score)) ? Number(t.score) : 0,
+                                    colorIndex: Number.isInteger(t.colorIndex) ? t.colorIndex : idx,
+                                    order: Number.isFinite(Number(t.order)) ? Number(t.order) : (idx + 1)
+                                };
+                            });
+                            state.isSorted = Boolean(parsed.isSorted);
+                            state.soundEnabled = parsed.soundEnabled !== false;
+                            state.viewMode = ['standard', 'compact', 'list'].indexOf(parsed.viewMode) !== -1 ? parsed.viewMode : 'standard';
+                            state.snapshots = Array.isArray(parsed.snapshots) ? parsed.snapshots : [];
+                            state.actionLogs = Array.isArray(parsed.actionLogs) ? parsed.actionLogs : [];
+                            return;
+                        }
+                    }
+                } catch (e) {}
+                state.teams = createDefaultTeams(4);
+                saveState();
+            }
+
+            function pushHistory() {
+                historyStack.push(JSON.stringify({
+                    title: state.title,
+                    teams: state.teams,
+                    isSorted: state.isSorted
+                }));
+                if (historyStack.length > MAX_HISTORY) {
+                    historyStack.shift();
+                }
+                updateUndoButton();
+            }
+
+            function undoLastAction() {
+                if (historyStack.length === 0) return;
+                var prevRaw = historyStack.pop();
+                try {
+                    var prev = JSON.parse(prevRaw);
+                    state.title = prev.title;
+                    state.teams = prev.teams;
+                    state.isSorted = prev.isSorted;
+                    var titleEl = document.getElementById('boardTitle');
+                    if (titleEl) titleEl.textContent = state.title;
+                    playSound('click');
+                    saveState();
+                    updateUndoButton();
+                    updateSortButton();
+                    render();
+                    showToast('已復原上一步操作');
+                } catch (e) {}
+            }
+
+            function recordActionLog(teamName, delta, newScore, note) {
+                state.actionLogs.unshift({
+                    time: formatTimestamp(),
+                    teamName: teamName,
+                    delta: delta,
+                    newScore: newScore,
+                    note: note || ''
+                });
+                if (state.actionLogs.length > 300) {
+                    state.actionLogs.length = 300;
+                }
+            }
+
+            function extractTeamNumber(name) {
+                var match = String(name || '').match(/^第\s*(\d+)\s*組$/);
+                return match ? parseInt(match[1], 10) : null;
+            }
+
+            function getSmallestAvailableTeamNumber() {
+                var usedNumbers = {};
+                state.teams.forEach(function (t) {
+                    var num = extractTeamNumber(t.name);
+                    if (num !== null && num >= 1) {
+                        usedNumbers[num] = true;
+                    }
+                });
+                var candidate = 1;
+                while (usedNumbers[candidate]) {
+                    candidate++;
+                }
+                return candidate;
+            }
+
+            function normalizeTeamOrders() {
+                state.teams.sort(function (a, b) {
+                    var numA = extractTeamNumber(a.name);
+                    var numB = extractTeamNumber(b.name);
+                    if (numA !== null && numB !== null) return numA - numB;
+                    if (numA !== null) return -1;
+                    if (numB !== null) return 1;
+                    return (a.order || 0) - (b.order || 0);
+                });
+                state.teams.forEach(function (t, idx) {
+                    t.order = idx + 1;
+                });
+            }
+
+            function addSingleTeam() {
+                pushHistory();
+                playSound('click');
+
+                var nextNum = getSmallestAvailableTeamNumber();
+                var newName = '第' + nextNum + '組';
+                var newTeam = {
+                    id: generateId(),
+                    name: newName,
+                    score: 0,
+                    colorIndex: nextNum - 1,
+                    order: nextNum
+                };
+
+                state.teams.push(newTeam);
+                normalizeTeamOrders();
+
+                if (state.teams.length > 12 && state.viewMode === 'standard') {
+                    densityHintDismissed = false;
+                }
+
+                recordActionLog(newName, 0, 0, '新增組別');
+                saveState();
+                render();
+                showToast('已新增「' + newName + '」（目前共 ' + state.teams.length + ' 組）');
+            }
+
+            function deleteTeam(teamId) {
+                var idx = state.teams.findIndex(function (t) { return t.id === teamId; });
+                if (idx === -1) return;
+                pushHistory();
+                playSound('sub');
+                var removed = state.teams[idx];
+                state.teams.splice(idx, 1);
+                recordActionLog(removed.name, 0, removed.score, '刪除組別');
+                saveState();
+                render();
+                showToast('已刪除「' + removed.name + '」');
+            }
+
+            function createBatchTeams(count) {
+                var num = parseInt(count, 10);
+                if (isNaN(num) || num < 1) {
+                    showToast('請輸入大於或等於 1 的組別數量');
+                    return;
+                }
+                pushHistory();
+                playSound('bigAdd');
+                state.teams = createDefaultTeams(num);
+                state.isSorted = false;
+                searchQuery = '';
+                var searchInput = document.getElementById('teamSearchInput');
+                if (searchInput) searchInput.value = '';
+                updateSortButton();
+
+                var hintMsg = '';
+                if (num > 24 && state.viewMode !== 'list') {
+                    state.viewMode = 'list';
+                    hintMsg = '，並自動切換為「精簡列表」模式';
+                } else if (num > 12 && state.viewMode === 'standard') {
+                    state.viewMode = 'compact';
+                    hintMsg = '，並自動切換為「緊湊卡片」模式';
+                }
+                updateViewModeButton();
+
+                recordActionLog('系統操作', 0, 0, '批量建立 ' + num + ' 組（第1組～第' + num + '組）');
+                saveState();
+                render();
+                showToast('已建立「第1組」～「第' + num + '組」' + hintMsg);
+            }
+
+            function renumberAllTeams() {
+                if (state.teams.length === 0) {
+                    showToast('目前沒有可重整的組別');
+                    return;
+                }
+                pushHistory();
+                playSound('click');
+                state.teams.forEach(function (team, idx) {
+                    team.name = '第' + (idx + 1) + '組';
+                    team.order = idx + 1;
+                });
+                recordActionLog('系統操作', 0, 0, '依序重整為第1組～第' + state.teams.length + '組');
+                saveState();
+                render();
+                showToast('已將全部組別依序重新命名為「第1組」～「第' + state.teams.length + '組」');
+            }
+
+            function clearAllTeams() {
+                if (state.teams.length === 0) return;
+                pushHistory();
+                playSound('sub');
+                state.teams = [];
+                searchQuery = '';
+                var searchInput = document.getElementById('teamSearchInput');
+                if (searchInput) searchInput.value = '';
+                recordActionLog('系統操作', 0, 0, '清空所有組別');
+                saveState();
+                render();
+                showToast('已清空所有組別，可於畫面中央重新設定');
+            }
+
+            function resetAllScores() {
+                if (state.teams.length === 0) {
+                    showToast('目前沒有組別可歸零');
+                    return;
+                }
+                pushHistory();
+                playSound('sub');
+                state.teams.forEach(function (t) {
+                    t.score = 0;
+                });
+                recordActionLog('全部組別', 0, 0, '所有組別分數歸零');
+                saveState();
+                render();
+                showToast('所有組別分數已歸零');
+            }
+
+            function changeScore(teamId, delta) {
+                var amount = Number(delta);
+                if (!Number.isFinite(amount) || amount === 0) return;
+                var team = state.teams.find(function (t) { return t.id === teamId; });
+                if (!team) return;
+
+                pushHistory();
+                team.score += amount;
+
+                if (amount >= 5) {
+                    playSound('bigAdd');
+                } else if (amount > 0) {
+                    playSound('add');
+                } else {
+                    playSound('sub');
+                }
+
+                var signStr = amount > 0 ? ('+' + amount) : String(amount);
+                recordActionLog(team.name, amount, team.score, '分數調整 (' + signStr + ')');
+                saveState();
+                render(teamId, amount);
+            }
+
+            function applyCustomScore(teamId, multiplier) {
+                var input = document.getElementById('custom-input-' + teamId);
+                if (!input) return;
+                var rawVal = parseFloat(input.value);
+                if (!Number.isFinite(rawVal) || rawVal === 0) {
+                    showToast('請先在輸入框中輸入有效分數');
+                    input.focus();
+                    return;
+                }
+                var delta = Math.round(rawVal) * multiplier;
+                input.value = '';
+                changeScore(teamId, delta);
+            }
+
+            function updateTeamName(teamId, newNameRaw) {
+                var team = state.teams.find(function (t) { return t.id === teamId; });
+                if (!team) return;
+                var cleaned = String(newNameRaw || '').replace(/\s+/g, ' ').trim();
+                if (!cleaned) {
+                    render();
+                    return;
+                }
+                if (cleaned !== team.name) {
+                    pushHistory();
+                    var oldName = team.name;
+                    team.name = cleaned;
+                    normalizeTeamOrders();
+                    recordActionLog(cleaned, 0, team.score, '組名修改（原：' + oldName + '）');
+                    saveState();
+                    render();
+                    showToast('已更新組名為「' + cleaned + '」');
+                }
+            }
+
+            function cycleTeamColor(teamId) {
+                var team = state.teams.find(function (t) { return t.id === teamId; });
+                if (!team) return;
+                pushHistory();
+                playSound('click');
+                var poolSize = Math.max(COLOR_PALETTE.length, state.teams.length);
+                team.colorIndex = ((team.colorIndex || 0) + 1) % poolSize;
+                saveState();
+                render();
+            }
+
+            function matchesSearchQuery(team, rawQuery) {
+                var q = String(rawQuery || '').trim().toLowerCase();
+                if (!q) return true;
+                var nameLower = String(team.name || '').toLowerCase();
+                if (nameLower.indexOf(q) !== -1) return true;
+
+                if (/^\d+$/.test(q)) {
+                    var num = extractTeamNumber(team.name);
+                    if (num !== null && String(num).indexOf(q) !== -1) return true;
+                }
+                return false;
+            }
+
+            function setSearchQuery(newQuery) {
+                searchQuery = String(newQuery || '');
+                var clearBtn = document.getElementById('btnClearSearch');
+                if (clearBtn) {
+                    clearBtn.classList.toggle('hidden', searchQuery.trim().length === 0);
+                }
+                render();
+            }
+
+            function locateExactMatchIfNeeded() {
+                var q = searchQuery.trim();
+                if (!q) return;
+                var target = state.teams.find(function (t) {
+                    if (t.name.toLowerCase() === q.toLowerCase()) return true;
+                    if (/^\d+$/.test(q) && extractTeamNumber(t.name) === parseInt(q, 10)) return true;
+                    return false;
+                });
+                if (!target) return;
+                var cardEl = document.querySelector('[data-team-id="' + target.id + '"]');
+                if (cardEl) {
+                    cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    cardEl.classList.remove('locate-flash');
+                    void cardEl.offsetWidth;
+                    cardEl.classList.add('locate-flash');
+                }
+            }
+
+            function updateUndoButton() {
+                var btn = document.getElementById('btnUndo');
+                if (btn) btn.disabled = historyStack.length === 0;
+            }
+
+            function updateSortButton() {
+                var label = document.getElementById('sortBtnText');
+                if (label) {
+                    label.textContent = state.isSorted ? '依分數排名' : '原始順序';
+                }
+            }
+
+            function updateViewModeButton() {
+                var label = document.getElementById('viewModeBtnText');
+                if (!label) return;
+                var names = {
+                    standard: '標準卡片',
+                    compact: '緊湊卡片',
+                    list: '精簡列表'
+                };
+                label.textContent = names[state.viewMode] || '標準卡片';
+            }
+
+            function updateSoundButton() {
+                var onIcon = document.getElementById('iconSoundOn');
+                var offIcon = document.getElementById('iconSoundOff');
+                if (!onIcon || !offIcon) return;
+                if (state.soundEnabled) {
+                    onIcon.classList.remove('hidden');
+                    offIcon.classList.add('hidden');
+                } else {
+                    onIcon.classList.add('hidden');
+                    offIcon.classList.remove('hidden');
+                }
+            }
+
+            function updateHeaderBadges() {
+                var countBadge = document.getElementById('teamCountBadge');
+                if (countBadge) countBadge.textContent = state.teams.length + ' 組';
+
+                var addLabel = document.getElementById('addTeamBtnLabel');
+                if (addLabel) {
+                    var nextNum = getSmallestAvailableTeamNumber();
+                    addLabel.textContent = '新增第' + nextNum + '組';
+                }
+
+                var snapBadge = document.getElementById('snapshotCountBadge');
+                if (snapBadge) snapBadge.textContent = String(state.snapshots.length);
+            }
+
+            function openModal(modalId) {
+                var el = document.getElementById(modalId);
+                if (!el) return;
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+            }
+
+            function closeModal(modalId) {
+                var el = document.getElementById(modalId);
+                if (!el) return;
+                el.classList.add('hidden');
+                el.classList.remove('flex');
+            }
+
+            function closeAllModals() {
+                ['batchSetupModal', 'confirmDialogModal', 'scratchpadModal', 'exportExcelModal', 'posterModal', 'backupModal'].forEach(closeModal);
+                var menu = document.getElementById('teamManageMenu');
+                if (menu) menu.classList.add('hidden');
+            }
+
+            function openConfirmDialog(title, message, onConfirm) {
+                var titleEl = document.getElementById('confirmDialogTitle');
+                var msgEl = document.getElementById('confirmDialogMessage');
+                if (titleEl) titleEl.textContent = title;
+                if (msgEl) msgEl.textContent = message;
+                confirmCallback = onConfirm;
+                openModal('confirmDialogModal');
+            }
+
+            function openScratchpadModal() {
+                var input = document.getElementById('snapshotLabelInput');
+                if (input) {
+                    input.value = '第 ' + (state.snapshots.length + 1) + ' 回合';
+                }
+                renderScratchpadContent();
+                openModal('scratchpadModal');
+            }
+
+            function saveCurrentSnapshot() {
+                if (state.teams.length === 0) {
+                    showToast('目前沒有組別分數可儲存');
+                    return;
+                }
+                var input = document.getElementById('snapshotLabelInput');
+                var label = (input && input.value.trim()) ? input.value.trim() : ('第 ' + (state.snapshots.length + 1) + ' 回合');
+
+                var snapshot = {
+                    id: 'snap_' + Date.now(),
+                    label: label,
+                    timestamp: formatTimestamp(),
+                    teams: state.teams.map(function (t) {
+                        return {
+                            id: t.id,
+                            name: t.name,
+                            score: t.score,
+                            colorIndex: t.colorIndex,
+                            order: t.order
+                        };
+                    })
+                };
+
+                state.snapshots.unshift(snapshot);
+                saveState();
+                updateHeaderBadges();
+                if (input) input.value = '第 ' + (state.snapshots.length + 1) + ' 回合';
+                playSound('bigAdd');
+                renderScratchpadContent();
+                showToast('已將「' + label + '」存入暫存本');
+            }
+
+            function restoreSnapshotToBoard(snapId) {
+                var snap = state.snapshots.find(function (s) { return s.id === snapId; });
+                if (!snap) return;
+                pushHistory();
+                state.teams = snap.teams.map(function (t, idx) {
+                    return {
+                        id: t.id || (generateId() + '_' + idx),
+                        name: t.name,
+                        score: t.score,
+                        colorIndex: (t.colorIndex !== undefined && t.colorIndex !== null) ? t.colorIndex : idx,
+                        order: (t.order !== undefined && t.order !== null) ? t.order : (idx + 1)
+                    };
+                });
+                recordActionLog('系統操作', 0, 0, '從暫存本還原「' + snap.label + '」');
+                saveState();
+                render();
+                closeModal('scratchpadModal');
+                showToast('已載入並還原「' + snap.label + '」');
+            }
+
+            function mergeSnapshotToBoard(snapId) {
+                var snap = state.snapshots.find(function (s) { return s.id === snapId; });
+                if (!snap) return;
+                if (state.teams.length === 0) {
+                    restoreSnapshotToBoard(snapId);
+                    return;
+                }
+                pushHistory();
+                snap.teams.forEach(function (snapTeam) {
+                    var target = state.teams.find(function (t) { return t.name === snapTeam.name; });
+                    if (target) {
+                        target.score += snapTeam.score;
+                    } else {
+                        state.teams.push({
+                            id: generateId(),
+                            name: snapTeam.name,
+                            score: snapTeam.score,
+                            colorIndex: (snapTeam.colorIndex !== undefined && snapTeam.colorIndex !== null) ? snapTeam.colorIndex : state.teams.length,
+                            order: state.teams.length + 1
+                        });
+                    }
+                });
+                normalizeTeamOrders();
+                recordActionLog('系統操作', 0, 0, '合併加總「' + snap.label + '」分數');
+                saveState();
+                render();
+                closeModal('scratchpadModal');
+                showToast('已將「' + snap.label + '」分數合併加總至目前計分板');
+            }
+
+            function deleteSnapshot(snapId) {
+                state.snapshots = state.snapshots.filter(function (s) { return s.id !== snapId; });
+                saveState();
+                updateHeaderBadges();
+                renderScratchpadContent();
+                showToast('已刪除該筆暫存紀錄');
+            }
+
+            function computeCrossRoundSummary() {
+                var orderedSnaps = state.snapshots.slice().reverse();
+                var teamMap = {};
+                var teamList = [];
+
+                orderedSnaps.forEach(function (snap, roundIdx) {
+                    snap.teams.forEach(function (t) {
+                        if (!teamMap[t.name]) {
+                            var newEntry = {
+                                name: t.name,
+                                colorIndex: (t.colorIndex !== undefined && t.colorIndex !== null) ? t.colorIndex : teamList.length,
+                                roundScores: new Array(orderedSnaps.length).fill(null),
+                                total: 0
+                            };
+                            teamMap[t.name] = newEntry;
+                            teamList.push(newEntry);
+                        }
+                        var entry = teamMap[t.name];
+                        entry.roundScores[roundIdx] = t.score;
+                        entry.total += t.score;
+                    });
+                });
+
+                var rows = teamList.sort(function (a, b) { return b.total - a.total; });
+                return { orderedSnaps: orderedSnaps, rows: rows };
+            }
+
+            function renderScratchpadContent() {
+                var listCountEl = document.getElementById('tabListCount');
+                if (listCountEl) listCountEl.textContent = String(state.snapshots.length);
+
+                var listPanel = document.getElementById('snapshotListPanel');
+                var summaryPanel = document.getElementById('snapshotSummaryPanel');
+                var tabListBtn = document.getElementById('tabSnapshotList');
+                var tabSumBtn = document.getElementById('tabSnapshotSummary');
+
+                if (currentSnapshotTab === 'list') {
+                    listPanel.classList.remove('hidden');
+                    summaryPanel.classList.add('hidden');
+                    tabListBtn.className = 'px-4 py-2 text-sm font-bold border-b-2 border-amber-400 text-amber-300 cursor-pointer';
+                    tabSumBtn.className = 'px-4 py-2 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer';
+                } else {
+                    listPanel.classList.add('hidden');
+                    summaryPanel.classList.remove('hidden');
+                    tabSumBtn.className = 'px-4 py-2 text-sm font-bold border-b-2 border-amber-400 text-amber-300 cursor-pointer';
+                    tabListBtn.className = 'px-4 py-2 text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-slate-200 cursor-pointer';
+                }
+
+                if (state.snapshots.length === 0) {
+                    listPanel.innerHTML =
+                        '<div class="text-center py-10 text-slate-400 bg-slate-950/50 rounded-2xl border border-dashed border-slate-800">' +
+                            '<p class="font-bold text-slate-300 mb-1">尚未儲存任何回合快照</p>' +
+                            '<p class="text-xs">請在上方輸入回合名稱並點擊「儲存目前分數快照」</p>' +
+                        '</div>';
+                } else {
+                    listPanel.innerHTML = state.snapshots.map(function (snap) {
+                        var sortedTeams = snap.teams.slice().sort(function (a, b) { return b.score - a.score; });
+                        var badges = sortedTeams.map(function (t) {
+                            var c = getTeamColor(t.colorIndex || 0);
+                            return '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 border border-slate-800">' +
+                                '<span class="w-2 h-2 rounded-full" style="background-color:' + c.hex + '"></span>' +
+                                '<span class="text-slate-200">' + escapeHTML(t.name) + '</span>' +
+                                '<span style="color:' + c.hex + '">' + t.score + ' 分</span>' +
+                            '</span>';
+                        }).join('');
+
+                        return '<div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-4">' +
+                            '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
+                                '<div>' +
+                                    '<span class="font-black text-white text-base">' + escapeHTML(snap.label) + '</span>' +
+                                    '<span class="text-xs text-slate-500 ml-2">' + escapeHTML(snap.timestamp) + '</span>' +
+                                '</div>' +
+                                '<div class="flex flex-wrap items-center gap-1.5">' +
+                                    '<button type="button" data-snap-restore="' + snap.id + '" class="px-2.5 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/40 text-indigo-300 border border-indigo-500/40 text-xs font-bold cursor-pointer">載入還原</button>' +
+                                    '<button type="button" data-snap-merge="' + snap.id + '" class="px-2.5 py-1 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/40 text-emerald-300 border border-emerald-500/40 text-xs font-bold cursor-pointer">合併加總</button>' +
+                                    '<button type="button" data-snap-delete="' + snap.id + '" class="px-2.5 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600/40 text-rose-300 border border-rose-500/40 text-xs font-bold cursor-pointer">刪除</button>' +
+                                '</div>' +
+                            '</div>' +
+                            '<div class="flex flex-wrap gap-1.5">' + badges + '</div>' +
+                        '</div>';
+                    }).join('');
+                }
+
+                var summaryContainer = document.getElementById('snapshotSummaryTableContainer');
+                var summaryActions = document.getElementById('snapshotSummaryActions');
+                var summaryData = computeCrossRoundSummary();
+                var orderedSnaps = summaryData.orderedSnaps;
+                var rows = summaryData.rows;
+
+                if (orderedSnaps.length === 0) {
+                    summaryContainer.innerHTML = '<div class="text-center py-8 text-sm text-slate-400">至少儲存 1 筆回合快照後，即可檢視全回合跨場總結表。</div>';
+                    summaryActions.classList.add('hidden');
+                } else {
+                    summaryActions.classList.remove('hidden');
+                    var roundHeaders = orderedSnaps.map(function (s) {
+                        return '<th class="py-2.5 px-3 text-right font-bold text-slate-300 whitespace-nowrap">' + escapeHTML(s.label) + '</th>';
+                    }).join('');
+                    var bodyRows = rows.map(function (row, idx) {
+                        var c = getTeamColor(row.colorIndex);
+                        var cells = row.roundScores.map(function (sc) {
+                            return '<td class="py-2.5 px-3 text-right tabular-nums text-slate-300">' + (sc !== null ? sc : '-') + '</td>';
+                        }).join('');
+                        return '<tr class="border-t border-slate-800 hover:bg-slate-800/40">' +
+                            '<td class="py-2.5 px-3 font-black ' + (idx === 0 ? 'text-amber-400' : 'text-slate-400') + '">#' + (idx + 1) + '</td>' +
+                            '<td class="py-2.5 px-3 font-bold text-white whitespace-nowrap">' +
+                                '<span class="inline-block w-2.5 h-2.5 rounded-full mr-1.5" style="background-color:' + c.hex + '"></span>' +
+                                escapeHTML(row.name) +
+                            '</td>' +
+                            cells +
+                            '<td class="py-2.5 px-3 text-right font-black tabular-nums text-amber-400">' + row.total + '</td>' +
+                        '</tr>';
+                    }).join('');
+
+                    summaryContainer.innerHTML =
+                        '<table class="w-full text-sm text-left border-collapse">' +
+                            '<thead>' +
+                                '<tr class="bg-slate-950 text-xs uppercase text-slate-400">' +
+                                    '<th class="py-2.5 px-3">總排名</th>' +
+                                    '<th class="py-2.5 px-3">組別名稱</th>' +
+                                    roundHeaders +
+                                    '<th class="py-2.5 px-3 text-right text-amber-400">累計總分</th>' +
+                                '</tr>' +
+                            '</thead>' +
+                            '<tbody>' + bodyRows + '</tbody>' +
+                        '</table>';
+                }
+            }
+
+            function getRankedBoardData() {
+                var sorted = state.teams.slice().sort(function (a, b) {
+                    if (b.score !== a.score) return b.score - a.score;
+                    return a.order - b.order;
+                });
+                var topScore = sorted.length > 0 ? sorted[0].score : 0;
+                var positiveTotal = sorted.reduce(function (acc, t) { return acc + Math.max(0, t.score); }, 0);
+
+                return sorted.map(function (team) {
+                    var rank = sorted.findIndex(function (x) { return x.score === team.score; }) + 1;
+                    var gap = topScore - team.score;
+                    var share = positiveTotal > 0 ? (((Math.max(0, team.score) / positiveTotal) * 100).toFixed(1) + '%') : '0.0%';
+                    return {
+                        rank: rank,
+                        name: team.name,
+                        score: team.score,
+                        gap: gap,
+                        share: share
+                    };
+                });
+            }
+
+            function exportExcelFile() {
+                if (state.teams.length === 0 && state.snapshots.length === 0) {
+                    showToast('目前無資料可匯出，請先建立組別');
+                    return;
+                }
+
+                if (typeof XLSX === 'undefined') {
+                    showToast('離線環境下已自動改為 CSV 報表下載');
+                    exportCsvFile();
+                    return;
+                }
+
+                try {
+                    var wb = XLSX.utils.book_new();
+                    var ranked = getRankedBoardData();
+                    var sheet1Data = [
+                        ['活動名稱', state.title, '匯出時間', formatTimestamp()],
+                        [],
+                        ['目前排名', '組別名稱', '目前積分', '落後第一名分差', '正積分佔比']
+                    ];
+                    ranked.forEach(function (r) {
+                        sheet1Data.push([r.rank, r.name, r.score, r.gap, r.share]);
+                    });
+                    var ws1 = XLSX.utils.aoa_to_sheet(sheet1Data);
+                    ws1['!cols'] = [{ wch: 12 }, { wch: 22 }, { wch: 14 }, { wch: 18 }, { wch: 14 }];
+                    XLSX.utils.book_append_sheet(wb, ws1, '目前計分總覽');
+
+                    var summaryData = computeCrossRoundSummary();
+                    var orderedSnaps = summaryData.orderedSnaps;
+                    var rows = summaryData.rows;
+                    var sheet2Data = [];
+                    if (orderedSnaps.length === 0) {
+                        sheet2Data.push(['尚未在暫存本中儲存任何回合快照']);
+                    } else {
+                        var headerRow = ['累計總排名', '組別名稱'].concat(orderedSnaps.map(function (s) { return s.label; }), ['全回合累計總分']);
+                        sheet2Data.push(headerRow);
+                        rows.forEach(function (row, idx) {
+                            sheet2Data.push([idx + 1, row.name].concat(row.roundScores.map(function (sc) { return (sc !== null ? sc : 0); }), [row.total]));
+                        });
+                    }
+                    var ws2 = XLSX.utils.aoa_to_sheet(sheet2Data);
+                    XLSX.utils.book_append_sheet(wb, ws2, '各回合暫存紀錄');
+
+                    var sheet3Data = [['操作時間', '組別名稱', '分數變動', '變動後積分', '操作備註']];
+                    if (state.actionLogs.length === 0) {
+                        sheet3Data.push([formatTimestamp(), '-', 0, 0, '尚無操作紀錄']);
+                    } else {
+                        state.actionLogs.forEach(function (log) {
+                            sheet3Data.push([log.time, log.teamName, log.delta, log.newScore, log.note]);
+                        });
+                    }
+                    var ws3 = XLSX.utils.aoa_to_sheet(sheet3Data);
+                    ws3['!cols'] = [{ wch: 22 }, { wch: 20 }, { wch: 12 }, { wch: 14 }, { wch: 28 }];
+                    XLSX.utils.book_append_sheet(wb, ws3, '操作歷史紀錄');
+
+                    var safeTitle = state.title.replace(/[\/:*?"<>|]/g, '_') || '組別計分報表';
+                    XLSX.writeFile(wb, safeTitle + '_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+                    closeModal('exportExcelModal');
+                    showToast('已成功匯出 Excel (.xlsx) 檔案！');
+                } catch (err) {
+                    exportCsvFile();
+                }
+            }
+
+            function exportCsvFile() {
+                var ranked = getRankedBoardData();
+                var lines = [
+                    ['活動名稱', '"' + state.title.replace(/"/g, '""') + '"', '匯出時間', formatTimestamp()].join(','),
+                    ['目前排名', '組別名稱', '目前積分', '落後第一名分差', '正積分佔比'].join(',')
+                ];
+                ranked.forEach(function (r) {
+                    lines.push([r.rank, '"' + r.name.replace(/"/g, '""') + '"', r.score, r.gap, r.share].join(','));
+                });
+
+                var csvContent = '\uFEFF' + lines.join('\r\n');
+                var blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                var safeTitle = state.title.replace(/[\/:*?"<>|]/g, '_') || '組別計分報表';
+                a.href = url;
+                a.download = safeTitle + '_' + new Date().toISOString().slice(0, 10) + '.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                closeModal('exportExcelModal');
+                showToast('已成功下載 CSV 報表！');
+            }
+
+            function drawRoundedRect(ctx, x, y, width, height, radius) {
+                var r = Math.min(radius, width / 2, height / 2);
+                ctx.beginPath();
+                ctx.moveTo(x + r, y);
+                ctx.arcTo(x + width, y, x + width, y + height, r);
+                ctx.arcTo(x + width, y + height, x, y + height, r);
+                ctx.arcTo(x, y + height, x, y, r);
+                ctx.arcTo(x, y, x + width, y, r);
+                ctx.closePath();
+            }
+
+            function renderPosterCanvas() {
+                var sorted = state.teams.slice().sort(function (a, b) {
+                    if (b.score !== a.score) return b.score - a.score;
+                    return a.order - b.order;
+                });
+
+                var teamCount = sorted.length;
+                var isDense = teamCount > 15;
+                var width = 1080;
+                var headerHeight = 220;
+                var podiumHeight = teamCount >= 2 ? 260 : 200;
+                var listHeaderHeight = 60;
+                var rowHeight = isDense ? 54 : 74;
+                var footerHeight = 85;
+                var totalHeight = headerHeight + podiumHeight + listHeaderHeight + (teamCount * rowHeight) + footerHeight;
+
+                var canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = totalHeight;
+                var ctx = canvas.getContext('2d');
+
+                var bgGrad = ctx.createLinearGradient(0, 0, 0, totalHeight);
+                bgGrad.addColorStop(0, '#0f172a');
+                bgGrad.addColorStop(0.5, '#1e1b4b');
+                bgGrad.addColorStop(1, '#090d16');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, width, totalHeight);
+
+                var glow = ctx.createRadialGradient(width / 2, 110, 20, width / 2, 110, 460);
+                glow.addColorStop(0, 'rgba(99, 102, 241, 0.28)');
+                glow.addColorStop(1, 'rgba(15, 23, 42, 0)');
+                ctx.fillStyle = glow;
+                ctx.fillRect(0, 0, width, 400);
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#a5b4fc';
+                ctx.font = 'bold 22px sans-serif';
+                ctx.fillText('🏆 賽事即時積分戰報 🏆', width / 2, 68);
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '900 48px sans-serif';
+                var displayTitle = state.title.length > 18 ? state.title.slice(0, 18) + '…' : state.title;
+                ctx.fillText(displayTitle, width / 2, 132);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '500 20px sans-serif';
+                ctx.fillText('統計時間：' + formatTimestamp() + '   •   參賽組數：' + teamCount + ' 組', width / 2, 176);
+
+                var podiumTop = headerHeight + 10;
+                var podiumSlots = [];
+                if (teamCount === 1) {
+                    podiumSlots.push({ team: sorted[0], medal: '🥇 第 1 名', x: width / 2 - 170, w: 340, h: 175 });
+                } else if (teamCount === 2) {
+                    podiumSlots.push({ team: sorted[0], medal: '🥇 第 1 名', x: 180, w: 330, h: 195 });
+                    podiumSlots.push({ team: sorted[1], medal: '🥈 第 2 名', x: 570, w: 330, h: 165 });
+                } else if (teamCount >= 3) {
+                    podiumSlots.push({ team: sorted[1], medal: '🥈 第 2 名', x: 90, w: 275, h: 165 });
+                    podiumSlots.push({ team: sorted[0], medal: '🥇 第 1 名', x: 395, w: 290, h: 205 });
+                    podiumSlots.push({ team: sorted[2], medal: '🥉 第 3 名', x: 715, w: 275, h: 145 });
+                }
+
+                var baseBottomY = podiumTop + 225;
+                podiumSlots.forEach(function (slot) {
+                    var c = getTeamColor(slot.team.colorIndex || 0);
+                    var boxY = baseBottomY - slot.h;
+
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                    drawRoundedRect(ctx, slot.x, boxY, slot.w, slot.h, 20);
+                    ctx.fill();
+
+                    ctx.strokeStyle = c.hex;
+                    ctx.lineWidth = 3;
+                    drawRoundedRect(ctx, slot.x, boxY, slot.w, slot.h, 20);
+                    ctx.stroke();
+
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = '#facc15';
+                    ctx.font = 'bold 20px sans-serif';
+                    ctx.fillText(slot.medal, slot.x + slot.w / 2, boxY + 36);
+
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = '900 26px sans-serif';
+                    var tName = slot.team.name.length > 9 ? slot.team.name.slice(0, 9) + '…' : slot.team.name;
+                    ctx.fillText(tName, slot.x + slot.w / 2, boxY + 76);
+
+                    ctx.fillStyle = c.hex;
+                    ctx.font = '900 44px sans-serif';
+                    ctx.fillText(String(slot.team.score), slot.x + slot.w / 2, boxY + slot.h - 24);
+                });
+
+                var listStartY = headerHeight + podiumHeight;
+                ctx.textAlign = 'left';
+                ctx.fillStyle = '#cbd5e1';
+                ctx.font = 'bold 22px sans-serif';
+                ctx.fillText('完整組別積分排行榜', 72, listStartY + 18);
+
+                var maxScore = Math.max.apply(null, [1].concat(sorted.map(function (t) { return Math.max(0, t.score); })));
+
+                sorted.forEach(function (team, idx) {
+                    var rowY = listStartY + 38 + idx * rowHeight;
+                    var c = getTeamColor(team.colorIndex || 0);
+                    var rank = sorted.findIndex(function (x) { return x.score === team.score; }) + 1;
+                    var boxH = isDense ? 44 : 60;
+                    var textY = rowY + (isDense ? 29 : 38);
+
+                    ctx.fillStyle = idx % 2 === 0 ? 'rgba(15, 23, 42, 0.8)' : 'rgba(30, 41, 59, 0.5)';
+                    drawRoundedRect(ctx, 70, rowY, width - 140, boxH, 12);
+                    ctx.fill();
+
+                    ctx.textAlign = 'center';
+                    ctx.fillStyle = rank === 1 ? '#facc15' : '#94a3b8';
+                    ctx.font = '900 ' + (isDense ? 19 : 23) + 'px sans-serif';
+                    ctx.fillText('#' + rank, 115, textY);
+
+                    ctx.beginPath();
+                    ctx.arc(162, rowY + boxH / 2, isDense ? 7 : 9, 0, Math.PI * 2);
+                    ctx.fillStyle = c.hex;
+                    ctx.fill();
+
+                    ctx.textAlign = 'left';
+                    ctx.fillStyle = '#f8fafc';
+                    ctx.font = 'bold ' + (isDense ? 19 : 23) + 'px sans-serif';
+                    var shortName = team.name.length > 10 ? team.name.slice(0, 10) + '…' : team.name;
+                    ctx.fillText(shortName, 185, textY);
+
+                    var barX = 430;
+                    var barW = 420;
+                    var barH = isDense ? 12 : 16;
+                    var barY = rowY + (boxH - barH) / 2;
+
+                    ctx.fillStyle = 'rgba(51, 65, 85, 0.65)';
+                    drawRoundedRect(ctx, barX, barY, barW, barH, barH / 2);
+                    ctx.fill();
+
+                    var ratio = team.score > 0 ? Math.min(1, Math.max(0.03, team.score / maxScore)) : 0;
+                    if (ratio > 0) {
+                        ctx.fillStyle = c.hex;
+                        drawRoundedRect(ctx, barX, barY, barW * ratio, barH, barH / 2);
+                        ctx.fill();
+                    }
+
+                    ctx.textAlign = 'right';
+                    ctx.fillStyle = rank === 1 ? '#facc15' : '#ffffff';
+                    ctx.font = '900 ' + (isDense ? 21 : 27) + 'px sans-serif';
+                    ctx.fillText(team.score + ' 分', width - 92, textY);
+                });
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#64748b';
+                ctx.font = '500 18px sans-serif';
+                ctx.fillText('互動式組別計分器 • 自動生成賽事戰報', width / 2, totalHeight - 32);
+
+                return canvas;
+            }
+
+            function openPosterModal() {
+                if (state.teams.length === 0) {
+                    showToast('目前沒有組別可生成戰報圖片');
+                    return;
+                }
+                try {
+                    var canvas = renderPosterCanvas();
+                    generatedPosterDataURL = canvas.toDataURL('image/png');
+                    if (canvas.toBlob) {
+                        canvas.toBlob(function (blob) {
+                            generatedPosterBlob = blob;
+                        }, 'image/png');
+                    }
+
+                    var imgEl = document.getElementById('posterPreviewImg');
+                    if (imgEl) imgEl.src = generatedPosterDataURL;
+                    openModal('posterModal');
+                } catch (err) {
+                    showToast('生成戰報圖片失敗，請重試');
+                }
+            }
+
+            function downloadPosterPng() {
+                if (!generatedPosterDataURL) return;
+                var a = document.createElement('a');
+                var safeTitle = state.title.replace(/[\/:*?"<>|]/g, '_') || '賽事戰報';
+                a.href = generatedPosterDataURL;
+                a.download = safeTitle + '_戰報_' + new Date().toISOString().slice(0, 10) + '.png';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                showToast('已下載高解析度 PNG 戰報圖片！');
+            }
+
+            function copyPosterToClipboard() {
+                if (!generatedPosterBlob) {
+                    showToast('圖片準備中，請稍候再試');
+                    return;
+                }
+                try {
+                    if (navigator.clipboard && window.ClipboardItem) {
+                        navigator.clipboard.write([
+                            new window.ClipboardItem({ 'image/png': generatedPosterBlob })
+                        ]).then(function () {
+                            showToast('已將戰報圖片複製到剪貼簿，可直接貼上！');
+                        }).catch(function () {
+                            showToast('剪貼簿權限受限，請改用「下載 PNG 戰報圖片」');
+                        });
+                    } else {
+                        showToast('您的瀏覽器不支援直接複製圖片，請點擊「下載 PNG 戰報圖片」');
+                    }
+                } catch (err) {
+                    showToast('剪貼簿權限受限，請改用「下載 PNG 戰報圖片」');
+                }
+            }
+
+            function exportJsonBackup() {
+                try {
+                    var backupData = {
+                        version: 1,
+                        exportedAt: formatTimestamp(),
+                        data: state
+                    };
+                    var jsonStr = JSON.stringify(backupData, null, 2);
+                    var blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+                    var url = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    var safeTitle = state.title.replace(/[\/:*?"<>|]/g, '_') || '組別計分器';
+                    a.href = url;
+                    a.download = safeTitle + '_備份_' + new Date().toISOString().slice(0, 10) + '.json';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    closeModal('backupModal');
+                    showToast('已成功匯出完整備份檔 (.json)！');
+                } catch (err) {
+                    showToast('匯出備份檔失敗，請重試');
+                }
+            }
+
+            function importJsonBackup(file) {
+                if (!file) return;
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    try {
+                        var parsed = JSON.parse(e.target.result);
+                        var payload = (parsed && parsed.data && Array.isArray(parsed.data.teams)) ? parsed.data : parsed;
+                        if (!payload || !Array.isArray(payload.teams)) {
+                            showToast('檔案格式錯誤：找不到有效的組別資料');
+                            return;
+                        }
+                        pushHistory();
+                        state.title = (typeof payload.title === 'string' && payload.title.trim()) ? payload.title.trim() : '組別競賽計分板';
+                        state.teams = payload.teams.map(function (t, idx) {
+                            return {
+                                id: t.id || (generateId() + '_' + idx),
+                                name: (typeof t.name === 'string' && t.name.trim()) ? t.name.trim() : ('第' + (idx + 1) + '組'),
+                                score: Number.isFinite(Number(t.score)) ? Number(t.score) : 0,
+                                colorIndex: Number.isInteger(t.colorIndex) ? t.colorIndex : idx,
+                                order: Number.isFinite(Number(t.order)) ? Number(t.order) : (idx + 1)
+                            };
+                        });
+                        state.isSorted = Boolean(payload.isSorted);
+                        state.soundEnabled = payload.soundEnabled !== false;
+                        state.viewMode = ['standard', 'compact', 'list'].indexOf(payload.viewMode) !== -1 ? payload.viewMode : 'standard';
+                        state.snapshots = Array.isArray(payload.snapshots) ? payload.snapshots : [];
+                        state.actionLogs = Array.isArray(payload.actionLogs) ? payload.actionLogs : [];
+
+                        var titleEl = document.getElementById('boardTitle');
+                        if (titleEl) titleEl.textContent = state.title;
+                        updateSoundButton();
+                        updateSortButton();
+                        updateViewModeButton();
+                        updateUndoButton();
+                        saveState();
+                        render();
+                        closeModal('backupModal');
+                        playSound('bigAdd');
+                        showToast('已成功匯入還原「' + state.title + '」（共 ' + state.teams.length + ' 組）！');
+                    } catch (err) {
+                        showToast('讀取失敗：請確認選擇的是有效的 .json 備份檔');
+                    }
+                };
+                reader.onerror = function () {
+                    showToast('檔案讀取發生錯誤，請重試');
+                };
+                reader.readAsText(file, 'utf-8');
+            }
+
+            function getGridClass(count, mode) {
+                if (mode === 'list') {
+                    return 'grid-cols-1 max-w-5xl mx-auto w-full gap-2.5';
+                }
+                if (mode === 'compact') {
+                    if (count === 1) return 'grid-cols-1 max-w-md mx-auto w-full gap-3';
+                    if (count === 2) return 'grid-cols-1 sm:grid-cols-2 max-w-3xl mx-auto w-full gap-3';
+                    return 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3';
+                }
+                if (count === 1) return 'grid-cols-1 max-w-xl mx-auto w-full gap-5';
+                if (count === 2) return 'grid-cols-1 md:grid-cols-2 max-w-4xl mx-auto w-full gap-5';
+                if (count === 3) return 'grid-cols-1 md:grid-cols-3 gap-5';
+                if (count === 4) return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5';
+                if (count <= 6) return 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5';
+                return 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5';
+            }
+
+            function renderBarChart() {
+                var container = document.getElementById('liveBarChart');
+                var summaryEl = document.getElementById('chartSummaryText');
+                if (!container) return;
+
+                if (state.teams.length === 0) {
+                    container.innerHTML = '<div class="text-center py-4 text-xs text-slate-500">尚未建立任何組別</div>';
+                    if (summaryEl) summaryEl.textContent = '總積分：0 分';
+                    return;
+                }
+
+                var displayTeams = state.teams.slice().sort(function (a, b) {
+                    if (state.isSorted) {
+                        if (b.score !== a.score) return b.score - a.score;
+                        return a.order - b.order;
+                    }
+                    return a.order - b.order;
+                });
+
+                var totalScore = displayTeams.reduce(function (sum, t) { return sum + t.score; }, 0);
+                if (summaryEl) summaryEl.textContent = '全場總積分：' + totalScore + ' 分';
+
+                var maxScore = Math.max.apply(null, [1].concat(displayTeams.map(function (t) { return Math.max(0, t.score); })));
+
+                container.innerHTML = displayTeams.map(function (team) {
+                    var c = getTeamColor(team.colorIndex || 0);
+                    var pct = team.score > 0 ? Math.min(100, Math.max(2, (team.score / maxScore) * 100)) : 0;
+                    return '<div class="flex items-center gap-3 text-xs sm:text-sm">' +
+                        '<div class="w-24 sm:w-32 truncate font-bold text-slate-300 text-right shrink-0">' + escapeHTML(team.name) + '</div>' +
+                        '<div class="flex-grow bg-slate-800/90 h-3.5 rounded-full overflow-hidden p-0.5 border border-slate-700/60">' +
+                            '<div class="h-full rounded-full transition-all duration-300" style="width:' + pct + '%; background-color:' + c.hex + ';"></div>' +
+                        '</div>' +
+                        '<div class="w-14 sm:w-16 font-black tabular-nums text-left shrink-0" style="color:' + c.hex + ';">' + team.score + ' 分</div>' +
+                    '</div>';
+                }).join('');
+            }
+
+            function render(animatedTeamId, deltaAmount) {
+                updateHeaderBadges();
+
+                var grid = document.getElementById('teamsGrid');
+                var emptyState = document.getElementById('emptyStateContainer');
+                var searchToolbar = document.getElementById('searchToolbar');
+                var searchStatusEl = document.getElementById('searchResultStatus');
+                var noMatchBox = document.getElementById('noSearchMatchBox');
+                var noMatchQueryEl = document.getElementById('noMatchQueryText');
+                var densityBanner = document.getElementById('densityHintBanner');
+                var densityText = document.getElementById('densityHintText');
+
+                if (!grid || !emptyState) return;
+
+                if (state.teams.length === 0) {
+                    grid.innerHTML = '';
+                    grid.classList.add('hidden');
+                    emptyState.classList.remove('hidden');
+                    if (searchToolbar) searchToolbar.classList.add('hidden');
+                    if (noMatchBox) noMatchBox.classList.add('hidden');
+                    if (densityBanner) densityBanner.classList.add('hidden');
+                    renderBarChart();
+                    return;
+                }
+
+                emptyState.classList.add('hidden');
+
+                if (searchToolbar) {
+                    searchToolbar.classList.remove('hidden');
+                }
+
+                if (densityBanner && densityText) {
+                    if (state.teams.length > 12 && state.viewMode === 'standard' && !densityHintDismissed) {
+                        densityText.textContent = '目前共有 ' + state.teams.length + ' 個組別，建議切換為「緊湊卡片」或「精簡列表」以獲得更佳的單屏總覽體驗！';
+                        densityBanner.classList.remove('hidden');
+                    } else {
+                        densityBanner.classList.add('hidden');
+                    }
+                }
+
+                var maxScore = Math.max.apply(null, state.teams.map(function (t) { return t.score; }));
+                var hasLeader = maxScore > 0;
+
+                var filteredTeams = state.teams
+                    .filter(function (t) { return matchesSearchQuery(t, searchQuery); })
+                    .sort(function (a, b) {
+                        if (state.isSorted) {
+                            if (b.score !== a.score) return b.score - a.score;
+                            return a.order - b.order;
+                        }
+                        return a.order - b.order;
+                    });
+
+                if (searchStatusEl) {
+                    var trimmed = searchQuery.trim();
+                    if (trimmed) {
+                        searchStatusEl.innerHTML = '找到 <strong class="text-indigo-300">' + filteredTeams.length + '</strong> / ' + state.teams.length + ' 組';
+                    } else {
+                        searchStatusEl.textContent = '顯示全部 ' + state.teams.length + ' 組';
+                    }
+                }
+
+                if (filteredTeams.length === 0) {
+                    grid.innerHTML = '';
+                    grid.classList.add('hidden');
+                    if (noMatchBox) {
+                        noMatchBox.classList.remove('hidden');
+                        if (noMatchQueryEl) noMatchQueryEl.textContent = searchQuery.trim();
+                    }
+                    renderBarChart();
+                    return;
+                }
+
+                if (noMatchBox) noMatchBox.classList.add('hidden');
+                grid.classList.remove('hidden');
+                grid.className = 'grid transition-all duration-300 ' + getGridClass(filteredTeams.length, state.viewMode);
+
+                var fragment = document.createDocumentFragment();
+
+                filteredTeams.forEach(function (team) {
+                    var c = getTeamColor(team.colorIndex || 0);
+                    var isLeader = hasLeader && team.score === maxScore;
+                    var isAnim = team.id === animatedTeamId;
+                    var delta = deltaAmount || 0;
+
+                    var floatingHTML = (isAnim && delta !== 0)
+                        ? '<div class="floating-delta ' + (delta > 0 ? 'text-emerald-400' : 'text-rose-400') + '">' + (delta > 0 ? ('+' + delta) : delta) + '</div>'
+                        : '';
+
+                    var card = document.createElement('div');
+                    card.dataset.teamId = team.id;
+
+                    if (state.viewMode === 'list') {
+                        card.className = 'relative rounded-xl border bg-slate-900/95 px-3.5 py-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 transition-all shadow-md ' + (isLeader ? 'leader-card' : 'border-slate-800 hover:border-slate-700');
+                        card.style.backgroundImage = 'linear-gradient(90deg, ' + c.bg + ' 0%, rgba(15, 23, 42, 0.96) 45%)';
+                        card.innerHTML =
+                            floatingHTML +
+                            '<div class="flex items-center gap-2.5 min-w-0 flex-grow sm:w-auto">' +
+                                '<button type="button" data-action="cycle-color" data-id="' + team.id + '" title="切換顏色 (' + c.name + ')"' +
+                                    ' class="w-5 h-5 rounded-full shrink-0 border-2 border-white/30 cursor-pointer hover:scale-110 transition-transform"' +
+                                    ' style="background-color:' + c.hex + ';"></button>' +
+                                '<div contenteditable="true" spellcheck="false" data-action="edit-name" data-id="' + team.id + '" title="點擊修改組名"' +
+                                    ' class="text-base font-bold text-white truncate outline-none focus:bg-slate-800 focus:px-2 py-0.5 rounded-lg cursor-text">' + escapeHTML(team.name) + '</div>' +
+                                (isLeader ? '<span class="bg-amber-400 text-slate-950 font-black text-[11px] px-2 py-0.5 rounded-full shrink-0">👑 領先</span>' : '') +
+                            '</div>' +
+                            '<div class="flex items-center gap-2 sm:gap-3 ml-auto">' +
+                                '<div class="text-2xl sm:text-3xl font-black tabular-nums min-w-[3.5rem] text-right select-none ' + (isAnim ? 'animate-score-pop' : '') + '"' +
+                                    ' style="color:' + (isLeader ? '#facc15' : '#ffffff') + ';">' + team.score + '</div>' +
+                                '<div class="flex items-center gap-1">' +
+                                    '<button type="button" data-action="score" data-id="' + team.id + '" data-delta="-1" class="px-2 py-1.5 rounded-lg font-bold text-xs bg-slate-800 hover:bg-rose-950/80 text-rose-400 border border-slate-700 active:scale-95 cursor-pointer">-1</button>' +
+                                    '<button type="button" data-action="score" data-id="' + team.id + '" data-delta="1" class="px-2.5 py-1.5 rounded-lg font-black text-xs text-white active:scale-95 cursor-pointer" style="background-color:' + c.hex + ';">+1</button>' +
+                                    '<button type="button" data-action="score" data-id="' + team.id + '" data-delta="5" class="px-2 py-1.5 rounded-lg font-bold text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 active:scale-95 cursor-pointer">+5</button>' +
+                                    '<button type="button" data-action="score" data-id="' + team.id + '" data-delta="10" class="hidden md:inline-block px-2 py-1.5 rounded-lg font-bold text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 active:scale-95 cursor-pointer">+10</button>' +
+                                '</div>' +
+                                '<div class="hidden sm:flex items-center bg-slate-950 border border-slate-700 rounded-lg overflow-hidden w-24 focus-within:border-indigo-500">' +
+                                    '<input type="number" id="custom-input-' + team.id + '" data-custom-id="' + team.id + '" placeholder="自訂"' +
+                                        ' class="w-full bg-transparent text-center text-xs font-bold text-white px-1 py-1 outline-none placeholder:text-slate-600">' +
+                                    '<button type="button" data-action="custom-add" data-id="' + team.id + '" class="bg-emerald-600/80 hover:bg-emerald-500 text-white px-1.5 py-1 font-bold text-xs cursor-pointer">+</button>' +
+                                    '<button type="button" data-action="custom-sub" data-id="' + team.id + '" class="bg-rose-600/80 hover:bg-rose-500 text-white px-1.5 py-1 font-bold text-xs cursor-pointer">-</button>' +
+                                '</div>' +
+                                '<button type="button" data-action="delete" data-id="' + team.id + '" title="刪除此組別" class="text-slate-500 hover:text-rose-400 p-1 rounded-lg hover:bg-slate-800 transition-colors cursor-pointer">✕</button>' +
+                            '</div>';
+                    } else if (state.viewMode === 'compact') {
+                        card.className = 'relative rounded-2xl border-2 bg-slate-900/95 p-3.5 flex flex-col justify-between transition-all shadow-lg ' + (isLeader ? 'leader-card' : 'border-slate-800 hover:border-slate-700');
+                        card.style.backgroundImage = 'linear-gradient(180deg, ' + c.bg + ' 0%, rgba(15, 23, 42, 0.96) 65%)';
+                        card.innerHTML =
+                            (isLeader ? '<div class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-amber-400 text-slate-950 font-black text-[10px] px-2 py-0.5 rounded-full shadow whitespace-nowrap z-10">👑 領先</div>' : '') +
+                            floatingHTML +
+                            '<div class="flex items-center justify-between gap-1.5 mb-2">' +
+                                '<div class="flex items-center gap-1.5 flex-grow min-w-0">' +
+                                    '<button type="button" data-action="cycle-color" data-id="' + team.id + '" title="切換顏色 (' + c.name + ')"' +
+                                        ' class="w-4 h-4 rounded-full shrink-0 border border-white/30 cursor-pointer hover:scale-110 transition-transform"' +
+                                        ' style="background-color:' + c.hex + ';"></button>' +
+                                    '<div contenteditable="true" spellcheck="false" data-action="edit-name" data-id="' + team.id + '" title="點擊修改組名"' +
+                                        ' class="text-sm font-bold text-white truncate outline-none focus:bg-slate-800 focus:px-1.5 py-0.5 rounded cursor-text">' + escapeHTML(team.name) + '</div>' +
+                                '</div>' +
+                                '<button type="button" data-action="delete" data-id="' + team.id + '" title="刪除此組別" class="text-slate-500 hover:text-rose-400 px-1.5 py-0.5 rounded hover:bg-slate-800 text-xs font-bold shrink-0 cursor-pointer">✕</button>' +
+                            '</div>' +
+                            '<div class="my-1.5 py-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 flex items-center justify-center">' +
+                                '<div class="text-4xl font-black tracking-tight tabular-nums select-none ' + (isAnim ? 'animate-score-pop' : '') + '"' +
+                                    ' style="color:' + (isLeader ? '#facc15' : '#ffffff') + ';">' + team.score + '</div>' +
+                            '</div>' +
+                            '<div class="space-y-1.5">' +
+                                '<div class="grid grid-cols-3 gap-1">' +
+                                    '<button type="button" data-action="score" data-id="' + team.id + '" data-delta="1" class="py-1.5 rounded-lg font-black text-xs text-white active:scale-95 cursor-pointer" style="background-color:' + c.hex + ';">+1</button>' +
+                                    '<button type="button" data-action="score" data-id="' + team.id + '" data-delta="5" class="py-1.5 rounded-lg font-bold text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 active:scale-95 cursor-pointer">+5</button>' +
+                                    '<button type="button" data-action="score" data-id="' + team.id + '" data-delta="10" class="py-1.5 rounded-lg font-bold text-xs bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 active:scale-95 cursor-pointer">+10</button>' +
+                                '</div>' +
+                                '<div class="grid grid-cols-12 gap-1 items-center">' +
+                                    '<button type="button" data-action="score" data-id="' + team.id + '" data-delta="-1" class="col-span-4 py-1 rounded-lg font-bold text-xs bg-slate-800/80 hover:bg-rose-950/70 text-rose-400 border border-slate-700/80 active:scale-95 cursor-pointer">-1</button>' +
+                                    '<div class="col-span-8 flex items-center bg-slate-950 border border-slate-700 rounded-lg overflow-hidden focus-within:border-indigo-500">' +
+                                        '<input type="number" id="custom-input-' + team.id + '" data-custom-id="' + team.id + '" placeholder="自訂"' +
+                                            ' class="w-full bg-transparent text-center text-xs font-bold text-white px-1 py-1 outline-none placeholder:text-slate-600">' +
+                                        '<button type="button" data-action="custom-add" data-id="' + team.id + '" class="bg-emerald-600/80 hover:bg-emerald-500 text-white px-1.5 py-1 font-bold text-xs cursor-pointer">+</button>' +
+                                        '<button type="button" data-action="custom-sub" data-id="' + team.id + '" class="bg-rose-600/80 hover:bg-rose-500 text-white px-1.5 py-1 font-bold text-xs border-l border-slate-800 cursor-pointer">-</button>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>';
+                    } else {
+                        card.className = 'relative rounded-2xl border-2 bg-slate-900/95 p-5 flex flex-col justify-between transition-all shadow-xl ' + (isLeader ? 'leader-card' : 'border-slate-800 hover:border-slate-700');
+                        card.style.backgroundImage = 'linear-gradient(180deg, ' + c.bg + ' 0%, rgba(15, 23, 42, 0.96) 65%)';
+                        card.innerHTML =
+                            (isLeader ? '<div class="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black text-xs px-3 py-1 rounded-full shadow-lg whitespace-nowrap z-10">👑 目前領先</div>' : '') +
+                            floatingHTML +
+                            '<div class="flex items-center justify-between gap-2 mb-3">' +
+                                '<div class="flex items-center gap-2.5 flex-grow min-w-0">' +
+                                    '<button type="button" data-action="cycle-color" data-id="' + team.id + '" title="點擊切換組別代表色 (' + c.name + ')"' +
+                                        ' class="w-6 h-6 rounded-full shrink-0 border-2 border-white/30 shadow-inner hover:scale-110 active:scale-95 transition-transform cursor-pointer"' +
+                                        ' style="background-color:' + c.hex + ';"></button>' +
+                                    '<div contenteditable="true" spellcheck="false" data-action="edit-name" data-id="' + team.id + '" title="點擊修改組別名稱"' +
+                                        ' class="text-lg sm:text-xl font-bold text-white truncate outline-none focus:bg-slate-800 focus:px-2 py-0.5 rounded-lg transition-all cursor-text">' + escapeHTML(team.name) + '</div>' +
+                                '</div>' +
+                                '<button type="button" data-action="delete" data-id="' + team.id + '" title="刪除此組別"' +
+                                    ' class="text-slate-500 hover:text-rose-400 px-2 py-1 rounded-lg hover:bg-slate-800/80 transition-colors font-bold text-sm shrink-0 cursor-pointer">✕</button>' +
+                            '</div>' +
+                            '<div class="my-3.5 py-4 rounded-xl bg-slate-950/70 border border-slate-800/80 flex flex-col items-center justify-center">' +
+                                '<div class="text-6xl sm:text-7xl font-black tracking-tight tabular-nums select-none ' + (isAnim ? 'animate-score-pop' : '') + '"' +
+                                    ' style="color:' + (isLeader ? '#facc15' : '#ffffff') + '; text-shadow: 0 4px 20px ' + c.bg + ';">' + team.score + '</div>' +
+                                '<span class="text-xs font-medium text-slate-500 mt-1">目前積分</span>' +
+                            '</div>' +
+                            '<div class="space-y-2.5">' +
+                                '<div class="grid grid-cols-3 gap-2">' +
+                                    '<button type="button" data-action="score" data-id="' + team.id + '" data-delta="1"' +
+                                        ' class="py-2.5 rounded-xl font-black text-base sm:text-lg text-white shadow-md active:scale-95 transition-all cursor-pointer"' +
+                                        ' style="background-color:' + c.hex + ';">+1</button>' +
+                                    '<button type="button" data-action="score" data-id="' + team.id + '" data-delta="5"' +
+                                        ' class="py-2.5 rounded-xl font-black text-base sm:text-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 active:scale-95 transition-all cursor-pointer">+5</button>' +
+                                    '<button type="button" data-action="score" data-id="' + team.id + '" data-delta="10"' +
+                                        ' class="py-2.5 rounded-xl font-black text-base sm:text-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 active:scale-95 transition-all cursor-pointer">+10</button>' +
+                                '</div>' +
+                                '<div class="grid grid-cols-12 gap-1.5 items-center">' +
+                                    '<button type="button" data-action="score" data-id="' + team.id + '" data-delta="-1"' +
+                                        ' class="col-span-3 py-2 rounded-xl font-bold text-sm bg-slate-800/80 hover:bg-rose-950/70 text-rose-400 border border-slate-700/80 active:scale-95 transition-all cursor-pointer">-1</button>' +
+                                    '<button type="button" data-action="score" data-id="' + team.id + '" data-delta="-5"' +
+                                        ' class="col-span-3 py-2 rounded-xl font-bold text-sm bg-slate-800/80 hover:bg-rose-950/70 text-rose-400 border border-slate-700/80 active:scale-95 transition-all cursor-pointer">-5</button>' +
+                                    '<div class="col-span-6 flex items-center bg-slate-950 border border-slate-700 rounded-xl overflow-hidden focus-within:border-indigo-500">' +
+                                        '<input type="number" id="custom-input-' + team.id + '" data-custom-id="' + team.id + '" placeholder="自訂"' +
+                                            ' class="w-full bg-transparent text-center text-sm font-bold text-white px-1.5 py-1.5 outline-none placeholder:text-slate-600">' +
+                                        '<button type="button" data-action="custom-add" data-id="' + team.id + '" title="加上自訂分數"' +
+                                            ' class="bg-emerald-600/80 hover:bg-emerald-500 text-white px-2 py-1.5 font-bold text-xs cursor-pointer">+</button>' +
+                                        '<button type="button" data-action="custom-sub" data-id="' + team.id + '" title="扣除自訂分數"' +
+                                            ' class="bg-rose-600/80 hover:bg-rose-500 text-white px-2 py-1.5 font-bold text-xs border-l border-slate-800 cursor-pointer">-</button>' +
+                                    '</div>' +
+                                '</div>' +
+                            '</div>';
+                    }
+
+                    fragment.appendChild(card);
+                });
+
+                grid.innerHTML = '';
+                grid.appendChild(fragment);
+                renderBarChart();
+            }
+
+            function bindAllEvents() {
+                var searchInput = document.getElementById('teamSearchInput');
+                if (searchInput) {
+                    searchInput.addEventListener('input', function (e) {
+                        setSearchQuery(e.target.value);
+                    });
+                    searchInput.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            locateExactMatchIfNeeded();
+                        } else if (e.key === 'Escape') {
+                            setSearchQuery('');
+                            searchInput.value = '';
+                        }
+                    });
+                }
+
+                var clearSearchAction = function () {
+                    setSearchQuery('');
+                    if (searchInput) {
+                        searchInput.value = '';
+                        searchInput.focus();
+                    }
+                };
+                var btnClearSearch = document.getElementById('btnClearSearch');
+                if (btnClearSearch) btnClearSearch.addEventListener('click', clearSearchAction);
+                var btnResetSearchFromBox = document.getElementById('btnResetSearchFromBox');
+                if (btnResetSearchFromBox) btnResetSearchFromBox.addEventListener('click', clearSearchAction);
+
+                var boardTitleEl = document.getElementById('boardTitle');
+                if (boardTitleEl) {
+                    boardTitleEl.addEventListener('blur', function () {
+                        var text = boardTitleEl.textContent.replace(/\s+/g, ' ').trim();
+                        if (text) {
+                            state.title = text;
+                            saveState();
+                        } else {
+                            boardTitleEl.textContent = state.title;
+                        }
+                    });
+                    boardTitleEl.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter') {
+                            e.preventDefault();
+                            boardTitleEl.blur();
+                        }
+                    });
+                }
+
+                var btnAddTeam = document.getElementById('btnAddTeam');
+                if (btnAddTeam) btnAddTeam.addEventListener('click', addSingleTeam);
+
+                var btnTeamManage = document.getElementById('btnTeamManage');
+                var teamManageMenu = document.getElementById('teamManageMenu');
+                if (btnTeamManage) {
+                    btnTeamManage.addEventListener('click', function (e) {
+                        e.stopPropagation();
+                        if (teamManageMenu) teamManageMenu.classList.toggle('hidden');
+                    });
+                }
+
+                function updateBatchHintVisibility() {
+                    var inp = document.getElementById('modalBatchCountInput');
+                    var hint = document.getElementById('modalBatchHint');
+                    if (!inp || !hint) return;
+                    if ((parseInt(inp.value, 10) || 0) > 12) {
+                        hint.classList.remove('hidden');
+                    } else {
+                        hint.classList.add('hidden');
+                    }
+                }
+
+                var menuBatchSetup = document.getElementById('menuBatchSetup');
+                if (menuBatchSetup) {
+                    menuBatchSetup.addEventListener('click', function () {
+                        if (teamManageMenu) teamManageMenu.classList.add('hidden');
+                        var input = document.getElementById('modalBatchCountInput');
+                        if (input) input.value = state.teams.length > 0 ? state.teams.length : 4;
+                        updateBatchHintVisibility();
+                        openModal('batchSetupModal');
+                    });
+                }
+
+                var menuRenumberTeams = document.getElementById('menuRenumberTeams');
+                if (menuRenumberTeams) {
+                    menuRenumberTeams.addEventListener('click', function () {
+                        if (teamManageMenu) teamManageMenu.classList.add('hidden');
+                        renumberAllTeams();
+                    });
+                }
+
+                var menuClearAllTeams = document.getElementById('menuClearAllTeams');
+                if (menuClearAllTeams) {
+                    menuClearAllTeams.addEventListener('click', function () {
+                        if (teamManageMenu) teamManageMenu.classList.add('hidden');
+                        if (state.teams.length === 0) {
+                            showToast('目前已經是 0 組狀態');
+                            return;
+                        }
+                        openConfirmDialog(
+                            '清空所有組別',
+                            '確定要刪除目前全部 ' + state.teams.length + ' 個組別並清空分數嗎？清空後可重新設定任意組數。',
+                            clearAllTeams
+                        );
+                    });
+                }
+
+                var btnOpenScratchpad = document.getElementById('btnOpenScratchpad');
+                if (btnOpenScratchpad) btnOpenScratchpad.addEventListener('click', openScratchpadModal);
+
+                var btnOpenExportExcel = document.getElementById('btnOpenExportExcel');
+                if (btnOpenExportExcel) btnOpenExportExcel.addEventListener('click', function () { openModal('exportExcelModal'); });
+
+                var btnOpenPoster = document.getElementById('btnOpenPoster');
+                if (btnOpenPoster) btnOpenPoster.addEventListener('click', openPosterModal);
+
+                var btnOpenBackup = document.getElementById('btnOpenBackup');
+                if (btnOpenBackup) btnOpenBackup.addEventListener('click', function () { openModal('backupModal'); });
+
+                var btnExportJsonBackup = document.getElementById('btnExportJsonBackup');
+                if (btnExportJsonBackup) btnExportJsonBackup.addEventListener('click', exportJsonBackup);
+
+                var btnTriggerImportJson = document.getElementById('btnTriggerImportJson');
+                var importJsonFileInput = document.getElementById('importJsonFileInput');
+                if (btnTriggerImportJson && importJsonFileInput) {
+                    btnTriggerImportJson.addEventListener('click', function () {
+                        importJsonFileInput.value = '';
+                        importJsonFileInput.click();
+                    });
+                    importJsonFileInput.addEventListener('change', function (e) {
+                        if (e.target.files && e.target.files[0]) {
+                            importJsonBackup(e.target.files[0]);
+                        }
+                    });
+                }
+
+                var btnCycleViewMode = document.getElementById('btnCycleViewMode');
+                if (btnCycleViewMode) {
+                    btnCycleViewMode.addEventListener('click', function () {
+                        var modes = ['standard', 'compact', 'list'];
+                        state.viewMode = modes[(modes.indexOf(state.viewMode) + 1) % modes.length];
+                        updateViewModeButton();
+                        saveState();
+                        render();
+                        playSound('click');
+                    });
+                }
+
+                var btnHintCompact = document.getElementById('btnHintCompact');
+                if (btnHintCompact) {
+                    btnHintCompact.addEventListener('click', function () {
+                        state.viewMode = 'compact';
+                        updateViewModeButton();
+                        saveState();
+                        render();
+                    });
+                }
+
+                var btnHintList = document.getElementById('btnHintList');
+                if (btnHintList) {
+                    btnHintList.addEventListener('click', function () {
+                        state.viewMode = 'list';
+                        updateViewModeButton();
+                        saveState();
+                        render();
+                    });
+                }
+
+                var btnDismissDensityHint = document.getElementById('btnDismissDensityHint');
+                if (btnDismissDensityHint) {
+                    btnDismissDensityHint.addEventListener('click', function () {
+                        densityHintDismissed = true;
+                        var b = document.getElementById('densityHintBanner');
+                        if (b) b.classList.add('hidden');
+                    });
+                }
+
+                var btnToggleSort = document.getElementById('btnToggleSort');
+                if (btnToggleSort) {
+                    btnToggleSort.addEventListener('click', function () {
+                        state.isSorted = !state.isSorted;
+                        updateSortButton();
+                        saveState();
+                        render();
+                        playSound('click');
+                        showToast(state.isSorted ? '已切換為：依分數高低排名' : '已切換為：組別原始順序');
+                    });
+                }
+
+                var btnUndo = document.getElementById('btnUndo');
+                if (btnUndo) btnUndo.addEventListener('click', undoLastAction);
+
+                var btnResetScores = document.getElementById('btnResetScores');
+                if (btnResetScores) {
+                    btnResetScores.addEventListener('click', function () {
+                        if (state.teams.length === 0) {
+                            showToast('目前沒有組別可歸零');
+                            return;
+                        }
+                        openConfirmDialog(
+                            '全部積分歸零',
+                            '確定要將場上所有組別的分數全部歸零嗎？（此操作可透過「復原」還原）',
+                            resetAllScores
+                        );
+                    });
+                }
+
+                var btnToggleSound = document.getElementById('btnToggleSound');
+                if (btnToggleSound) {
+                    btnToggleSound.addEventListener('click', function () {
+                        state.soundEnabled = !state.soundEnabled;
+                        updateSoundButton();
+                        saveState();
+                        if (state.soundEnabled) playSound('click');
+                        showToast(state.soundEnabled ? '已開啟計分音效' : '已切換為靜音模式');
+                    });
+                }
+
+                var btnToggleFullscreen = document.getElementById('btnToggleFullscreen');
+                if (btnToggleFullscreen) {
+                    btnToggleFullscreen.addEventListener('click', function () {
+                        try {
+                            if (!document.fullscreenElement) {
+                                document.documentElement.requestFullscreen();
+                            } else {
+                                document.exitFullscreen();
+                            }
+                        } catch (err) {
+                            showToast('目前視窗環境不支援全螢幕切換');
+                        }
+                    });
+                }
+
+                var teamsGrid = document.getElementById('teamsGrid');
+                if (teamsGrid) {
+                    teamsGrid.addEventListener('click', function (e) {
+                        var target = e.target.closest('[data-action]');
+                        if (!target) return;
+                        var action = target.dataset.action;
+                        var teamId = target.dataset.id;
+
+                        if (action === 'score') {
+                            changeScore(teamId, Number(target.dataset.delta));
+                        } else if (action === 'custom-add') {
+                            applyCustomScore(teamId, 1);
+                        } else if (action === 'custom-sub') {
+                            applyCustomScore(teamId, -1);
+                        } else if (action === 'cycle-color') {
+                            cycleTeamColor(teamId);
+                        } else if (action === 'delete') {
+                            deleteTeam(teamId);
+                        }
+                    });
+
+                    teamsGrid.addEventListener('focusout', function (e) {
+                        var target = e.target.closest('[data-action="edit-name"]');
+                        if (target) {
+                            updateTeamName(target.dataset.id, target.textContent);
+                        }
+                    });
+
+                    teamsGrid.addEventListener('keydown', function (e) {
+                        var nameEl = e.target.closest('[data-action="edit-name"]');
+                        if (nameEl && e.key === 'Enter') {
+                            e.preventDefault();
+                            nameEl.blur();
+                            return;
+                        }
+                        var customInput = e.target.closest('input[data-custom-id]');
+                        if (customInput && e.key === 'Enter') {
+                            e.preventDefault();
+                            applyCustomScore(customInput.dataset.customId, 1);
+                        }
+                    });
+                }
+
+                var btnEmptyBatchDec = document.getElementById('btnEmptyBatchDec');
+                if (btnEmptyBatchDec) {
+                    btnEmptyBatchDec.addEventListener('click', function () {
+                        var inp = document.getElementById('emptyBatchCountInput');
+                        if (inp) inp.value = Math.max(1, (parseInt(inp.value, 10) || 4) - 1);
+                    });
+                }
+                var btnEmptyBatchInc = document.getElementById('btnEmptyBatchInc');
+                if (btnEmptyBatchInc) {
+                    btnEmptyBatchInc.addEventListener('click', function () {
+                        var inp = document.getElementById('emptyBatchCountInput');
+                        if (inp) inp.value = Math.max(1, (parseInt(inp.value, 10) || 4) + 1);
+                    });
+                }
+                var btnEmptyBatchSubmit = document.getElementById('btnEmptyBatchSubmit');
+                if (btnEmptyBatchSubmit) {
+                    btnEmptyBatchSubmit.addEventListener('click', function () {
+                        var inp = document.getElementById('emptyBatchCountInput');
+                        if (inp) createBatchTeams(inp.value);
+                    });
+                }
+                var emptyBatchCountInput = document.getElementById('emptyBatchCountInput');
+                if (emptyBatchCountInput) {
+                    emptyBatchCountInput.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter') createBatchTeams(e.target.value);
+                    });
+                }
+                document.querySelectorAll('.quick-batch-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () { createBatchTeams(btn.dataset.quickBatch); });
+                });
+                var btnEmptyAddSingle = document.getElementById('btnEmptyAddSingle');
+                if (btnEmptyAddSingle) btnEmptyAddSingle.addEventListener('click', addSingleTeam);
+
+                var btnModalBatchDec = document.getElementById('btnModalBatchDec');
+                if (btnModalBatchDec) {
+                    btnModalBatchDec.addEventListener('click', function () {
+                        var inp = document.getElementById('modalBatchCountInput');
+                        if (inp) {
+                            inp.value = Math.max(1, (parseInt(inp.value, 10) || 4) - 1);
+                            updateBatchHintVisibility();
+                        }
+                    });
+                }
+                var btnModalBatchInc = document.getElementById('btnModalBatchInc');
+                if (btnModalBatchInc) {
+                    btnModalBatchInc.addEventListener('click', function () {
+                        var inp = document.getElementById('modalBatchCountInput');
+                        if (inp) {
+                            inp.value = Math.max(1, (parseInt(inp.value, 10) || 4) + 1);
+                            updateBatchHintVisibility();
+                        }
+                    });
+                }
+                var modalBatchCountInput = document.getElementById('modalBatchCountInput');
+                if (modalBatchCountInput) {
+                    modalBatchCountInput.addEventListener('input', updateBatchHintVisibility);
+                    modalBatchCountInput.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter') {
+                            closeModal('batchSetupModal');
+                            createBatchTeams(e.target.value);
+                        }
+                    });
+                }
+                document.querySelectorAll('.modal-batch-preset').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        var inp = document.getElementById('modalBatchCountInput');
+                        if (inp) inp.value = btn.dataset.modalBatch;
+                        updateBatchHintVisibility();
+                    });
+                });
+                var btnConfirmBatchSetup = document.getElementById('btnConfirmBatchSetup');
+                if (btnConfirmBatchSetup) {
+                    btnConfirmBatchSetup.addEventListener('click', function () {
+                        var inp = document.getElementById('modalBatchCountInput');
+                        var count = parseInt(inp ? inp.value : '0', 10);
+                        if (isNaN(count) || count < 1) {
+                            showToast('請輸入大於或等於 1 的組別數量');
+                            return;
+                        }
+                        closeModal('batchSetupModal');
+                        createBatchTeams(count);
+                    });
+                }
+
+                var btnConfirmDialogYes = document.getElementById('btnConfirmDialogYes');
+                if (btnConfirmDialogYes) {
+                    btnConfirmDialogYes.addEventListener('click', function () {
+                        closeModal('confirmDialogModal');
+                        if (typeof confirmCallback === 'function') {
+                            var fn = confirmCallback;
+                            confirmCallback = null;
+                            fn();
+                        }
+                    });
+                }
+
+                var btnSaveSnapshot = document.getElementById('btnSaveSnapshot');
+                if (btnSaveSnapshot) btnSaveSnapshot.addEventListener('click', saveCurrentSnapshot);
+
+                var snapshotLabelInput = document.getElementById('snapshotLabelInput');
+                if (snapshotLabelInput) {
+                    snapshotLabelInput.addEventListener('keydown', function (e) {
+                        if (e.key === 'Enter') saveCurrentSnapshot();
+                    });
+                }
+                var tabSnapshotList = document.getElementById('tabSnapshotList');
+                if (tabSnapshotList) {
+                    tabSnapshotList.addEventListener('click', function () {
+                        currentSnapshotTab = 'list';
+                        renderScratchpadContent();
+                    });
+                }
+                var tabSnapshotSummary = document.getElementById('tabSnapshotSummary');
+                if (tabSnapshotSummary) {
+                    tabSnapshotSummary.addEventListener('click', function () {
+                        currentSnapshotTab = 'summary';
+                        renderScratchpadContent();
+                    });
+                }
+                var snapshotListPanel = document.getElementById('snapshotListPanel');
+                if (snapshotListPanel) {
+                    snapshotListPanel.addEventListener('click', function (e) {
+                        var restoreBtn = e.target.closest('[data-snap-restore]');
+                        if (restoreBtn) {
+                            restoreSnapshotToBoard(restoreBtn.dataset.snapRestore);
+                            return;
+                        }
+                        var mergeBtn = e.target.closest('[data-snap-merge]');
+                        if (mergeBtn) {
+                            mergeSnapshotToBoard(mergeBtn.dataset.snapMerge);
+                            return;
+                        }
+                        var delBtn = e.target.closest('[data-snap-delete]');
+                        if (delBtn) {
+                            deleteSnapshot(delBtn.dataset.snapDelete);
+                        }
+                    });
+                }
+                var btnLoadCumulativeToBoard = document.getElementById('btnLoadCumulativeToBoard');
+                if (btnLoadCumulativeToBoard) {
+                    btnLoadCumulativeToBoard.addEventListener('click', function () {
+                        var rows = computeCrossRoundSummary().rows;
+                        if (rows.length === 0) return;
+                        pushHistory();
+                        state.teams = rows.map(function (r, idx) {
+                            return {
+                                id: generateId() + '_' + idx,
+                                name: r.name,
+                                score: r.total,
+                                colorIndex: r.colorIndex,
+                                order: idx + 1
+                            };
+                        });
+                        normalizeTeamOrders();
+                        recordActionLog('系統操作', 0, 0, '套用暫存本全回合累計總分');
+                        saveState();
+                        render();
+                        closeModal('scratchpadModal');
+                        showToast('已將全回合累計總分套用至主計分板！');
+                    });
+                }
+
+                var btnDownloadXlsx = document.getElementById('btnDownloadXlsx');
+                if (btnDownloadXlsx) btnDownloadXlsx.addEventListener('click', exportExcelFile);
+
+                var btnDownloadCsv = document.getElementById('btnDownloadCsv');
+                if (btnDownloadCsv) btnDownloadCsv.addEventListener('click', exportCsvFile);
+
+                var btnDownloadPoster = document.getElementById('btnDownloadPoster');
+                if (btnDownloadPoster) btnDownloadPoster.addEventListener('click', downloadPosterPng);
+
+                var btnCopyPoster = document.getElementById('btnCopyPoster');
+                if (btnCopyPoster) btnCopyPoster.addEventListener('click', copyPosterToClipboard);
+
+                document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+                    btn.addEventListener('click', function () { closeModal(btn.dataset.closeModal); });
+                });
+
+                ['batchSetupModal', 'confirmDialogModal', 'scratchpadModal', 'exportExcelModal', 'posterModal', 'backupModal'].forEach(function (modalId) {
+                    var overlay = document.getElementById(modalId);
+                    if (overlay) {
+                        overlay.addEventListener('click', function (e) {
+                            if (e.target === overlay) closeModal(modalId);
+                        });
+                    }
+                });
+
+                document.addEventListener('click', function (e) {
+                    if (!e.target.closest('#teamManageDropdownWrapper')) {
+                        if (teamManageMenu) teamManageMenu.classList.add('hidden');
+                    }
+                });
+
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') {
+                        closeAllModals();
+                    }
+                });
+            }
+
+            function initApp() {
+                loadState();
+                var boardTitleEl = document.getElementById('boardTitle');
+                if (boardTitleEl) boardTitleEl.textContent = state.title;
+
+                updateSoundButton();
+                updateSortButton();
+                updateViewModeButton();
+                updateUndoButton();
+                bindAllEvents();
+                render();
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initApp);
+            } else {
+                initApp();
+            }
+        })();
+    </script>
+</body>
+</html>
