@@ -1,0 +1,1601 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 指令收集器 Pro | Prompt Collector</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入 Google Fonts: Inter 與 Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Inter"', '"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        ink: {
+                            900: '#111827', // 深炭灰主文字
+                            700: '#374151', // 次要內文
+                            500: '#6B7280', // 輔助說明
+                        },
+                        surface: {
+                            base: '#FFFFFF',
+                            subtle: '#F8FAFC',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* 自訂極簡捲軸 */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F8FAFC;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        /* 隱藏水平捲軸但保留滑動 */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-surface-subtle text-ink-900 antialiased min-h-screen flex flex-col">
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- 網站標題與總筆數 -->
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-ink-900 text-white flex items-center justify-center shrink-0 shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-ink-900 leading-tight">AI 指令收集器</h1>
+                        <span class="px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase bg-ink-900 text-white rounded">Pro</span>
+                    </div>
+                    <p id="totalStatsText" class="text-xs text-ink-500">載入 IndexedDB 中...</p>
+                </div>
+            </div>
+
+            <!-- 操作工具按鈕 -->
+            <div class="flex items-center gap-2">
+                <!-- 備份與進階工具選單 -->
+                <div class="relative">
+                    <button id="toolsMenuBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-ink-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 active:bg-gray-100 transition-colors cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                        <span>備份 / 工具</span>
+                    </button>
+
+                    <!-- 下拉選單 -->
+                    <div id="toolsDropdown" class="hidden absolute right-0 mt-2 w-60 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-40">
+                        <div class="px-3 py-1.5 text-[11px] font-semibold text-ink-500 uppercase tracking-wider">匯出備份</div>
+                        <button id="exportJsonBtn" type="button" class="w-full text-left px-3.5 py-2 text-sm text-ink-700 hover:bg-gray-50 flex items-center gap-2.5 cursor-pointer">
+                            <svg class="w-4 h-4 text-ink-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            匯出 JSON 備份檔
+                        </button>
+                        <button id="exportCsvBtn" type="button" class="w-full text-left px-3.5 py-2 text-sm text-ink-700 hover:bg-gray-50 flex items-center gap-2.5 cursor-pointer">
+                            <svg class="w-4 h-4 text-ink-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+                            匯出 CSV（Excel 可開）
+                        </button>
+
+                        <div class="my-1 border-t border-gray-100"></div>
+                        <div class="px-3 py-1.5 text-[11px] font-semibold text-ink-500 uppercase tracking-wider">匯入還原</div>
+                        <button id="importTriggerBtn" type="button" class="w-full text-left px-3.5 py-2 text-sm text-ink-700 hover:bg-gray-50 flex items-center gap-2.5 cursor-pointer">
+                            <svg class="w-4 h-4 text-ink-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            匯入 JSON / CSV 檔案
+                        </button>
+                        <input type="file" id="importFileInput" accept=".json,.csv,application/json,text/csv" class="hidden">
+
+                        <div class="my-1 border-t border-gray-100"></div>
+                        <div class="px-3 py-1.5 text-[11px] font-semibold text-ink-500 uppercase tracking-wider">效能測試</div>
+                        <button id="generateBenchmarkBtn" type="button" class="w-full text-left px-3.5 py-2 text-sm text-ink-700 hover:bg-gray-50 flex items-center gap-2.5 cursor-pointer">
+                            <svg class="w-4 h-4 text-ink-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                            產生 1,200 筆測試資料
+                        </button>
+                        <button id="clearBenchmarkBtn" type="button" class="w-full text-left px-3.5 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2.5 cursor-pointer">
+                            <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            清除測試資料
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 新增指令 -->
+                <button id="openAddModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-ink-900 border border-ink-900 rounded-lg hover:bg-gray-800 active:bg-black transition-colors cursor-pointer shadow-sm">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span>新增指令</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要內容區域 -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+        <!-- 搜尋、分類、排序與多標籤篩選面板 -->
+        <section class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+            <!-- 搜尋列與排序 -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"></path>
+                        </svg>
+                    </div>
+                    <input
+                        type="text"
+                        id="searchInput"
+                        placeholder="搜尋標題、標籤、分類或指令內容（自動防抖 150ms）..."
+                        class="w-full pl-11 pr-10 py-2.5 text-sm sm:text-base bg-surface-subtle border border-gray-300 rounded-xl text-ink-900 placeholder-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ink-900 focus:border-ink-900 transition-all"
+                    >
+                    <button id="clearSearchBtn" type="button" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-ink-900 cursor-pointer" title="清除搜尋">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- 排序選單 -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <label for="sortSelect" class="sr-only">排序方式</label>
+                    <select id="sortSelect" class="w-full sm:w-auto px-3 py-2.5 text-sm font-medium bg-white border border-gray-300 rounded-xl text-ink-900 focus:outline-none focus:ring-2 focus:ring-ink-900 cursor-pointer">
+                        <option value="default">排序：置頂＋最新修改</option>
+                        <option value="recent">排序：最近使用</option>
+                        <option value="popular">排序：最常使用</option>
+                        <option value="title">排序：標題 A-Z</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 單一分類篩選列 -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="categoryFilterBar">
+                <!-- 由 JS 動態生成 -->
+            </div>
+
+            <!-- 多標籤篩選區（AND 交集） -->
+            <div class="pt-3 border-t border-gray-100">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs font-semibold text-ink-700">標籤篩選（可多選・交集）</span>
+                        <span id="selectedTagCountBadge" class="hidden px-2 py-0.5 text-[11px] font-medium bg-ink-900 text-white rounded-full"></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="toggleTagExpandBtn" type="button" class="hidden text-xs font-medium text-ink-500 hover:text-ink-900 cursor-pointer">展開全部標籤</button>
+                        <button id="clearAllFiltersBtn" type="button" class="hidden text-xs font-medium text-red-600 hover:text-red-700 cursor-pointer">清除所有篩選</button>
+                    </div>
+                </div>
+                <div id="tagFilterBar" class="flex flex-wrap gap-1.5">
+                    <!-- 由 JS 動態生成 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 頂部分頁與筆數資訊 -->
+        <section class="flex flex-wrap items-center justify-between gap-3 px-1">
+            <div class="flex items-center gap-2 text-xs sm:text-sm text-ink-700">
+                <span id="topRangeInfo" class="font-medium">顯示 0–0 筆</span>
+                <span class="text-gray-300">|</span>
+                <span id="topTotalInfo" class="text-ink-500">符合 0 筆</span>
+                <span id="searchTimeBadge" class="hidden text-[11px] text-ink-500 bg-gray-100 px-1.5 py-0.5 rounded"></span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="flex items-center gap-1.5 text-xs text-ink-500">
+                    <span>每頁</span>
+                    <select id="pageSizeSelect" class="px-2 py-1 text-xs font-medium bg-white border border-gray-300 rounded-lg text-ink-900 focus:outline-none focus:ring-1 focus:ring-ink-900 cursor-pointer">
+                        <option value="20">20</option>
+                        <option value="30" selected>30</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                    <span>筆</span>
+                </div>
+                <div id="topPagination" class="hidden sm:flex items-center gap-1">
+                    <!-- 由 JS 動態生成 -->
+                </div>
+            </div>
+        </section>
+
+        <!-- 指令卡片清單網格 -->
+        <section id="promptGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- 由 JS 動態生成卡片 -->
+        </section>
+
+        <!-- 空狀態顯示 -->
+        <section id="emptyState" class="hidden flex-col items-center justify-center py-16 px-4 text-center bg-white border border-dashed border-gray-300 rounded-2xl">
+            <div class="w-12 h-12 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"></path>
+                </svg>
+            </div>
+            <h3 class="text-base font-semibold text-ink-900 mb-1">找不到符合條件的指令</h3>
+            <p class="text-sm text-ink-500 mb-4">試試看減少篩選標籤、調整搜尋關鍵字，或新增一筆指令。</p>
+            <button id="emptyResetBtn" type="button" class="px-4 py-2 text-sm font-medium text-ink-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
+                清除所有篩選
+            </button>
+        </section>
+
+        <!-- 底部分頁控制列 -->
+        <section id="bottomPaginationBar" class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 pb-4">
+            <div id="bottomRangeInfo" class="text-xs sm:text-sm text-ink-500">顯示 0–0 筆 / 共 0 筆</div>
+            <div id="bottomPagination" class="flex items-center gap-1 flex-wrap justify-center">
+                <!-- 由 JS 動態生成 -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-white border-t border-gray-200 py-4 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ink-500">
+            <p>資料儲存於本地瀏覽器 <strong>IndexedDB</strong>（支援數千筆高速檢索），建議定期透過右上角匯出 JSON / CSV 備份。</p>
+            <p>AI 指令收集器 Pro</p>
+        </div>
+    </footer>
+
+    <!-- 新增 / 編輯指令 Modal -->
+    <div id="promptModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]">
+        <div class="bg-white w-full max-w-lg rounded-2xl border border-gray-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                <h2 id="modalTitle" class="text-lg font-bold text-ink-900">新增指令</h2>
+                <button id="closeModalBtn" type="button" class="p-1.5 text-gray-400 hover:text-ink-900 rounded-lg hover:bg-gray-100 cursor-pointer" title="關閉">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="promptForm" class="p-6 space-y-4 overflow-y-auto">
+                <input type="hidden" id="editPromptId">
+
+                <div>
+                    <label for="inputTitle" class="block text-sm font-semibold text-ink-900 mb-1.5">
+                        標題 <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="inputTitle" required placeholder="例如：韓系女團流暢律動" class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-300 rounded-lg text-ink-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ink-900">
+                </div>
+
+                <div>
+                    <label for="inputCategory" class="block text-sm font-semibold text-ink-900 mb-1.5">
+                        分類 <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="inputCategory" required list="categorySuggestions" placeholder="選擇或自行輸入新分類..." class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-300 rounded-lg text-ink-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ink-900">
+                    <datalist id="categorySuggestions"></datalist>
+                    <div id="quickCategoryPills" class="flex flex-wrap gap-1.5 mt-2"></div>
+                </div>
+
+                <div>
+                    <label for="inputTags" class="block text-sm font-semibold text-ink-900 mb-1.5">
+                        標籤（多選） <span class="text-xs font-normal text-ink-500">以逗號或空白分隔</span>
+                    </label>
+                    <input type="text" id="inputTags" placeholder="例如：女團 卡點 固定鏡頭 即夢AI" class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-300 rounded-lg text-ink-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ink-900">
+                </div>
+
+                <div>
+                    <label for="inputBody" class="block text-sm font-semibold text-ink-900 mb-1.5">
+                        指令內容 <span class="text-red-500">*</span>
+                    </label>
+                    <textarea id="inputBody" required rows="5" placeholder="請輸入完整的 AI 提示詞 / 指令內容..." class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-300 rounded-lg text-ink-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ink-900 leading-relaxed resize-y"></textarea>
+                </div>
+
+                <div class="pt-1">
+                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="inputPinned" class="w-4 h-4 rounded border-gray-300 text-ink-900 focus:ring-ink-900 cursor-pointer">
+                        <span class="text-sm text-ink-700 font-medium">標記為星號置頂（優先顯示在最前方）</span>
+                    </label>
+                </div>
+
+                <div class="pt-4 border-t border-gray-100 flex items-center justify-end gap-2.5">
+                    <button type="button" id="cancelModalBtn" class="px-4 py-2 text-sm font-medium text-ink-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">取消</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-ink-900 rounded-lg hover:bg-gray-800 cursor-pointer shadow-sm">儲存指令</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 刪除確認 Modal -->
+    <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]">
+        <div class="bg-white w-full max-w-sm rounded-2xl border border-gray-200 shadow-2xl p-6 text-center">
+            <div class="w-11 h-11 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+            </div>
+            <h3 class="text-base font-bold text-ink-900 mb-1">確定要刪除這筆指令嗎？</h3>
+            <p id="deleteTargetName" class="text-sm text-ink-500 mb-5 break-words"></p>
+            <div class="flex items-center justify-center gap-2.5">
+                <button id="cancelDeleteBtn" type="button" class="flex-1 px-4 py-2 text-sm font-medium text-ink-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">取消</button>
+                <button id="confirmDeleteBtn" type="button" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 cursor-pointer">確定刪除</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 匯入還原選項 Modal -->
+    <div id="importModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]">
+        <div class="bg-white w-full max-w-md rounded-2xl border border-gray-200 shadow-2xl p-6">
+            <h3 class="text-lg font-bold text-ink-900 mb-2">匯入備份檔案</h3>
+            <p id="importSummaryText" class="text-sm text-ink-700 mb-5 leading-relaxed"></p>
+            <div class="space-y-2.5">
+                <button id="importMergeBtn" type="button" class="w-full px-4 py-2.5 text-sm font-medium text-white bg-ink-900 rounded-lg hover:bg-gray-800 cursor-pointer text-left flex items-center justify-between">
+                    <span>合併資料（依 ID 與內容去重）</span>
+                    <span class="text-xs text-gray-300">推薦</span>
+                </button>
+                <button id="importOverwriteBtn" type="button" class="w-full px-4 py-2.5 text-sm font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 cursor-pointer text-left">
+                    覆蓋全部（清空現有並還原成備份檔）
+                </button>
+                <button id="cancelImportBtn" type="button" class="w-full px-4 py-2 text-sm font-medium text-ink-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer mt-1">
+                    取消
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知提示 -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+        <div class="px-4 py-2.5 rounded-full bg-ink-900 text-white text-sm font-medium shadow-lg flex items-center gap-2 whitespace-nowrap">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+            </svg>
+            <span id="toastMessage">已複製！</span>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // ===== 常數與設定 =====
+            const DB_NAME = 'PromptCollectorDB';
+            const DB_VERSION = 1;
+            const STORE_NAME = 'prompts';
+            const LEGACY_LS_KEY = 'ai_prompt_collector_data_v1';
+            const DEFAULT_CATEGORIES = ['跳舞動作', '短影音運鏡', '商業攝影', '文案生成', '其他'];
+            const BENCHMARK_PREFIX = 'bench_';
+            const MAX_VISIBLE_TAGS = 18;
+
+            // 初始 5 筆實用範例指令
+            const INITIAL_SAMPLES = [
+                {
+                    id: 'sample_dance_01',
+                    title: '韓系女團流暢律動',
+                    category: '跳舞動作',
+                    tags: ['韓系', '女團', '卡點', '固定鏡頭', '即夢AI'],
+                    body: '一位年輕舞者在明亮簡約的練舞室中跳著俐落的韓系女團現代舞。動作包含精準的卡點、流暢的波浪律動（body wave）、輕盈的轉身與頭髮隨節奏自然飄逸。全身入鏡，動作連貫無變形，高幀率絲滑質感，自然柔和的室內採光。',
+                    pinned: true,
+                    useCount: 12,
+                    lastUsedAt: Date.now() - 3600 * 1000,
+                    createdAt: Date.now() - 86400 * 1000 * 5,
+                    updatedAt: Date.now() - 3600 * 1000
+                },
+                {
+                    id: 'sample_dance_02',
+                    title: '街頭 Hip-Hop 爆發力舞步',
+                    category: '跳舞動作',
+                    tags: ['Hip-Hop', '街舞', '低角度', '霓虹夜景'],
+                    body: '舞者在夜晚微濕的城市街頭跳著充滿爆發力的 Hip-Hop 自由律動。結合乾淨俐落的 Locking 定格動作、快速腳步移動與自然肩膀震動。低角度仰拍強化氣勢，背景有柔和的街燈與霓虹散景，4K 寫實電影質感。',
+                    pinned: false,
+                    useCount: 7,
+                    lastUsedAt: Date.now() - 7200 * 1000,
+                    createdAt: Date.now() - 86400 * 1000 * 4,
+                    updatedAt: Date.now() - 86400 * 1000 * 2
+                },
+                {
+                    id: 'sample_camera_01',
+                    title: '電影感希區考克變焦運鏡',
+                    category: '短影音運鏡',
+                    tags: ['希區考克', 'DollyZoom', '轉場', '電影感'],
+                    body: '鏡頭以主角為視覺中心，攝影機穩定快速向前推進的同時，焦距同步拉遠（Dolly Zoom）。主角保持清晰且大小不變，背景空間產生強烈的壓縮與延伸視覺張力，電影級淺景深，戲劇性冷暖對比光影，適合短影音高潮轉場。',
+                    pinned: true,
+                    useCount: 15,
+                    lastUsedAt: Date.now() - 1800 * 1000,
+                    createdAt: Date.now() - 86400 * 1000 * 6,
+                    updatedAt: Date.now() - 86400 * 1000
+                },
+                {
+                    id: 'sample_photo_01',
+                    title: '極簡商業保養品棚拍',
+                    category: '商業攝影',
+                    tags: ['商品攝影', '保養品', '柔光', '高級感'],
+                    body: '一瓶透明磨砂玻璃精華液放置在淺米色天然洞石底座上，周圍有微小的水珠與柔和的植物葉影。頂側方向打入柔和自然光，呈現高級純淨的護膚品牌商業棚拍質感，背景乾淨留白，超高清細節，真實玻璃折射。',
+                    pinned: false,
+                    useCount: 5,
+                    lastUsedAt: Date.now() - 86400 * 1000,
+                    createdAt: Date.now() - 86400 * 1000 * 3,
+                    updatedAt: Date.now() - 86400 * 1000 * 3
+                },
+                {
+                    id: 'sample_copy_01',
+                    title: '電商高轉換短文案生成器',
+                    category: '文案生成',
+                    tags: ['電商', '短文案', '痛點', '行動呼籲'],
+                    body: '請幫我針對【商品名稱】撰寫 3 組高轉換率的社群貼文短文案。每組結構包含：1. 一個吸引滑動的痛點開場（20字內）；2. 三個具體的產品賣點與使用場景；3. 一句自然不強迫的行動呼籲（CTA）。語氣親切真誠，避免過度浮誇的廣告詞。',
+                    pinned: false,
+                    useCount: 9,
+                    lastUsedAt: Date.now() - 10800 * 1000,
+                    createdAt: Date.now() - 86400 * 1000 * 7,
+                    updatedAt: Date.now() - 86400 * 1000 * 2
+                }
+            ];
+
+            // ===== 全域狀態 =====
+            let db = null;
+            let prompts = []; // 記憶體內含 _searchIndex 的完整陣列
+            let currentCategory = '全部';
+            let selectedTags = new Set();
+            let searchQuery = '';
+            let sortMode = 'default';
+            let pageSize = 30;
+            let currentPage = 1;
+            let tagsExpanded = false;
+            let searchDebounceTimer = null;
+            let pendingDeleteId = null;
+            let pendingImportData = null;
+            let toastTimer = null;
+
+            // ===== DOM 元素快取 =====
+            const els = {
+                totalStatsText: document.getElementById('totalStatsText'),
+                toolsMenuBtn: document.getElementById('toolsMenuBtn'),
+                toolsDropdown: document.getElementById('toolsDropdown'),
+                exportJsonBtn: document.getElementById('exportJsonBtn'),
+                exportCsvBtn: document.getElementById('exportCsvBtn'),
+                importTriggerBtn: document.getElementById('importTriggerBtn'),
+                importFileInput: document.getElementById('importFileInput'),
+                generateBenchmarkBtn: document.getElementById('generateBenchmarkBtn'),
+                clearBenchmarkBtn: document.getElementById('clearBenchmarkBtn'),
+                openAddModalBtn: document.getElementById('openAddModalBtn'),
+
+                searchInput: document.getElementById('searchInput'),
+                clearSearchBtn: document.getElementById('clearSearchBtn'),
+                sortSelect: document.getElementById('sortSelect'),
+                categoryFilterBar: document.getElementById('categoryFilterBar'),
+                tagFilterBar: document.getElementById('tagFilterBar'),
+                selectedTagCountBadge: document.getElementById('selectedTagCountBadge'),
+                toggleTagExpandBtn: document.getElementById('toggleTagExpandBtn'),
+                clearAllFiltersBtn: document.getElementById('clearAllFiltersBtn'),
+
+                topRangeInfo: document.getElementById('topRangeInfo'),
+                topTotalInfo: document.getElementById('topTotalInfo'),
+                searchTimeBadge: document.getElementById('searchTimeBadge'),
+                pageSizeSelect: document.getElementById('pageSizeSelect'),
+                topPagination: document.getElementById('topPagination'),
+                bottomRangeInfo: document.getElementById('bottomRangeInfo'),
+                bottomPagination: document.getElementById('bottomPagination'),
+                bottomPaginationBar: document.getElementById('bottomPaginationBar'),
+
+                promptGrid: document.getElementById('promptGrid'),
+                emptyState: document.getElementById('emptyState'),
+                emptyResetBtn: document.getElementById('emptyResetBtn'),
+
+                promptModal: document.getElementById('promptModal'),
+                modalTitle: document.getElementById('modalTitle'),
+                closeModalBtn: document.getElementById('closeModalBtn'),
+                cancelModalBtn: document.getElementById('cancelModalBtn'),
+                promptForm: document.getElementById('promptForm'),
+                editPromptId: document.getElementById('editPromptId'),
+                inputTitle: document.getElementById('inputTitle'),
+                inputCategory: document.getElementById('inputCategory'),
+                inputTags: document.getElementById('inputTags'),
+                inputBody: document.getElementById('inputBody'),
+                inputPinned: document.getElementById('inputPinned'),
+                categorySuggestions: document.getElementById('categorySuggestions'),
+                quickCategoryPills: document.getElementById('quickCategoryPills'),
+
+                deleteModal: document.getElementById('deleteModal'),
+                deleteTargetName: document.getElementById('deleteTargetName'),
+                cancelDeleteBtn: document.getElementById('cancelDeleteBtn'),
+                confirmDeleteBtn: document.getElementById('confirmDeleteBtn'),
+
+                importModal: document.getElementById('importModal'),
+                importSummaryText: document.getElementById('importSummaryText'),
+                importMergeBtn: document.getElementById('importMergeBtn'),
+                importOverwriteBtn: document.getElementById('importOverwriteBtn'),
+                cancelImportBtn: document.getElementById('cancelImportBtn'),
+
+                toast: document.getElementById('toast'),
+                toastMessage: document.getElementById('toastMessage')
+            };
+
+            // ===== IndexedDB 封裝 =====
+            function openDatabase() {
+                return new Promise((resolve, reject) => {
+                    const req = indexedDB.open(DB_NAME, DB_VERSION);
+                    req.onupgradeneeded = (e) => {
+                        const database = e.target.result;
+                        if (!database.objectStoreNames.contains(STORE_NAME)) {
+                            database.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                        }
+                    };
+                    req.onsuccess = (e) => resolve(e.target.result);
+                    req.onerror = (e) => reject(e.target.error);
+                });
+            }
+
+            function dbGetAll() {
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, 'readonly');
+                    const store = tx.objectStore(STORE_NAME);
+                    const req = store.getAll();
+                    req.onsuccess = () => resolve(req.result || []);
+                    req.onerror = () => reject(req.error);
+                });
+            }
+
+            function dbPut(record) {
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, 'readwrite');
+                    const store = tx.objectStore(STORE_NAME);
+                    const clean = stripInternalFields(record);
+                    const req = store.put(clean);
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => reject(req.error);
+                });
+            }
+
+            function dbPutBatch(records) {
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, 'readwrite');
+                    const store = tx.objectStore(STORE_NAME);
+                    records.forEach(r => store.put(stripInternalFields(r)));
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            }
+
+            function dbDelete(id) {
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, 'readwrite');
+                    const store = tx.objectStore(STORE_NAME);
+                    const req = store.delete(id);
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => reject(req.error);
+                });
+            }
+
+            function dbClear() {
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(STORE_NAME, 'readwrite');
+                    const store = tx.objectStore(STORE_NAME);
+                    const req = store.clear();
+                    req.onsuccess = () => resolve();
+                    req.onerror = () => reject(req.error);
+                });
+            }
+
+            // ===== 資料標準化與索引建構 =====
+            function stripInternalFields(item) {
+                return {
+                    id: String(item.id),
+                    title: String(item.title || ''),
+                    category: String(item.category || '其他'),
+                    tags: Array.isArray(item.tags) ? item.tags.map(t => String(t).trim()).filter(Boolean) : [],
+                    body: String(item.body || ''),
+                    pinned: Boolean(item.pinned),
+                    useCount: Number(item.useCount) || 0,
+                    lastUsedAt: Number(item.lastUsedAt) || 0,
+                    updatedAt: Number(item.updatedAt) || Date.now(),
+                    createdAt: Number(item.createdAt) || Date.now()
+                };
+            }
+
+            function attachSearchIndex(item) {
+                const clean = stripInternalFields(item);
+                const tagsStr = clean.tags.join(' ');
+                clean._titleLower = clean.title.toLowerCase();
+                clean._tagsLower = tagsStr.toLowerCase();
+                clean._searchIndex = `${clean.title} ${clean.category} ${tagsStr} ${clean.body}`.toLowerCase();
+                return clean;
+            }
+
+            function parseTagsInput(raw) {
+                if (!raw) return [];
+                return Array.from(new Set(
+                    String(raw)
+                        .split(/[,\uFF0C\s]+/)
+                        .map(s => s.trim())
+                        .filter(Boolean)
+                ));
+            }
+
+            function generateId() {
+                return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+            }
+
+            function escapeHTML(str) {
+                if (str == null) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function getTodayStr() {
+                const d = new Date();
+                const yyyy = d.getFullYear();
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const dd = String(d.getDate()).padStart(2, '0');
+                return `${yyyy}-${mm}-${dd}`;
+            }
+
+            function formatRelativeTime(ts) {
+                if (!ts) return '尚未使用';
+                const diff = Math.floor((Date.now() - ts) / 1000);
+                if (diff < 60) return '剛剛';
+                if (diff < 3600) return `${Math.floor(diff / 60)} 分鐘前`;
+                if (diff < 86400) return `${Math.floor(diff / 3600)} 小時前`;
+                if (diff < 86400 * 30) return `${Math.floor(diff / 86400)} 天前`;
+                const d = new Date(ts);
+                return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+            }
+
+            function showToast(msg) {
+                els.toastMessage.textContent = msg;
+                els.toast.classList.remove('opacity-0', 'translate-y-2');
+                els.toast.classList.add('opacity-100', 'translate-y-0');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    els.toast.classList.remove('opacity-100', 'translate-y-0');
+                    els.toast.classList.add('opacity-0', 'translate-y-2');
+                }, 2200);
+            }
+
+            function copyText(text) {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed';
+                    ta.style.top = '-9999px';
+                    document.body.appendChild(ta);
+                    ta.focus();
+                    ta.select();
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    if (ok) return true;
+                } catch (e) {}
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).catch(() => {});
+                    return true;
+                }
+                return false;
+            }
+
+            // ===== 初始化與舊版 localStorage 遷移 =====
+            async function initApp() {
+                try {
+                    db = await openDatabase();
+                    const existing = await dbGetAll();
+
+                    if (existing.length > 0) {
+                        prompts = existing.map(attachSearchIndex);
+                    } else {
+                        // 嘗試偵測舊版 localStorage 資料
+                        let migrated = [];
+                        try {
+                            const raw = localStorage.getItem(LEGACY_LS_KEY);
+                            if (raw) {
+                                const parsed = JSON.parse(raw);
+                                if (Array.isArray(parsed) && parsed.length > 0) {
+                                    migrated = parsed.map(item => attachSearchIndex({
+                                        id: item.id || generateId(),
+                                        title: item.title || '未命名指令',
+                                        category: item.category || '其他',
+                                        tags: Array.isArray(item.tags) ? item.tags : (item.note ? ['遷移資料'] : []),
+                                        body: item.body || item.content || '',
+                                        pinned: Boolean(item.pinned),
+                                        useCount: Number(item.useCount) || 0,
+                                        lastUsedAt: Number(item.lastUsedAt) || 0,
+                                        createdAt: Number(item.createdAt) || Number(item.updatedAt) || Date.now(),
+                                        updatedAt: Number(item.updatedAt) || Date.now()
+                                    }));
+                                }
+                            }
+                        } catch (err) {
+                            console.warn('舊版 localStorage 遷移略過：', err);
+                        }
+
+                        if (migrated.length > 0) {
+                            await dbPutBatch(migrated);
+                            prompts = migrated;
+                            showToast(`已自動從舊版匯入 ${migrated.length} 筆指令`);
+                        } else {
+                            // 寫入 5 筆實用範例
+                            const samples = INITIAL_SAMPLES.map(attachSearchIndex);
+                            await dbPutBatch(samples);
+                            prompts = samples;
+                        }
+                    }
+
+                    renderAll();
+                } catch (err) {
+                    console.error('IndexedDB 初始化失敗：', err);
+                    els.totalStatsText.textContent = '資料庫初始化失敗';
+                    showToast('瀏覽器不支援或無法開啟 IndexedDB');
+                }
+            }
+
+            // ===== 篩選、評分與排序核心 =====
+            function getCategoryCounts() {
+                const counts = new Map();
+                let pinnedCount = 0;
+                for (let i = 0; i < prompts.length; i++) {
+                    const p = prompts[i];
+                    if (p.pinned) pinnedCount++;
+                    counts.set(p.category, (counts.get(p.category) || 0) + 1);
+                }
+                return { counts, pinnedCount };
+            }
+
+            function getPromptsInCurrentCategory() {
+                if (currentCategory === '全部') return prompts;
+                if (currentCategory === '置頂') return prompts.filter(p => p.pinned);
+                return prompts.filter(p => p.category === currentCategory);
+            }
+
+            function getTagCountsInCategory() {
+                const pool = getPromptsInCurrentCategory();
+                const tagMap = new Map();
+                for (let i = 0; i < pool.length; i++) {
+                    const tags = pool[i].tags;
+                    for (let j = 0; j < tags.length; j++) {
+                        const t = tags[j];
+                        tagMap.set(t, (tagMap.get(t) || 0) + 1);
+                    }
+                }
+                return Array.from(tagMap.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hant'));
+            }
+
+            function getFilteredAndSorted() {
+                const startT = performance.now();
+                const q = searchQuery.trim().toLowerCase();
+                const terms = q ? q.split(/\s+/).filter(Boolean) : [];
+                const activeTags = Array.from(selectedTags);
+                const result = [];
+
+                for (let i = 0; i < prompts.length; i++) {
+                    const p = prompts[i];
+
+                    // 1. 分類篩選
+                    if (currentCategory === '置頂' && !p.pinned) continue;
+                    if (currentCategory !== '全部' && currentCategory !== '置頂' && p.category !== currentCategory) continue;
+
+                    // 2. 多標籤交集篩選（AND）
+                    if (activeTags.length > 0) {
+                        let hasAll = true;
+                        for (let j = 0; j < activeTags.length; j++) {
+                            if (!p.tags.includes(activeTags[j])) {
+                                hasAll = false;
+                                break;
+                            }
+                        }
+                        if (!hasAll) continue;
+                    }
+
+                    // 3. 關鍵字搜尋與權重計分（置頂 > 標題命中 > 標籤命中 > 內文命中）
+                    let score = 0;
+                    if (terms.length > 0) {
+                        let matchedAll = true;
+                        for (let k = 0; k < terms.length; k++) {
+                            const term = terms[k];
+                            if (!p._searchIndex.includes(term)) {
+                                matchedAll = false;
+                                break;
+                            }
+                            if (p._titleLower.includes(term)) score += 30;
+                            else if (p._tagsLower.includes(term)) score += 15;
+                            else score += 5;
+                        }
+                        if (!matchedAll) continue;
+                    }
+
+                    if (p.pinned) score += 1000;
+                    result.push({ item: p, score });
+                }
+
+                // 排序
+                result.sort((a, b) => {
+                    const pa = a.item, pb = b.item;
+                    if (terms.length > 0 && a.score !== b.score) {
+                        return b.score - a.score;
+                    }
+                    if (sortMode === 'default') {
+                        if (pa.pinned !== pb.pinned) return pa.pinned ? -1 : 1;
+                        return pb.updatedAt - pa.updatedAt;
+                    } else if (sortMode === 'recent') {
+                        if (pb.lastUsedAt !== pa.lastUsedAt) return pb.lastUsedAt - pa.lastUsedAt;
+                        return pb.updatedAt - pa.updatedAt;
+                    } else if (sortMode === 'popular') {
+                        if (pb.useCount !== pa.useCount) return pb.useCount - pa.useCount;
+                        return pb.lastUsedAt - pa.lastUsedAt;
+                    } else if (sortMode === 'title') {
+                        return pa.title.localeCompare(pb.title, 'zh-Hant');
+                    }
+                    return 0;
+                });
+
+                const elapsed = (performance.now() - startT).toFixed(1);
+                return { list: result.map(r => r.item), elapsed };
+            }
+
+            // ===== 畫面渲染 =====
+            function renderAll() {
+                els.totalStatsText.textContent = `共 ${prompts.length.toLocaleString()} 筆指令（IndexedDB）`;
+                renderCategoryBar();
+                renderTagBar();
+                renderCategorySuggestions();
+                renderListAndPagination();
+            }
+
+            function renderCategoryBar() {
+                const { counts, pinnedCount } = getCategoryCounts();
+                const cats = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
+                const items = [
+                    { name: '全部', count: prompts.length }
+                ];
+                if (pinnedCount > 0) {
+                    items.push({ name: '置頂', count: pinnedCount });
+                }
+                cats.forEach(c => items.push({ name: c, count: counts.get(c) }));
+
+                els.categoryFilterBar.innerHTML = items.map(it => {
+                    const active = currentCategory === it.name;
+                    const cls = active
+                        ? 'bg-ink-900 text-white border-ink-900'
+                        : 'bg-white text-ink-700 border-gray-300 hover:bg-gray-50';
+                    const label = it.name === '置頂' ? '★ 置頂' : escapeHTML(it.name);
+                    return `<button type="button" data-cat="${escapeHTML(it.name)}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-colors cursor-pointer ${cls}">
+                        <span>${label}</span>
+                        <span class="text-[11px] ${active ? 'text-gray-300' : 'text-gray-400'}">${it.count}</span>
+                    </button>`;
+                }).join('');
+            }
+
+            function renderTagBar() {
+                const tagEntries = getTagCountsInCategory();
+                const totalSelected = selectedTags.size;
+                const hasAnyFilter = totalSelected > 0 || currentCategory !== '全部' || searchQuery.trim().length > 0;
+
+                els.selectedTagCountBadge.classList.toggle('hidden', totalSelected === 0);
+                els.selectedTagCountBadge.textContent = `已選 ${totalSelected}`;
+                els.clearAllFiltersBtn.classList.toggle('hidden', !hasAnyFilter);
+
+                if (tagEntries.length === 0) {
+                    els.tagFilterBar.innerHTML = '<span class="text-xs text-ink-500">目前分類尚無標籤</span>';
+                    els.toggleTagExpandBtn.classList.add('hidden');
+                    return;
+                }
+
+                // 確保已選取的標籤優先顯示
+                const prioritized = [];
+                const rest = [];
+                tagEntries.forEach(entry => {
+                    if (selectedTags.has(entry[0])) prioritized.push(entry);
+                    else rest.push(entry);
+                });
+                const ordered = prioritized.concat(rest);
+
+                const needToggle = ordered.length > MAX_VISIBLE_TAGS;
+                els.toggleTagExpandBtn.classList.toggle('hidden', !needToggle);
+                els.toggleTagExpandBtn.textContent = tagsExpanded ? '收合標籤' : `展開全部（${ordered.length}）`;
+
+                const visible = (needToggle && !tagsExpanded) ? ordered.slice(0, MAX_VISIBLE_TAGS) : ordered;
+
+                els.tagFilterBar.innerHTML = visible.map(([tag, count]) => {
+                    const active = selectedTags.has(tag);
+                    const cls = active
+                        ? 'bg-ink-900 text-white border-ink-900'
+                        : 'bg-surface-subtle text-ink-700 border-gray-200 hover:border-gray-400';
+                    return `<button type="button" data-tag="${escapeHTML(tag)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${cls}">
+                        <span>#${escapeHTML(tag)}</span>
+                        <span class="text-[10px] ${active ? 'text-gray-300' : 'text-gray-400'}">${count}</span>
+                    </button>`;
+                }).join('');
+            }
+
+            function renderCategorySuggestions() {
+                const { counts } = getCategoryCounts();
+                const allCats = Array.from(new Set([...DEFAULT_CATEGORIES, ...Array.from(counts.keys())]));
+                els.categorySuggestions.innerHTML = allCats.map(c => `<option value="${escapeHTML(c)}">`).join('');
+                els.quickCategoryPills.innerHTML = allCats.map(c =>
+                    `<button type="button" data-pick-cat="${escapeHTML(c)}" class="px-2 py-0.5 text-xs rounded bg-gray-100 text-ink-700 hover:bg-gray-200 cursor-pointer">${escapeHTML(c)}</button>`
+                ).join('');
+            }
+
+            function buildPaginationHTML(totalPages) {
+                if (totalPages <= 1) return '';
+                const parts = [];
+                const btnBase = 'px-2.5 py-1.5 min-w-[32px] text-xs font-medium rounded-lg border transition-colors cursor-pointer';
+                const disabledCls = 'bg-gray-50 text-gray-300 border-gray-200 pointer-events-none';
+                const normalCls = 'bg-white text-ink-700 border-gray-300 hover:bg-gray-50';
+                const activeCls = 'bg-ink-900 text-white border-ink-900';
+
+                parts.push(`<button type="button" data-page="${currentPage - 1}" class="${btnBase} ${currentPage === 1 ? disabledCls : normalCls}">上一頁</button>`);
+
+                // 計算頁碼視窗
+                const windowSize = 2;
+                let start = Math.max(1, currentPage - windowSize);
+                let end = Math.min(totalPages, currentPage + windowSize);
+                if (start > 1) {
+                    parts.push(`<button type="button" data-page="1" class="${btnBase} ${normalCls}">1</button>`);
+                    if (start > 2) parts.push(`<span class="px-1 text-xs text-gray-400">…</span>`);
+                }
+                for (let p = start; p <= end; p++) {
+                    parts.push(`<button type="button" data-page="${p}" class="${btnBase} ${p === currentPage ? activeCls : normalCls}">${p}</button>`);
+                }
+                if (end < totalPages) {
+                    if (end < totalPages - 1) parts.push(`<span class="px-1 text-xs text-gray-400">…</span>`);
+                    parts.push(`<button type="button" data-page="${totalPages}" class="${btnBase} ${normalCls}">${totalPages}</button>`);
+                }
+
+                parts.push(`<button type="button" data-page="${currentPage + 1}" class="${btnBase} ${currentPage === totalPages ? disabledCls : normalCls}">下一頁</button>`);
+                return parts.join('');
+            }
+
+            function renderListAndPagination() {
+                const { list, elapsed } = getFilteredAndSorted();
+                const total = list.length;
+                const totalPages = Math.max(1, Math.ceil(total / pageSize));
+                if (currentPage > totalPages) currentPage = totalPages;
+
+                const startIdx = total === 0 ? 0 : (currentPage - 1) * pageSize;
+                const endIdx = Math.min(total, startIdx + pageSize);
+                const pageItems = list.slice(startIdx, endIdx);
+
+                // 更新資訊文字
+                const rangeText = total === 0 ? '顯示 0–0 筆' : `顯示 ${startIdx + 1}–${endIdx} 筆`;
+                els.topRangeInfo.textContent = rangeText;
+                els.topTotalInfo.textContent = `符合 ${total.toLocaleString()} 筆`;
+                els.bottomRangeInfo.textContent = `${rangeText} / 共 ${total.toLocaleString()} 筆符合條件`;
+
+                if (searchQuery.trim().length > 0) {
+                    els.searchTimeBadge.textContent = `${elapsed} ms`;
+                    els.searchTimeBadge.classList.remove('hidden');
+                } else {
+                    els.searchTimeBadge.classList.add('hidden');
+                }
+
+                const pagHTML = buildPaginationHTML(totalPages);
+                els.topPagination.innerHTML = pagHTML;
+                els.bottomPagination.innerHTML = pagHTML;
+
+                if (total === 0) {
+                    els.promptGrid.innerHTML = '';
+                    els.emptyState.classList.remove('hidden');
+                    els.emptyState.classList.add('flex');
+                    els.bottomPaginationBar.classList.add('hidden');
+                    return;
+                }
+
+                els.emptyState.classList.add('hidden');
+                els.emptyState.classList.remove('flex');
+                els.bottomPaginationBar.classList.remove('hidden');
+
+                els.promptGrid.innerHTML = pageItems.map(item => {
+                    const pinnedCls = item.pinned ? 'border-gray-400 shadow-sm' : 'border-gray-200 hover:border-gray-300';
+                    const starCls = item.pinned ? 'text-amber-500' : 'text-gray-300 hover:text-gray-500';
+                    const starFill = item.pinned ? 'currentColor' : 'none';
+                    const tagsHTML = item.tags.length > 0
+                        ? `<div class="flex flex-wrap gap-1 mt-2">${item.tags.map(t =>
+                            `<button type="button" data-quick-tag="${escapeHTML(t)}" class="px-1.5 py-0.5 text-[11px] rounded bg-gray-100 text-ink-700 hover:bg-gray-200 cursor-pointer">#${escapeHTML(t)}</button>`
+                          ).join('')}</div>`
+                        : '';
+
+                    return `
+                        <article class="bg-white border ${pinnedCls} rounded-xl p-4 flex flex-col justify-between transition-all">
+                            <div>
+                                <!-- 頂部：分類與操作 -->
+                                <div class="flex items-center justify-between gap-2 mb-2">
+                                    <span class="px-2 py-0.5 text-[11px] font-medium bg-surface-subtle text-ink-700 border border-gray-200 rounded-md truncate max-w-[140px]">${escapeHTML(item.category)}</span>
+                                    <div class="flex items-center gap-0.5 shrink-0">
+                                        <button type="button" data-action="pin" data-id="${escapeHTML(item.id)}" title="${item.pinned ? '取消置頂' : '星號置頂'}" class="p-1.5 rounded-lg hover:bg-gray-100 cursor-pointer ${starCls}">
+                                            <svg class="w-4 h-4" fill="${starFill}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path></svg>
+                                        </button>
+                                        <button type="button" data-action="edit" data-id="${escapeHTML(item.id)}" title="編輯" class="p-1.5 rounded-lg text-gray-400 hover:text-ink-900 hover:bg-gray-100 cursor-pointer">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                                        </button>
+                                        <button type="button" data-action="delete" data-id="${escapeHTML(item.id)}" title="刪除" class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 cursor-pointer">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- 標題 -->
+                                <h3 class="text-sm sm:text-base font-bold text-ink-900 mb-2 leading-snug line-clamp-2">${escapeHTML(item.title)}</h3>
+
+                                <!-- 指令內容 -->
+                                <div class="bg-surface-subtle border border-gray-200 rounded-lg p-2.5 text-xs sm:text-sm text-ink-700 leading-relaxed whitespace-pre-wrap break-words max-h-36 overflow-y-auto">${escapeHTML(item.body)}</div>
+
+                                <!-- 標籤 -->
+                                ${tagsHTML}
+                            </div>
+
+                            <!-- 底部：統計與複製按鈕 -->
+                            <div class="mt-3.5 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+                                <div class="text-[11px] text-ink-500 truncate">
+                                    已用 <strong class="text-ink-700">${item.useCount}</strong> 次 · ${formatRelativeTime(item.lastUsedAt)}
+                                </div>
+                                <button type="button" data-action="copy" data-id="${escapeHTML(item.id)}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink-900 text-white text-xs font-medium hover:bg-gray-800 active:bg-black transition-colors cursor-pointer">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                    <span>複製</span>
+                                </button>
+                            </div>
+                        </article>
+                    `;
+                }).join('');
+            }
+
+            // ===== 匯出 JSON 與 CSV =====
+            function downloadFile(content, filename, mimeType) {
+                const blob = new Blob([content], { type: mimeType });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            }
+
+            function exportJSON() {
+                const clean = prompts.map(stripInternalFields);
+                const filename = `prompts_backup_${getTodayStr()}.json`;
+                downloadFile(JSON.stringify(clean, null, 2), filename, 'application/json;charset=utf-8');
+                showToast(`已匯出 ${filename}`);
+            }
+
+            function csvCell(val) {
+                const str = String(val == null ? '' : val);
+                return `"${str.replace(/"/g, '""')}"`;
+            }
+
+            function exportCSV() {
+                const headers = ['id', 'title', 'category', 'tags', 'body', 'pinned', 'useCount', 'lastUsedAt', 'updatedAt', 'createdAt'];
+                const rows = [headers.join(',')];
+                prompts.forEach(p => {
+                    rows.push([
+                        csvCell(p.id),
+                        csvCell(p.title),
+                        csvCell(p.category),
+                        csvCell(p.tags.join(';')),
+                        csvCell(p.body),
+                        csvCell(p.pinned ? '1' : '0'),
+                        csvCell(p.useCount),
+                        csvCell(p.lastUsedAt),
+                        csvCell(p.updatedAt),
+                        csvCell(p.createdAt)
+                    ].join(','));
+                });
+                const filename = `prompts_backup_${getTodayStr()}.csv`;
+                // 加入 UTF-8 BOM 確保 Excel 開啟不亂碼
+                downloadFile('\uFEFF' + rows.join('\r\n'), filename, 'text/csv;charset=utf-8');
+                showToast(`已匯出 ${filename}`);
+            }
+
+            // 簡易可靠的 CSV 解析器（支援引號內換行與雙引號跳脫）
+            function parseCSV(text) {
+                const cleaned = text.replace(/^\uFEFF/, '');
+                const rows = [];
+                let row = [];
+                let field = '';
+                let inQuotes = false;
+
+                for (let i = 0; i < cleaned.length; i++) {
+                    const c = cleaned[i];
+                    const next = cleaned[i + 1];
+
+                    if (inQuotes) {
+                        if (c === '"' && next === '"') {
+                            field += '"';
+                            i++;
+                        } else if (c === '"') {
+                            inQuotes = false;
+                        } else {
+                            field += c;
+                        }
+                    } else {
+                        if (c === '"') {
+                            inQuotes = true;
+                        } else if (c === ',') {
+                            row.push(field);
+                            field = '';
+                        } else if (c === '\n' || c === '\r') {
+                            if (c === '\r' && next === '\n') i++;
+                            row.push(field);
+                            field = '';
+                            if (row.some(cell => cell.trim() !== '')) rows.push(row);
+                            row = [];
+                        } else {
+                            field += c;
+                        }
+                    }
+                }
+                if (field.length > 0 || row.length > 0) {
+                    row.push(field);
+                    if (row.some(cell => cell.trim() !== '')) rows.push(row);
+                }
+
+                if (rows.length < 2) return [];
+                const headers = rows[0].map(h => h.trim().toLowerCase());
+                const idx = name => headers.indexOf(name);
+
+                return rows.slice(1).map(r => {
+                    const title = r[idx('title')] || '';
+                    const body = r[idx('body')] || '';
+                    if (!title && !body) return null;
+                    const rawTags = r[idx('tags')] || '';
+                    const tags = rawTags.split(/[;,\uFF0C\s]+/).map(s => s.trim()).filter(Boolean);
+                    const pinnedRaw = String(r[idx('pinned')] || '').toLowerCase();
+                    return attachSearchIndex({
+                        id: r[idx('id')] || generateId(),
+                        title,
+                        category: r[idx('category')] || '其他',
+                        tags,
+                        body,
+                        pinned: pinnedRaw === '1' || pinnedRaw === 'true' || pinnedRaw === 'yes',
+                        useCount: Number(r[idx('usecount')]) || 0,
+                        lastUsedAt: Number(r[idx('lastusedat')]) || 0,
+                        updatedAt: Number(r[idx('updatedat')]) || Date.now(),
+                        createdAt: Number(r[idx('createdat')]) || Date.now()
+                    });
+                }).filter(Boolean);
+            }
+
+            // ===== 效能測試資料產生與清除 =====
+            async function generateBenchmarkData() {
+                const cats = ['跳舞動作', '短影音運鏡', '商業攝影', '文案生成', '其他'];
+                const tagPool = ['即夢AI', 'Kling', 'Veo', 'Gemini', '韓系', '街舞', '電影感', '特寫', '慢動作', '固定鏡頭', '柔光', '高轉換', '短影音', '夜景', '棚拍', '波浪律動', '轉場', '卡點'];
+                const verbs = ['流暢演繹', '高速捕捉', '極簡呈現', '戲劇化放大', '細膩描繪', '自然融合'];
+                const subjects = ['女團舞步律動', '街頭 Hip-Hop 定格', '希區考克變焦轉場', '玻璃瓶身精華液', '電商痛點開場文案', '日系透明感人像', '一鏡到底俯拍運鏡', '霓虹雨夜慢動作'];
+
+                const batch = [];
+                const now = Date.now();
+                for (let i = 1; i <= 1200; i++) {
+                    const cat = cats[i % cats.length];
+                    const t1 = tagPool[i % tagPool.length];
+                    const t2 = tagPool[(i * 3 + 1) % tagPool.length];
+                    const t3 = tagPool[(i * 7 + 2) % tagPool.length];
+                    const subj = subjects[i % subjects.length];
+                    const verb = verbs[i % verbs.length];
+
+                    batch.push(attachSearchIndex({
+                        id: `${BENCHMARK_PREFIX}${now}_${i}`,
+                        title: `[測試 #${String(i).padStart(4, '0')}] ${subj} - ${verb}`,
+                        category: cat,
+                        tags: Array.from(new Set([t1, t2, t3])),
+                        body: `這是第 ${i} 筆效能測試指令。主題為「${subj}」，透過「${verb}」方式呈現高品質 AI 生成效果。適用標籤：#${t1} #${t2} #${t3}。畫面細節清晰、光影自然、動作連貫無變形。`,
+                        pinned: i <= 3,
+                        useCount: i % 25,
+                        lastUsedAt: i % 4 === 0 ? now - i * 60000 : 0,
+                        createdAt: now - i * 120000,
+                        updatedAt: now - i * 30000
+                    }));
+                }
+
+                await dbPutBatch(batch);
+                prompts = batch.concat(prompts);
+                currentPage = 1;
+                renderAll();
+                showToast('已產生 1,200 筆效能測試資料');
+            }
+
+            async function clearBenchmarkData() {
+                const kept = prompts.filter(p => !String(p.id).startsWith(BENCHMARK_PREFIX));
+                const removedCount = prompts.length - kept.length;
+                if (removedCount === 0) {
+                    showToast('目前沒有可清除的測試資料');
+                    return;
+                }
+                await dbClear();
+                if (kept.length > 0) await dbPutBatch(kept);
+                prompts = kept;
+                currentPage = 1;
+                renderAll();
+                showToast(`已清除 ${removedCount} 筆測試資料`);
+            }
+
+            // ===== Modal 控制 =====
+            function openAddModal() {
+                els.modalTitle.textContent = '新增指令';
+                els.editPromptId.value = '';
+                els.promptForm.reset();
+                if (currentCategory !== '全部' && currentCategory !== '置頂') {
+                    els.inputCategory.value = currentCategory;
+                }
+                els.promptModal.classList.remove('hidden');
+                setTimeout(() => els.inputTitle.focus(), 50);
+            }
+
+            function openEditModal(id) {
+                const p = prompts.find(x => x.id === id);
+                if (!p) return;
+                els.modalTitle.textContent = '編輯指令';
+                els.editPromptId.value = p.id;
+                els.inputTitle.value = p.title;
+                els.inputCategory.value = p.category;
+                els.inputTags.value = p.tags.join(' ');
+                els.inputBody.value = p.body;
+                els.inputPinned.checked = p.pinned;
+                els.promptModal.classList.remove('hidden');
+                setTimeout(() => els.inputTitle.focus(), 50);
+            }
+
+            function closePromptModal() {
+                els.promptModal.classList.add('hidden');
+            }
+
+            function closeDeleteModal() {
+                pendingDeleteId = null;
+                els.deleteModal.classList.add('hidden');
+            }
+
+            function closeImportModal() {
+                pendingImportData = null;
+                els.importModal.classList.add('hidden');
+                els.importFileInput.value = '';
+            }
+
+            // ===== 事件綁定 =====
+            // 下拉選單開關
+            els.toolsMenuBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                els.toolsDropdown.classList.toggle('hidden');
+            });
+            document.addEventListener('click', (e) => {
+                if (!els.toolsDropdown.contains(e.target) && !els.toolsMenuBtn.contains(e.target)) {
+                    els.toolsDropdown.classList.add('hidden');
+                }
+            });
+
+            els.exportJsonBtn.addEventListener('click', () => {
+                els.toolsDropdown.classList.add('hidden');
+                exportJSON();
+            });
+            els.exportCsvBtn.addEventListener('click', () => {
+                els.toolsDropdown.classList.add('hidden');
+                exportCSV();
+            });
+            els.importTriggerBtn.addEventListener('click', () => {
+                els.toolsDropdown.classList.add('hidden');
+                els.importFileInput.click();
+            });
+            els.generateBenchmarkBtn.addEventListener('click', async () => {
+                els.toolsDropdown.classList.add('hidden');
+                await generateBenchmarkData();
+            });
+            els.clearBenchmarkBtn.addEventListener('click', async () => {
+                els.toolsDropdown.classList.add('hidden');
+                await clearBenchmarkData();
+            });
+
+            // 搜尋框（150ms 防抖）
+            els.searchInput.addEventListener('input', (e) => {
+                const val = e.target.value;
+                els.clearSearchBtn.classList.toggle('hidden', val.length === 0);
+                if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+                searchDebounceTimer = setTimeout(() => {
+                    searchQuery = val;
+                    currentPage = 1;
+                    renderListAndPagination();
+                }, 150);
+            });
+
+            els.clearSearchBtn.addEventListener('click', () => {
+                els.searchInput.value = '';
+                searchQuery = '';
+                els.clearSearchBtn.classList.add('hidden');
+                currentPage = 1;
+                renderTagBar();
+                renderListAndPagination();
+                els.searchInput.focus();
+            });
+
+            // 排序與每頁筆數
+            els.sortSelect.addEventListener('change', (e) => {
+                sortMode = e.target.value;
+                currentPage = 1;
+                renderListAndPagination();
+            });
+
+            els.pageSizeSelect.addEventListener('change', (e) => {
+                pageSize = Number(e.target.value) || 30;
+                currentPage = 1;
+                renderListAndPagination();
+            });
+
+            // 分類點擊
+            els.categoryFilterBar.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-cat]');
+                if (!btn) return;
+                currentCategory = btn.getAttribute('data-cat');
+                currentPage = 1;
+                renderCategoryBar();
+                renderTagBar();
+                renderListAndPagination();
+            });
+
+            // 標籤多選點擊
+            els.tagFilterBar.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-tag]');
+                if (!btn) return;
+                const tag = btn.getAttribute('data-tag');
+                if (selectedTags.has(tag)) selectedTags.delete(tag);
+                else selectedTags.add(tag);
+                currentPage = 1;
+                renderTagBar();
+                renderListAndPagination();
+            });
+
+            els.toggleTagExpandBtn.addEventListener('click', () => {
+                tagsExpanded = !tagsExpanded;
+                renderTagBar();
+            });
+
+            function clearAllFilters() {
+                currentCategory = '全部';
+                selectedTags.clear();
+                searchQuery = '';
+                els.searchInput.value = '';
+                els.clearSearchBtn.classList.add('hidden');
+                currentPage = 1;
+                renderAll();
+            }
+
+            els.clearAllFiltersBtn.addEventListener('click', clearAllFilters);
+            els.emptyResetBtn.addEventListener('click', clearAllFilters);
+
+            // 分頁按鈕點擊
+            function handlePaginationClick(e) {
+                const btn = e.target.closest('button[data-page]');
+                if (!btn) return;
+                const targetPage = Number(btn.getAttribute('data-page'));
+                if (!targetPage || targetPage === currentPage) return;
+                currentPage = targetPage;
+                renderListAndPagination();
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+            els.topPagination.addEventListener('click', handlePaginationClick);
+            els.bottomPagination.addEventListener('click', handlePaginationClick);
+
+            // 卡片內操作委派
+            els.promptGrid.addEventListener('click', async (e) => {
+                // 點擊卡片上的標籤快速篩選
+                const tagBtn = e.target.closest('button[data-quick-tag]');
+                if (tagBtn) {
+                    const tag = tagBtn.getAttribute('data-quick-tag');
+                    selectedTags.add(tag);
+                    currentPage = 1;
+                    renderTagBar();
+                    renderListAndPagination();
+                    showToast(`已篩選標籤 #${tag}`);
+                    return;
+                }
+
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const action = btn.getAttribute('data-action');
+                const id = btn.getAttribute('data-id');
+                const item = prompts.find(p => p.id === id);
+                if (!item) return;
+
+                if (action === 'copy') {
+                    copyText(item.body);
+                    item.useCount += 1;
+                    item.lastUsedAt = Date.now();
+                    await dbPut(item);
+                    renderListAndPagination();
+                    showToast('已複製！（已更新使用次數）');
+                } else if (action === 'pin') {
+                    item.pinned = !item.pinned;
+                    item.updatedAt = Date.now();
+                    await dbPut(item);
+                    renderAll();
+                    showToast(item.pinned ? '已星號置頂' : '已取消置頂');
+                } else if (action === 'edit') {
+                    openEditModal(id);
+                } else if (action === 'delete') {
+                    pendingDeleteId = id;
+                    els.deleteTargetName.textContent = `「${item.title}」`;
+                    els.deleteModal.classList.remove('hidden');
+                }
+            });
+
+            // Modal 按鈕與表單
+            els.openAddModalBtn.addEventListener('click', openAddModal);
+            els.closeModalBtn.addEventListener('click', closePromptModal);
+            els.cancelModalBtn.addEventListener('click', closePromptModal);
+
+            els.quickCategoryPills.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-pick-cat]');
+                if (btn) els.inputCategory.value = btn.getAttribute('data-pick-cat');
+            });
+
+            els.promptForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const id = els.editPromptId.value.trim();
+                const title = els.inputTitle.value.trim();
+                const category = els.inputCategory.value.trim() || '其他';
+                const tags = parseTagsInput(els.inputTags.value);
+                const body = els.inputBody.value.trim();
+                const pinned = els.inputPinned.checked;
+                if (!title || !body) return;
+
+                const now = Date.now();
+                if (id) {
+                    const idx = prompts.findIndex(p => p.id === id);
+                    if (idx !== -1) {
+                        const updated = attachSearchIndex({
+                            ...prompts[idx],
+                            title, category, tags, body, pinned,
+                            updatedAt: now
+                        });
+                        prompts[idx] = updated;
+                        await dbPut(updated);
+                        showToast('指令已更新');
+                    }
+                } else {
+                    const created = attachSearchIndex({
+                        id: generateId(),
+                        title, category, tags, body, pinned,
+                        useCount: 0,
+                        lastUsedAt: 0,
+                        createdAt: now,
+                        updatedAt: now
+                    });
+                    prompts.unshift(created);
+                    await dbPut(created);
+                    showToast('已新增指令');
+                }
+
+                closePromptModal();
+                renderAll();
+            });
+
+            // 刪除確認
+            els.cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+            els.confirmDeleteBtn.addEventListener('click', async () => {
+                if (!pendingDeleteId) return;
+                await dbDelete(pendingDeleteId);
+                prompts = prompts.filter(p => p.id !== pendingDeleteId);
+                closeDeleteModal();
+                renderAll();
+                showToast('已刪除指令');
+            });
+
+            // 匯入處理（JSON / CSV）
+            els.importFileInput.addEventListener('change', (e) => {
+                const file = e.target.files && e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const text = String(ev.target.result || '');
+                        let parsed = [];
+                        if (file.name.toLowerCase().endsWith('.csv')) {
+                            parsed = parseCSV(text);
+                        } else {
+                            const raw = JSON.parse(text);
+                            if (!Array.isArray(raw)) throw new Error('JSON 必須為陣列');
+                            parsed = raw
+                                .filter(x => x && typeof x === 'object' && x.title && (x.body || x.content))
+                                .map(x => attachSearchIndex({
+                                    id: x.id || generateId(),
+                                    title: x.title,
+                                    category: x.category || '其他',
+                                    tags: Array.isArray(x.tags) ? x.tags : parseTagsInput(x.tags),
+                                    body: x.body || x.content || '',
+                                    pinned: Boolean(x.pinned),
+                                    useCount: Number(x.useCount) || 0,
+                                    lastUsedAt: Number(x.lastUsedAt) || 0,
+                                    updatedAt: Number(x.updatedAt) || Date.now(),
+                                    createdAt: Number(x.createdAt) || Date.now()
+                                }));
+                        }
+
+                        if (parsed.length === 0) {
+                            showToast('檔案中沒有有效的指令資料');
+                            els.importFileInput.value = '';
+                            return;
+                        }
+                        pendingImportData = parsed;
+                        els.importSummaryText.textContent = `已讀取「${file.name}」，內含 ${parsed.length.toLocaleString()} 筆指令。請選擇匯入方式：`;
+                        els.importModal.classList.remove('hidden');
+                    } catch (err) {
+                        console.error('匯入解析錯誤：', err);
+                        showToast('檔案格式錯誤，請選擇正確的 JSON 或 CSV 檔');
+                        els.importFileInput.value = '';
+                    }
+                };
+                reader.readAsText(file, 'utf-8');
+            });
+
+            els.cancelImportBtn.addEventListener('click', closeImportModal);
+
+            els.importMergeBtn.addEventListener('click', async () => {
+                if (!pendingImportData) return;
+                const existingIds = new Set(prompts.map(p => p.id));
+                const existingContent = new Set(prompts.map(p => `${p.title}\n${p.body}`));
+                const toAdd = [];
+
+                pendingImportData.forEach(item => {
+                    const key = `${item.title}\n${item.body}`;
+                    if (!existingIds.has(item.id) && !existingContent.has(key)) {
+                        toAdd.push(item);
+                        existingIds.add(item.id);
+                        existingContent.add(key);
+                    }
+                });
+
+                if (toAdd.length > 0) {
+                    await dbPutBatch(toAdd);
+                    prompts = toAdd.concat(prompts);
+                }
+                closeImportModal();
+                currentPage = 1;
+                renderAll();
+                showToast(`已合併匯入 ${toAdd.length} 筆新指令（自動去重）`);
+            });
+
+            els.importOverwriteBtn.addEventListener('click', async () => {
+                if (!pendingImportData) return;
+                await dbClear();
+                await dbPutBatch(pendingImportData);
+                prompts = pendingImportData.slice();
+                currentCategory = '全部';
+                selectedTags.clear();
+                currentPage = 1;
+                closeImportModal();
+                renderAll();
+                showToast(`已覆蓋還原 ${prompts.length.toLocaleString()} 筆指令`);
+            });
+
+            // 點擊背景與 Esc 關閉 Modal
+            [els.promptModal, els.deleteModal, els.importModal].forEach(m => {
+                m.addEventListener('click', (e) => {
+                    if (e.target === m) {
+                        closePromptModal();
+                        closeDeleteModal();
+                        closeImportModal();
+                    }
+                });
+            });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closePromptModal();
+                    closeDeleteModal();
+                    closeImportModal();
+                }
+            });
+
+            // 啟動應用
+            initApp();
+        })();
+    </script>
+</body>
+</html>
