@@ -2,514 +2,1488 @@
 <html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>AI 指令收集器 Pro</title>
-    <!-- 載入 Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 載入 Google Fonts: Inter 與 Noto Sans TC -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Inter"', '"Noto Sans TC"', 'system-ui', '-apple-system', 'sans-serif'],
-                    },
-                    colors: {
-                        ink: {
-                            900: '#111827', // 深炭灰主文字
-                            700: '#374151', // 次要內文
-                            500: '#6B7280', // 輔助說明
-                        },
-                        surface: {
-                            base: '#FFFFFF',
-                            subtle: '#F8FAFC',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
     <style>
-        /* 自訂極簡捲軸 */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+        /* ===== 基礎重置與設計變數 ===== */
+        :root {
+            --bg-page: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --text-primary: #0f172a;
+            --text-secondary: #334155;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --accent: #0f172a;
+            --accent-hover: #1e293b;
+            --primary-blue: #2563eb;
+            --amber: #d97706;
+            --amber-bg: #fef3c7;
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --danger-border: #fecaca;
+            --success: #059669;
+            --radius-sm: 6px;
+            --radius-md: 10px;
+            --radius-lg: 14px;
+            --radius-full: 9999px;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+            --shadow-lg: 0 16px 36px rgba(15, 23, 42, 0.16);
         }
-        ::-webkit-scrollbar-track {
-            background: #F8FAFC;
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
-        ::-webkit-scrollbar-thumb {
-            background: #CBD5E1;
+
+        html, body {
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+            font-size: 15px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        button, input, select, textarea {
+            font-family: inherit;
+            font-size: inherit;
+            color: inherit;
+        }
+
+        svg {
+            display: inline-block;
+            flex-shrink: 0;
+            vertical-align: middle;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ===== 頂部導覽列 ===== */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .header-inner {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: var(--radius-md);
+            background: var(--accent);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.25;
+            letter-spacing: -0.01em;
+        }
+
+        .brand-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.3;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+        }
+
+        /* ===== 按鈕系統 ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            border-radius: var(--radius-md);
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.05s;
+            white-space: nowrap;
+            line-height: 1.2;
+            min-height: 36px;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border-color: var(--border-strong);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: #ffffff;
+            border-color: var(--danger);
+        }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+
+        .btn-danger-outline {
+            background: var(--danger-bg);
+            color: var(--danger);
+            border-color: var(--danger-border);
+        }
+
+        .btn-danger-outline:hover {
+            background: #fee2e2;
+        }
+
+        .btn-icon {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: var(--radius-sm);
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+        }
+
+        .btn-icon:hover {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+        }
+
+        .btn-icon.pin-active {
+            color: var(--amber);
+        }
+
+        .btn-icon.danger:hover {
+            background: var(--danger-bg);
+            color: var(--danger);
+        }
+
+        /* ===== 下拉選單（備份 / 工具） ===== */
+        .dropdown-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            width: 240px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+            padding: 6px;
+            z-index: 40;
+        }
+
+        .dropdown-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 10px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            text-align: left;
+            transition: background-color 0.12s, color 0.12s;
+        }
+
+        .dropdown-item:hover {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+        }
+
+        .dropdown-item.danger {
+            color: var(--danger);
+        }
+
+        .dropdown-item.danger:hover {
+            background: var(--danger-bg);
+        }
+
+        .dropdown-divider {
+            height: 1px;
+            background: var(--border-color);
+            margin: 5px 4px;
+        }
+
+        /* ===== 主容器 ===== */
+        .main-container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 16px;
+            padding-bottom: 48px;
+        }
+
+        /* ===== 搜尋與篩選控制區 ===== */
+        .controls-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 14px;
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .search-sort-row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .search-box {
+            position: relative;
+            flex: 1 1 260px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 36px 10px 38px;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .search-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+        }
+
+        .clear-search-btn {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 28px;
+            height: 28px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-sm);
+        }
+
+        .clear-search-btn:hover {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+        }
+
+        .select-control {
+            padding: 9px 12px;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 500;
+            outline: none;
+            cursor: pointer;
+            min-height: 40px;
+        }
+
+        .select-control:focus {
+            border-color: var(--accent);
+        }
+
+        /* 分類列 */
+        .pill-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .pill-row::-webkit-scrollbar {
+            height: 4px;
+        }
+
+        .pill-row::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
             border-radius: 9999px;
         }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94A3B8;
+
+        .pill {
+            flex-shrink: 0;
+            padding: 6px 12px;
+            font-size: 13px;
+            font-weight: 500;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--border-strong);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.15s;
+            white-space: nowrap;
         }
-        /* 隱藏水平捲軸但保留滑動 */
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
+
+        .pill:hover {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
         }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
+
+        .pill.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+
+        /* 標籤篩選區 */
+        .tags-filter-section {
+            border-top: 1px solid var(--border-color);
+            padding-top: 10px;
+        }
+
+        .tags-filter-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .tags-filter-title {
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .text-link-btn {
+            background: none;
+            border: none;
+            color: var(--primary-blue);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 2px 4px;
+        }
+
+        .text-link-btn:hover {
+            text-decoration: underline;
+        }
+
+        .tags-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .tag-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 500;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background: var(--bg-page);
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.12s;
+        }
+
+        .tag-chip:hover {
+            border-color: var(--border-strong);
+            background: var(--bg-subtle);
+        }
+
+        .tag-chip.active {
+            background: #dbeafe;
+            border-color: #93c5fd;
+            color: #1e40af;
+            font-weight: 600;
+        }
+
+        .tag-count {
+            font-size: 11px;
+            opacity: 0.7;
+        }
+
+        /* 結果統計與分頁資訊列 */
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .status-highlight {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        /* ===== 卡片網格 ===== */
+        .prompt-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 14px;
+        }
+
+        @media (max-width: 640px) {
+            .prompt-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .prompt-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: var(--shadow-sm);
+            transition: border-color 0.15s, box-shadow 0.2s, background-color 0.3s;
+        }
+
+        .prompt-card:hover {
+            border-color: var(--border-strong);
+            box-shadow: var(--shadow-md);
+        }
+
+        .prompt-card.pinned {
+            border-color: #fcd34d;
+            background: linear-gradient(180deg, #fffbeb 0%, #ffffff 48px);
+        }
+
+        .prompt-card.highlight-pulse {
+            animation: cardHighlight 1.6s ease;
+        }
+
+        @keyframes cardHighlight {
+            0% {
+                border-color: var(--primary-blue);
+                box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.2);
+                background-color: #eff6ff;
+            }
+            100% {
+                border-color: var(--border-color);
+                box-shadow: var(--shadow-sm);
+                background-color: var(--bg-card);
+            }
+        }
+
+        .card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .card-badges {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            line-height: 1.4;
+        }
+
+        .badge-category {
+            background: var(--bg-subtle);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+
+        .badge-tool {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #dbeafe;
+        }
+
+        .badge-pin {
+            background: var(--amber-bg);
+            color: var(--amber);
+            border: 1px solid #fde68a;
+        }
+
+        .card-quick-actions {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+            line-height: 1.35;
+            cursor: pointer;
+            word-break: break-word;
+        }
+
+        .card-title:hover {
+            color: var(--primary-blue);
+        }
+
+        .card-body {
+            background: var(--bg-page);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            font-size: 13.5px;
+            color: var(--text-secondary);
+            line-height: 1.55;
+            white-space: pre-wrap;
+            word-break: break-word;
+            max-height: 140px;
+            overflow-y: auto;
+            cursor: text;
+        }
+
+        .card-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .card-tag-item {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            background: var(--bg-subtle);
+            padding: 2px 7px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+        }
+
+        .card-tag-item:hover {
+            color: var(--text-primary);
+            background: #e2e8f0;
+        }
+
+        .card-meta {
+            margin-top: 10px;
+            font-size: 11.5px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .card-footer {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-footer .btn-copy {
+            flex: 1;
+        }
+
+        /* ===== 空狀態 ===== */
+        .empty-state {
+            background: var(--bg-card);
+            border: 1px dashed var(--border-strong);
+            border-radius: var(--radius-lg);
+            padding: 48px 20px;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .empty-state h3 {
+            font-size: 16px;
+            color: var(--text-primary);
+            margin-top: 12px;
+            margin-bottom: 4px;
+        }
+
+        .empty-state p {
+            font-size: 13.5px;
+            margin-bottom: 16px;
+        }
+
+        /* ===== 分頁列 ===== */
+        .pagination {
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+        }
+
+        .page-info {
+            font-size: 13px;
+            color: var(--text-secondary);
+            font-weight: 500;
+            padding: 0 6px;
+        }
+
+        /* ===== Modal 彈窗系統 ===== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(2px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-dialog {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            width: 100%;
+            max-width: 600px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .modal-dialog.modal-sm {
+            max-width: 400px;
+        }
+
+        .modal-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--bg-card);
+            flex-shrink: 0;
+        }
+
+        .modal-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .modal-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .unsaved-badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: var(--radius-full);
+            background: var(--amber-bg);
+            color: var(--amber);
+            border: 1px solid #fde68a;
+        }
+
+        .modal-form {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
+        }
+
+        .modal-body {
+            padding: 16px 18px;
+            overflow-y: auto;
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .modal-footer {
+            padding: 12px 18px;
+            border-top: 1px solid var(--border-color);
+            background: var(--bg-card);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .modal-footer-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        /* 表單欄位 */
+        .form-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 520px) {
+            .form-row-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-label-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .required-mark {
+            color: var(--danger);
+        }
+
+        .form-hint {
+            font-size: 11.5px;
+            color: var(--text-muted);
+        }
+
+        /* 編輯框快捷工具列（複製 / 貼上 / 清空） */
+        .textarea-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .textarea-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .btn-mini {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 4px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            cursor: pointer;
+            line-height: 1.2;
+            min-height: 28px;
+            transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+        }
+
+        .btn-mini:hover {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
+        }
+
+        .btn-mini.success {
+            background: #ecfdf5;
+            border-color: #6ee7b7;
+            color: var(--success);
+        }
+
+        .btn-mini.danger-hover:hover {
+            background: var(--danger-bg);
+            border-color: var(--danger-border);
+            color: var(--danger);
+        }
+
+        .form-input, .form-textarea {
+            width: 100%;
+            padding: 9px 12px;
+            border: 1px solid var(--border-strong);
+            border-radius: var(--radius-md);
+            background: var(--bg-card);
+            color: var(--text-primary);
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .form-input:focus, .form-textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+        }
+
+        .form-textarea {
+            min-height: 120px;
+            max-height: 450px;
+            line-height: 1.55;
+            resize: vertical;
+            overflow-y: hidden;
+        }
+
+        .modal-meta-box {
+            background: var(--bg-page);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        @media (max-width: 480px) {
+            .modal-meta-box {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .modal-meta-box strong {
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .checkbox-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13.5px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        /* ===== Toast 提示 ===== */
+        .toast {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%) translateY(16px);
+            background: var(--accent);
+            color: #ffffff;
+            padding: 10px 18px;
+            border-radius: var(--radius-full);
+            font-size: 13.5px;
+            font-weight: 600;
+            box-shadow: var(--shadow-lg);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 200;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
         }
     </style>
 </head>
-<body class="bg-surface-subtle text-ink-900 antialiased min-h-screen flex flex-col">
+<body>
 
     <!-- 頂部導覽列 -->
-    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-            <!-- 網站標題與總筆數 -->
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-ink-900 text-white flex items-center justify-center shrink-0 shadow-sm">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="4 17 10 11 4 5"></polyline>
+                        <line x1="12" y1="19" x2="20" y2="19"></line>
                     </svg>
                 </div>
                 <div>
-                    <div class="flex items-center gap-2">
-                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-ink-900 leading-tight">AI 指令收集器</h1>
-                        <span class="px-1.5 py-0.5 text-[10px] font-bold tracking-wide uppercase bg-ink-900 text-white rounded">Pro</span>
-                    </div>
-                    <p id="totalStatsText" class="text-xs text-ink-500">載入 IndexedDB 中...</p>
+                    <h1 class="brand-title">AI 指令收集器 Pro</h1>
+                    <p id="headerCountText" class="brand-subtitle">載入中...</p>
                 </div>
             </div>
 
-            <!-- 操作工具按鈕 -->
-            <div class="flex items-center gap-2">
-                <!-- 備份與進階工具選單 -->
-                <div class="relative">
-                    <button id="toolsMenuBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-ink-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 active:bg-gray-100 transition-colors cursor-pointer">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
-                        </svg>
-                        <span>備份 / 工具</span>
-                    </button>
+            <div class="header-actions">
+                <button type="button" id="toolsMenuBtn" class="btn btn-secondary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                    <span>備份 / 工具</span>
+                </button>
 
-                    <!-- 下拉選單 -->
-                    <div id="toolsDropdown" class="hidden absolute right-0 mt-2 w-60 bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 z-40">
-                        <div class="px-3 py-1.5 text-[11px] font-semibold text-ink-500 uppercase tracking-wider">匯出備份</div>
-                        <button id="exportJsonBtn" type="button" class="w-full text-left px-3.5 py-2 text-sm text-ink-700 hover:bg-gray-50 flex items-center gap-2.5 cursor-pointer">
-                            <svg class="w-4 h-4 text-ink-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                            匯出 JSON 備份檔
-                        </button>
-                        <button id="exportCsvBtn" type="button" class="w-full text-left px-3.5 py-2 text-sm text-ink-700 hover:bg-gray-50 flex items-center gap-2.5 cursor-pointer">
-                            <svg class="w-4 h-4 text-ink-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                            匯出 CSV（Excel 可開）
-                        </button>
-
-                        <div class="my-1 border-t border-gray-100"></div>
-                        <div class="px-3 py-1.5 text-[11px] font-semibold text-ink-500 uppercase tracking-wider">匯入還原</div>
-                        <button id="importTriggerBtn" type="button" class="w-full text-left px-3.5 py-2 text-sm text-ink-700 hover:bg-gray-50 flex items-center gap-2.5 cursor-pointer">
-                            <svg class="w-4 h-4 text-ink-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                            匯入 JSON / CSV 檔案
-                        </button>
-                        <input type="file" id="importFileInput" accept=".json,.csv,application/json,text/csv" class="hidden">
-
-                        <div class="my-1 border-t border-gray-100"></div>
-                        <div class="px-3 py-1.5 text-[11px] font-semibold text-ink-500 uppercase tracking-wider">效能測試</div>
-                        <button id="generateBenchmarkBtn" type="button" class="w-full text-left px-3.5 py-2 text-sm text-ink-700 hover:bg-gray-50 flex items-center gap-2.5 cursor-pointer">
-                            <svg class="w-4 h-4 text-ink-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-                            產生 1,200 筆測試資料
-                        </button>
-                        <button id="clearBenchmarkBtn" type="button" class="w-full text-left px-3.5 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2.5 cursor-pointer">
-                            <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                            清除測試資料
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 新增指令 -->
-                <button id="openAddModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-ink-900 border border-ink-900 rounded-lg hover:bg-gray-800 active:bg-black transition-colors cursor-pointer shadow-sm">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                <button type="button" id="openAddModalBtn" class="btn btn-primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
                     </svg>
                     <span>新增指令</span>
                 </button>
+
+                <!-- 備份與工具下拉選單 -->
+                <div id="toolsDropdown" class="dropdown-menu hidden">
+                    <button type="button" id="exportJsonBtn" class="dropdown-item">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                        <span>匯出 JSON 備份</span>
+                    </button>
+                    <button type="button" id="exportCsvBtn" class="dropdown-item">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="8" y1="13" x2="16" y2="13"></line><line x1="8" y1="17" x2="16" y2="17"></line></svg>
+                        <span>匯出 CSV 備份 (Excel)</span>
+                    </button>
+                    <button type="button" id="importTriggerBtn" class="dropdown-item">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                        <span>匯入 JSON / CSV</span>
+                    </button>
+                    <div class="dropdown-divider"></div>
+                    <button type="button" id="generateDemoBtn" class="dropdown-item">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                        <span>產生 1,200 筆效能測試資料</span>
+                    </button>
+                    <button type="button" id="clearDemoBtn" class="dropdown-item danger">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+                        <span>清除效能測試資料</span>
+                    </button>
+                </div>
+                <input type="file" id="importFileInput" accept=".json,.csv,application/json,text/csv" class="hidden">
             </div>
         </div>
     </header>
 
-    <!-- 主要內容區域 -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
-
-        <!-- 搜尋、分類、排序與多標籤篩選面板 -->
-        <section class="bg-white border border-gray-200 rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
-            <!-- 搜尋列與排序 -->
-            <div class="flex flex-col sm:flex-row gap-3">
-                <div class="relative flex-1">
-                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-gray-400">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"></path>
-                        </svg>
-                    </div>
-                    <input
-                        type="text"
-                        id="searchInput"
-                        placeholder="搜尋標題、標籤、分類或指令內容（自動防抖 150ms）..."
-                        class="w-full pl-11 pr-10 py-2.5 text-sm sm:text-base bg-surface-subtle border border-gray-300 rounded-xl text-ink-900 placeholder-gray-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-ink-900 focus:border-ink-900 transition-all"
-                    >
-                    <button id="clearSearchBtn" type="button" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-ink-900 cursor-pointer" title="清除搜尋">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+    <!-- 主要內容區 -->
+    <main class="main-container">
+        <!-- 搜尋、排序與分類/標籤篩選 -->
+        <section class="controls-panel">
+            <div class="search-sort-row">
+                <div class="search-box">
+                    <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="8"></circle>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                    <input type="text" id="searchInput" class="search-input" placeholder="即時搜尋標題、分類、工具、標籤或指令內容...">
+                    <button type="button" id="clearSearchBtn" class="clear-search-btn hidden" title="清除搜尋">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
                         </svg>
                     </button>
                 </div>
 
-                <!-- 排序選單 -->
-                <div class="flex items-center gap-2 shrink-0">
-                    <label for="sortSelect" class="sr-only">排序方式</label>
-                    <select id="sortSelect" class="w-full sm:w-auto px-3 py-2.5 text-sm font-medium bg-white border border-gray-300 rounded-xl text-ink-900 focus:outline-none focus:ring-2 focus:ring-ink-900 cursor-pointer">
-                        <option value="default">排序：置頂＋最新修改</option>
-                        <option value="recent">排序：最近使用</option>
-                        <option value="popular">排序：最常使用</option>
-                        <option value="title">排序：標題 A-Z</option>
-                    </select>
-                </div>
+                <select id="sortSelect" class="select-control" title="排序方式">
+                    <option value="lastUsed">排序：最近使用</option>
+                    <option value="useCount">排序：最常使用</option>
+                    <option value="updatedAt">排序：最近更新</option>
+                    <option value="createdAt">排序：最新建立</option>
+                </select>
+
+                <select id="pageSizeSelect" class="select-control" title="每頁顯示筆數">
+                    <option value="20">每頁 20 筆</option>
+                    <option value="30" selected>每頁 30 筆</option>
+                    <option value="50">每頁 50 筆</option>
+                    <option value="100">每頁 100 筆</option>
+                </select>
             </div>
 
-            <!-- 單一分類篩選列 -->
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="categoryFilterBar">
-                <!-- 由 JS 動態生成 -->
-            </div>
+            <!-- 分類篩選列 -->
+            <div id="categoryFilterBar" class="pill-row"></div>
 
-            <!-- 多標籤篩選區（AND 交集） -->
-            <div class="pt-3 border-t border-gray-100">
-                <div class="flex items-center justify-between gap-2 mb-2">
-                    <div class="flex items-center gap-2">
-                        <span class="text-xs font-semibold text-ink-700">標籤篩選（可多選・交集）</span>
-                        <span id="selectedTagCountBadge" class="hidden px-2 py-0.5 text-[11px] font-medium bg-ink-900 text-white rounded-full"></span>
+            <!-- 多標籤交集篩選（可收合） -->
+            <div id="tagsFilterSection" class="tags-filter-section hidden">
+                <div class="tags-filter-header">
+                    <span class="tags-filter-title">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
+                        <span>標籤交集篩選（AND）</span>
+                        <span id="selectedTagsHint" style="color: var(--primary-blue);"></span>
+                    </span>
+                    <div style="display:flex; gap:10px; align-items:center;">
+                        <button type="button" id="clearTagsBtn" class="text-link-btn hidden">清除已選標籤</button>
+                        <button type="button" id="toggleTagsBtn" class="text-link-btn">收合</button>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button id="toggleTagExpandBtn" type="button" class="hidden text-xs font-medium text-ink-500 hover:text-ink-900 cursor-pointer">展開全部標籤</button>
-                        <button id="clearAllFiltersBtn" type="button" class="hidden text-xs font-medium text-red-600 hover:text-red-700 cursor-pointer">清除所有篩選</button>
-                    </div>
                 </div>
-                <div id="tagFilterBar" class="flex flex-wrap gap-1.5">
-                    <!-- 由 JS 動態生成 -->
-                </div>
+                <div id="tagsFilterList" class="tags-list"></div>
             </div>
         </section>
 
-        <!-- 頂部分頁與筆數資訊 -->
-        <section class="flex flex-wrap items-center justify-between gap-3 px-1">
-            <div class="flex items-center gap-2 text-xs sm:text-sm text-ink-700">
-                <span id="topRangeInfo" class="font-medium">顯示 0–0 筆</span>
-                <span class="text-gray-300">|</span>
-                <span id="topTotalInfo" class="text-ink-500">符合 0 筆</span>
-                <span id="searchTimeBadge" class="hidden text-[11px] text-ink-500 bg-gray-100 px-1.5 py-0.5 rounded"></span>
-            </div>
+        <!-- 狀態資訊列 -->
+        <div class="status-bar">
+            <div id="resultSummary">顯示 0 筆結果</div>
+            <div id="searchPerfHint">IndexedDB 本地儲存</div>
+        </div>
 
-            <div class="flex items-center gap-3">
-                <div class="flex items-center gap-1.5 text-xs text-ink-500">
-                    <span>每頁</span>
-                    <select id="pageSizeSelect" class="px-2 py-1 text-xs font-medium bg-white border border-gray-300 rounded-lg text-ink-900 focus:outline-none focus:ring-1 focus:ring-ink-900 cursor-pointer">
-                        <option value="20">20</option>
-                        <option value="30" selected>30</option>
-                        <option value="50">50</option>
-                        <option value="100">100</option>
-                    </select>
-                    <span>筆</span>
-                </div>
-                <div id="topPagination" class="hidden sm:flex items-center gap-1">
-                    <!-- 由 JS 動態生成 -->
-                </div>
-            </div>
+        <!-- 卡片列表 -->
+        <section id="promptGrid" class="prompt-grid"></section>
+
+        <!-- 空狀態 -->
+        <section id="emptyState" class="empty-state hidden">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="color:#94a3b8;">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <h3>找不到符合的指令</h3>
+            <p>請嘗試調整搜尋關鍵字、取消部分標籤或分類篩選。</p>
+            <button type="button" id="resetFiltersBtn" class="btn btn-secondary">重設所有篩選</button>
         </section>
 
-        <!-- 指令卡片清單網格 -->
-        <section id="promptGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            <!-- 由 JS 動態生成卡片 -->
-        </section>
-
-        <!-- 空狀態顯示 -->
-        <section id="emptyState" class="hidden flex-col items-center justify-center py-16 px-4 text-center bg-white border border-dashed border-gray-300 rounded-2xl">
-            <div class="w-12 h-12 rounded-full bg-gray-100 text-gray-400 flex items-center justify-center mb-3">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"></path>
-                </svg>
-            </div>
-            <h3 class="text-base font-semibold text-ink-900 mb-1">找不到符合條件的指令</h3>
-            <p class="text-sm text-ink-500 mb-4">試試看減少篩選標籤、調整搜尋關鍵字，或新增一筆指令。</p>
-            <button id="emptyResetBtn" type="button" class="px-4 py-2 text-sm font-medium text-ink-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">
-                清除所有篩選
-            </button>
-        </section>
-
-        <!-- 底部分頁控制列 -->
-        <section id="bottomPaginationBar" class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2 pb-4">
-            <div id="bottomRangeInfo" class="text-xs sm:text-sm text-ink-500">顯示 0–0 筆 / 共 0 筆</div>
-            <div id="bottomPagination" class="flex items-center gap-1 flex-wrap justify-center">
-                <!-- 由 JS 動態生成 -->
-            </div>
-        </section>
-
+        <!-- 分頁控制 -->
+        <nav id="paginationBar" class="pagination hidden" aria-label="分頁導覽">
+            <button type="button" id="prevPageBtn" class="btn btn-secondary">上一頁</button>
+            <span id="pageInfoText" class="page-info">第 1 / 1 頁</span>
+            <button type="button" id="nextPageBtn" class="btn btn-secondary">下一頁</button>
+        </nav>
     </main>
 
-    <!-- 頁尾 -->
-    <footer class="bg-white border-t border-gray-200 py-4 mt-auto">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-ink-500">
-            <p>資料儲存於本地瀏覽器 <strong>IndexedDB</strong>（支援數千筆高速檢索），建議定期透過右上角匯出 JSON / CSV 備份。</p>
-            <p>AI 指令收集器 Pro</p>
-        </div>
-    </footer>
-
-    <!-- 新增 / 編輯指令 Modal -->
-    <div id="promptModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]">
-        <div class="bg-white w-full max-w-lg rounded-2xl border border-gray-200 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
-            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-                <h2 id="modalTitle" class="text-lg font-bold text-ink-900">新增指令</h2>
-                <button id="closeModalBtn" type="button" class="p-1.5 text-gray-400 hover:text-ink-900 rounded-lg hover:bg-gray-100 cursor-pointer" title="關閉">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+    <!-- ===== 1. 新增 / 編輯指令 Modal（唯一一份） ===== -->
+    <div id="promptModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <div class="modal-title-wrap">
+                    <h2 id="modalTitle" class="modal-title">新增指令</h2>
+                    <span id="unsavedBadge" class="unsaved-badge hidden">尚未儲存變更</span>
+                </div>
+                <button type="button" id="closeModalBtn" class="btn-icon" title="關閉 (Esc)">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
                     </svg>
                 </button>
             </div>
 
-            <form id="promptForm" class="p-6 space-y-4 overflow-y-auto">
-                <input type="hidden" id="editPromptId">
+            <form id="promptForm" class="modal-form">
+                <div class="modal-body">
+                    <input type="hidden" id="editPromptId">
 
-                <div>
-                    <label for="inputTitle" class="block text-sm font-semibold text-ink-900 mb-1.5">
-                        標題 <span class="text-red-500">*</span>
-                    </label>
-                    <input type="text" id="inputTitle" required placeholder="例如：韓系女團流暢律動" class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-300 rounded-lg text-ink-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ink-900">
+                    <!-- 唯讀中繼資料（僅編輯模式顯示） -->
+                    <div id="editMetaBox" class="modal-meta-box hidden">
+                        <div>建立時間：<strong id="metaCreatedAt">-</strong></div>
+                        <div>最後編輯：<strong id="metaUpdatedAt">-</strong></div>
+                        <div>最近使用：<strong id="metaLastUsedAt">-</strong></div>
+                        <div>使用次數：<strong id="metaUseCount">0 次</strong></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="inputTitle" class="form-label">標題 <span class="required-mark">*</span></label>
+                        <input type="text" id="inputTitle" class="form-input" required placeholder="例如：韓系女團流暢律動">
+                    </div>
+
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="inputCategory" class="form-label">分類 <span class="required-mark">*</span></label>
+                            <input type="text" id="inputCategory" class="form-input" list="categoryOptions" required placeholder="選擇或輸入新分類">
+                            <datalist id="categoryOptions">
+                                <option value="跳舞動作">
+                                <option value="運鏡特效">
+                                <option value="服裝造型">
+                                <option value="場景氛圍">
+                                <option value="角色設定">
+                            </datalist>
+                        </div>
+                        <div class="form-group">
+                            <label for="inputTool" class="form-label">適用工具</label>
+                            <input type="text" id="inputTool" class="form-input" list="toolOptions" placeholder="例如：即夢 AI、Kling、Gemini">
+                            <datalist id="toolOptions">
+                                <option value="即夢 AI">
+                                <option value="Kling">
+                                <option value="Gemini">
+                                <option value="Veo">
+                                <option value="Runway">
+                            </datalist>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-label-row">
+                            <label for="inputTags" class="form-label">標籤（以逗號分隔）</label>
+                            <span class="form-hint">可點擊下方既有標籤快速切換</span>
+                        </div>
+                        <input type="text" id="inputTags" class="form-input" placeholder="例如：女團舞, 卡點, 全身鏡">
+                        <div id="modalTagChips" class="tags-list" style="margin-top:4px;"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="textarea-toolbar">
+                            <div style="display:flex; align-items:baseline; gap:8px;">
+                                <label for="inputBody" class="form-label">指令內容 <span class="required-mark">*</span></label>
+                                <span id="bodyCharCount" class="form-hint" style="font-weight:600;">0 字</span>
+                            </div>
+                            <div class="textarea-actions">
+                                <button type="button" id="copyBodyBtn" class="btn-mini" title="複製編輯框內容">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                                    <span id="copyBodyBtnText">複製</span>
+                                </button>
+                                <button type="button" id="pasteBodyBtn" class="btn-mini" title="從剪貼簿貼上至游標處">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>
+                                    <span>貼上</span>
+                                </button>
+                                <button type="button" id="clearBodyBtn" class="btn-mini danger-hover" title="清空指令內容">
+                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>
+                                    <span>清空</span>
+                                </button>
+                            </div>
+                        </div>
+                        <textarea id="inputBody" class="form-textarea" required rows="4" placeholder="請輸入完整的 AI 提示詞 / 指令內容..."></textarea>
+                    </div>
+
+                    <div class="form-label-row" style="flex-wrap:wrap; padding-top:2px;">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="inputPinned">
+                            <span>星號置頂（優先顯示在最前方）</span>
+                        </label>
+                        <span class="form-hint">快捷鍵：Ctrl / Cmd + Enter 儲存</span>
+                    </div>
                 </div>
 
-                <div>
-                    <label for="inputCategory" class="block text-sm font-semibold text-ink-900 mb-1.5">
-                        分類 <span class="text-red-500">*</span>
-                    </label>
-                    <input type="text" id="inputCategory" required list="categorySuggestions" placeholder="選擇或自行輸入新分類..." class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-300 rounded-lg text-ink-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ink-900">
-                    <datalist id="categorySuggestions"></datalist>
-                    <div id="quickCategoryPills" class="flex flex-wrap gap-1.5 mt-2"></div>
-                </div>
-
-                <div>
-                    <label for="inputTags" class="block text-sm font-semibold text-ink-900 mb-1.5">
-                        標籤（多選） <span class="text-xs font-normal text-ink-500">以逗號或空白分隔</span>
-                    </label>
-                    <input type="text" id="inputTags" placeholder="例如：女團 卡點 固定鏡頭 即夢AI" class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-300 rounded-lg text-ink-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ink-900">
-                </div>
-
-                <div>
-                    <label for="inputBody" class="block text-sm font-semibold text-ink-900 mb-1.5">
-                        指令內容 <span class="text-red-500">*</span>
-                    </label>
-                    <textarea id="inputBody" required rows="5" placeholder="請輸入完整的 AI 提示詞 / 指令內容..." class="w-full px-3.5 py-2.5 text-sm bg-white border border-gray-300 rounded-lg text-ink-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-ink-900 leading-relaxed resize-y"></textarea>
-                </div>
-
-                <div class="pt-1">
-                    <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-                        <input type="checkbox" id="inputPinned" class="w-4 h-4 rounded border-gray-300 text-ink-900 focus:ring-ink-900 cursor-pointer">
-                        <span class="text-sm text-ink-700 font-medium">標記為星號置頂（優先顯示在最前方）</span>
-                    </label>
-                </div>
-
-                <div class="pt-4 border-t border-gray-100 flex items-center justify-end gap-2.5">
-                    <button type="button" id="cancelModalBtn" class="px-4 py-2 text-sm font-medium text-ink-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">取消</button>
-                    <button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-ink-900 rounded-lg hover:bg-gray-800 cursor-pointer shadow-sm">儲存指令</button>
+                <div class="modal-footer">
+                    <div>
+                        <button type="button" id="duplicateAsNewBtn" class="btn btn-secondary hidden">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                            <span>另存為新指令</span>
+                        </button>
+                    </div>
+                    <div class="modal-footer-right">
+                        <button type="button" id="cancelModalBtn" class="btn btn-secondary">取消</button>
+                        <button type="submit" id="saveModalBtn" class="btn btn-primary">儲存指令</button>
+                    </div>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- 刪除確認 Modal -->
-    <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]">
-        <div class="bg-white w-full max-w-sm rounded-2xl border border-gray-200 shadow-2xl p-6 text-center">
-            <div class="w-11 h-11 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
-                </svg>
+    <!-- ===== 2. 刪除確認 Modal ===== -->
+    <div id="deleteModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title">確定刪除這筆指令？</h3>
             </div>
-            <h3 class="text-base font-bold text-ink-900 mb-1">確定要刪除這筆指令嗎？</h3>
-            <p id="deleteTargetName" class="text-sm text-ink-500 mb-5 break-words"></p>
-            <div class="flex items-center justify-center gap-2.5">
-                <button id="cancelDeleteBtn" type="button" class="flex-1 px-4 py-2 text-sm font-medium text-ink-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer">取消</button>
-                <button id="confirmDeleteBtn" type="button" class="flex-1 px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 cursor-pointer">確定刪除</button>
+            <div class="modal-body">
+                <p id="deleteTargetName" style="font-size:14px; color:var(--text-secondary); word-break:break-word;"></p>
             </div>
-        </div>
-    </div>
-
-    <!-- 匯入還原選項 Modal -->
-    <div id="importModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]">
-        <div class="bg-white w-full max-w-md rounded-2xl border border-gray-200 shadow-2xl p-6">
-            <h3 class="text-lg font-bold text-ink-900 mb-2">匯入備份檔案</h3>
-            <p id="importSummaryText" class="text-sm text-ink-700 mb-5 leading-relaxed"></p>
-            <div class="space-y-2.5">
-                <button id="importMergeBtn" type="button" class="w-full px-4 py-2.5 text-sm font-medium text-white bg-ink-900 rounded-lg hover:bg-gray-800 cursor-pointer text-left flex items-center justify-between">
-                    <span>合併資料（依 ID 與內容去重）</span>
-                    <span class="text-xs text-gray-300">推薦</span>
-                </button>
-                <button id="importOverwriteBtn" type="button" class="w-full px-4 py-2.5 text-sm font-medium text-red-600 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 cursor-pointer text-left">
-                    覆蓋全部（清空現有並還原成備份檔）
-                </button>
-                <button id="cancelImportBtn" type="button" class="w-full px-4 py-2 text-sm font-medium text-ink-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 cursor-pointer mt-1">
-                    取消
-                </button>
+            <div class="modal-footer">
+                <div class="modal-footer-right">
+                    <button type="button" id="cancelDeleteBtn" class="btn btn-secondary">取消</button>
+                    <button type="button" id="confirmDeleteBtn" class="btn btn-danger">確定刪除</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Toast 通知提示 -->
-    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
-        <div class="px-4 py-2.5 rounded-full bg-ink-900 text-white text-sm font-medium shadow-lg flex items-center gap-2 whitespace-nowrap">
-            <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-            </svg>
-            <span id="toastMessage">已複製！</span>
+    <!-- ===== 3. 未儲存變更確認 Modal ===== -->
+    <div id="unsavedModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title">尚未儲存變更</h3>
+            </div>
+            <div class="modal-body">
+                <p style="font-size:14px; color:var(--text-secondary);">您編輯的內容尚未儲存，確定要放棄修改並關閉視窗嗎？</p>
+            </div>
+            <div class="modal-footer">
+                <div class="modal-footer-right">
+                    <button type="button" id="keepEditingBtn" class="btn btn-secondary">繼續編輯</button>
+                    <button type="button" id="discardChangesBtn" class="btn btn-danger">放棄修改</button>
+                </div>
+            </div>
         </div>
+    </div>
+
+    <!-- ===== 4. 匯入確認 Modal ===== -->
+    <div id="importModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title">匯入備份資料</h3>
+            </div>
+            <div class="modal-body">
+                <p id="importSummaryText" style="font-size:14px; color:var(--text-secondary);"></p>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                    <button type="button" id="importMergeBtn" class="btn btn-primary" style="justify-content:flex-start;">合併去重（保留現有，加入新指令）</button>
+                    <button type="button" id="importOverwriteBtn" class="btn btn-danger-outline" style="justify-content:flex-start;">覆蓋全部（完全還原為此備份檔）</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <div class="modal-footer-right">
+                    <button type="button" id="cancelImportBtn" class="btn btn-secondary">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知 -->
+    <div id="toast" class="toast" role="status" aria-live="polite">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span id="toastMessage">已複製！</span>
     </div>
 
     <script>
         (function () {
             'use strict';
 
-            // ===== 常數與設定 =====
+            // ===== 常數設定 =====
             const DB_NAME = 'PromptCollectorDB';
             const DB_VERSION = 1;
             const STORE_NAME = 'prompts';
-            const LEGACY_LS_KEY = 'ai_prompt_collector_data_v1';
-            const DEFAULT_CATEGORIES = ['跳舞動作', '短影音運鏡', '商業攝影', '文案生成', '其他'];
-            const BENCHMARK_PREFIX = 'bench_';
-            const MAX_VISIBLE_TAGS = 18;
+            const LEGACY_STORAGE_KEY = 'ai_prompt_collector_data_v1';
 
-            // 初始 5 筆實用範例指令
-            const INITIAL_SAMPLES = [
+            // 預設 3 筆繁體中文範例指令
+            const INITIAL_PROMPTS = [
                 {
-                    id: 'sample_dance_01',
+                    id: 'sample-dance-01',
                     title: '韓系女團流暢律動',
                     category: '跳舞動作',
-                    tags: ['韓系', '女團', '卡點', '固定鏡頭', '即夢AI'],
+                    tool: '即夢 AI',
+                    tags: ['女團舞', '卡點', '波浪律動', '全身鏡'],
                     body: '一位年輕舞者在明亮簡約的練舞室中跳著俐落的韓系女團現代舞。動作包含精準的卡點、流暢的波浪律動（body wave）、輕盈的轉身與頭髮隨節奏自然飄逸。全身入鏡，動作連貫無變形，高幀率絲滑質感，自然柔和的室內採光。',
                     pinned: true,
-                    useCount: 12,
-                    lastUsedAt: Date.now() - 3600 * 1000,
-                    createdAt: Date.now() - 86400 * 1000 * 5,
-                    updatedAt: Date.now() - 3600 * 1000
-                },
-                {
-                    id: 'sample_dance_02',
-                    title: '街頭 Hip-Hop 爆發力舞步',
-                    category: '跳舞動作',
-                    tags: ['Hip-Hop', '街舞', '低角度', '霓虹夜景'],
-                    body: '舞者在夜晚微濕的城市街頭跳著充滿爆發力的 Hip-Hop 自由律動。結合乾淨俐落的 Locking 定格動作、快速腳步移動與自然肩膀震動。低角度仰拍強化氣勢，背景有柔和的街燈與霓虹散景，4K 寫實電影質感。',
-                    pinned: false,
-                    useCount: 7,
-                    lastUsedAt: Date.now() - 7200 * 1000,
-                    createdAt: Date.now() - 86400 * 1000 * 4,
-                    updatedAt: Date.now() - 86400 * 1000 * 2
-                },
-                {
-                    id: 'sample_camera_01',
-                    title: '電影感希區考克變焦運鏡',
-                    category: '短影音運鏡',
-                    tags: ['希區考克', 'DollyZoom', '轉場', '電影感'],
-                    body: '鏡頭以主角為視覺中心，攝影機穩定快速向前推進的同時，焦距同步拉遠（Dolly Zoom）。主角保持清晰且大小不變，背景空間產生強烈的壓縮與延伸視覺張力，電影級淺景深，戲劇性冷暖對比光影，適合短影音高潮轉場。',
-                    pinned: true,
-                    useCount: 15,
-                    lastUsedAt: Date.now() - 1800 * 1000,
-                    createdAt: Date.now() - 86400 * 1000 * 6,
-                    updatedAt: Date.now() - 86400 * 1000
-                },
-                {
-                    id: 'sample_photo_01',
-                    title: '極簡商業保養品棚拍',
-                    category: '商業攝影',
-                    tags: ['商品攝影', '保養品', '柔光', '高級感'],
-                    body: '一瓶透明磨砂玻璃精華液放置在淺米色天然洞石底座上，周圍有微小的水珠與柔和的植物葉影。頂側方向打入柔和自然光，呈現高級純淨的護膚品牌商業棚拍質感，背景乾淨留白，超高清細節，真實玻璃折射。',
-                    pinned: false,
                     useCount: 5,
-                    lastUsedAt: Date.now() - 86400 * 1000,
-                    createdAt: Date.now() - 86400 * 1000 * 3,
-                    updatedAt: Date.now() - 86400 * 1000 * 3
+                    createdAt: Date.now() - 86400000 * 3,
+                    updatedAt: Date.now() - 86400000,
+                    lastUsedAt: Date.now() - 3600000 * 2,
+                    isDemo: false
                 },
                 {
-                    id: 'sample_copy_01',
-                    title: '電商高轉換短文案生成器',
-                    category: '文案生成',
-                    tags: ['電商', '短文案', '痛點', '行動呼籲'],
-                    body: '請幫我針對【商品名稱】撰寫 3 組高轉換率的社群貼文短文案。每組結構包含：1. 一個吸引滑動的痛點開場（20字內）；2. 三個具體的產品賣點與使用場景；3. 一句自然不強迫的行動呼籲（CTA）。語氣親切真誠，避免過度浮誇的廣告詞。',
+                    id: 'sample-camera-02',
+                    title: '短影音電影感希區考克變焦運鏡',
+                    category: '運鏡特效',
+                    tool: 'Kling',
+                    tags: ['短影音', '運鏡', '希區考克', '戲劇張力'],
+                    body: '鏡頭以主角為視覺中心，攝影機穩定快速向前推進的同時，焦距同步拉遠（Dolly Zoom / 希區考克變焦特效）。主角保持清晰且大小不變，背景空間產生強烈的壓縮與延伸視覺張力，電影級淺景深，4K 超高畫質，戲劇性冷暖對比光影。',
                     pinned: false,
-                    useCount: 9,
-                    lastUsedAt: Date.now() - 10800 * 1000,
-                    createdAt: Date.now() - 86400 * 1000 * 7,
-                    updatedAt: Date.now() - 86400 * 1000 * 2
+                    useCount: 3,
+                    createdAt: Date.now() - 86400000 * 2,
+                    updatedAt: Date.now() - 86400000 * 2,
+                    lastUsedAt: Date.now() - 3600000 * 12,
+                    isDemo: false
+                },
+                {
+                    id: 'sample-outfit-03',
+                    title: '日系透明感極簡穿搭',
+                    category: '服裝造型',
+                    tool: 'Gemini',
+                    tags: ['日系', '穿搭', '極簡', '人像寫真'],
+                    body: '穿著寬鬆的米白色重磅純棉長袖襯衫，外搭淺燕麥色針織背心，下身搭配高腰炭灰色落地寬褲與簡約白色帆布鞋。整體布料呈現自然的垂墜感與細膩棉麻紋理，清新乾淨的日系極簡風格，色調柔和低飽和，真實自然光拍攝。',
+                    pinned: false,
+                    useCount: 1,
+                    createdAt: Date.now() - 86400000,
+                    updatedAt: Date.now() - 86400000,
+                    lastUsedAt: Date.now() - 86400000,
+                    isDemo: false
                 }
             ];
 
-            // ===== 全域狀態 =====
+            // ===== 狀態管理 =====
             let db = null;
-            let prompts = []; // 記憶體內含 _searchIndex 的完整陣列
+            let prompts = [];
             let currentCategory = '全部';
             let selectedTags = new Set();
             let searchQuery = '';
-            let sortMode = 'default';
+            let sortBy = 'lastUsed';
             let pageSize = 30;
             let currentPage = 1;
-            let tagsExpanded = false;
-            let searchDebounceTimer = null;
+            let tagsExpanded = true;
+            let lastHighlightedId = null;
             let pendingDeleteId = null;
             let pendingImportData = null;
+            let initialFormSnapshot = '';
+            let debounceTimer = null;
             let toastTimer = null;
 
-            // ===== DOM 元素快取 =====
+            // ===== DOM 快取 =====
             const els = {
-                totalStatsText: document.getElementById('totalStatsText'),
+                headerCountText: document.getElementById('headerCountText'),
                 toolsMenuBtn: document.getElementById('toolsMenuBtn'),
                 toolsDropdown: document.getElementById('toolsDropdown'),
+                openAddModalBtn: document.getElementById('openAddModalBtn'),
                 exportJsonBtn: document.getElementById('exportJsonBtn'),
                 exportCsvBtn: document.getElementById('exportCsvBtn'),
                 importTriggerBtn: document.getElementById('importTriggerBtn'),
                 importFileInput: document.getElementById('importFileInput'),
-                generateBenchmarkBtn: document.getElementById('generateBenchmarkBtn'),
-                clearBenchmarkBtn: document.getElementById('clearBenchmarkBtn'),
-                openAddModalBtn: document.getElementById('openAddModalBtn'),
+                generateDemoBtn: document.getElementById('generateDemoBtn'),
+                clearDemoBtn: document.getElementById('clearDemoBtn'),
 
                 searchInput: document.getElementById('searchInput'),
                 clearSearchBtn: document.getElementById('clearSearchBtn'),
                 sortSelect: document.getElementById('sortSelect'),
-                categoryFilterBar: document.getElementById('categoryFilterBar'),
-                tagFilterBar: document.getElementById('tagFilterBar'),
-                selectedTagCountBadge: document.getElementById('selectedTagCountBadge'),
-                toggleTagExpandBtn: document.getElementById('toggleTagExpandBtn'),
-                clearAllFiltersBtn: document.getElementById('clearAllFiltersBtn'),
-
-                topRangeInfo: document.getElementById('topRangeInfo'),
-                topTotalInfo: document.getElementById('topTotalInfo'),
-                searchTimeBadge: document.getElementById('searchTimeBadge'),
                 pageSizeSelect: document.getElementById('pageSizeSelect'),
-                topPagination: document.getElementById('topPagination'),
-                bottomRangeInfo: document.getElementById('bottomRangeInfo'),
-                bottomPagination: document.getElementById('bottomPagination'),
-                bottomPaginationBar: document.getElementById('bottomPaginationBar'),
+                categoryFilterBar: document.getElementById('categoryFilterBar'),
+                tagsFilterSection: document.getElementById('tagsFilterSection'),
+                selectedTagsHint: document.getElementById('selectedTagsHint'),
+                clearTagsBtn: document.getElementById('clearTagsBtn'),
+                toggleTagsBtn: document.getElementById('toggleTagsBtn'),
+                tagsFilterList: document.getElementById('tagsFilterList'),
 
+                resultSummary: document.getElementById('resultSummary'),
+                searchPerfHint: document.getElementById('searchPerfHint'),
                 promptGrid: document.getElementById('promptGrid'),
                 emptyState: document.getElementById('emptyState'),
-                emptyResetBtn: document.getElementById('emptyResetBtn'),
+                resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+                paginationBar: document.getElementById('paginationBar'),
+                prevPageBtn: document.getElementById('prevPageBtn'),
+                pageInfoText: document.getElementById('pageInfoText'),
+                nextPageBtn: document.getElementById('nextPageBtn'),
 
+                // 新增/編輯 Modal
                 promptModal: document.getElementById('promptModal'),
                 modalTitle: document.getElementById('modalTitle'),
+                unsavedBadge: document.getElementById('unsavedBadge'),
                 closeModalBtn: document.getElementById('closeModalBtn'),
-                cancelModalBtn: document.getElementById('cancelModalBtn'),
                 promptForm: document.getElementById('promptForm'),
                 editPromptId: document.getElementById('editPromptId'),
+                editMetaBox: document.getElementById('editMetaBox'),
+                metaCreatedAt: document.getElementById('metaCreatedAt'),
+                metaUpdatedAt: document.getElementById('metaUpdatedAt'),
+                metaLastUsedAt: document.getElementById('metaLastUsedAt'),
+                metaUseCount: document.getElementById('metaUseCount'),
                 inputTitle: document.getElementById('inputTitle'),
                 inputCategory: document.getElementById('inputCategory'),
+                inputTool: document.getElementById('inputTool'),
                 inputTags: document.getElementById('inputTags'),
+                modalTagChips: document.getElementById('modalTagChips'),
                 inputBody: document.getElementById('inputBody'),
+                copyBodyBtn: document.getElementById('copyBodyBtn'),
+                copyBodyBtnText: document.getElementById('copyBodyBtnText'),
+                pasteBodyBtn: document.getElementById('pasteBodyBtn'),
+                clearBodyBtn: document.getElementById('clearBodyBtn'),
+                bodyCharCount: document.getElementById('bodyCharCount'),
                 inputPinned: document.getElementById('inputPinned'),
-                categorySuggestions: document.getElementById('categorySuggestions'),
-                quickCategoryPills: document.getElementById('quickCategoryPills'),
+                duplicateAsNewBtn: document.getElementById('duplicateAsNewBtn'),
+                cancelModalBtn: document.getElementById('cancelModalBtn'),
 
+                // 其他 Modal
                 deleteModal: document.getElementById('deleteModal'),
                 deleteTargetName: document.getElementById('deleteTargetName'),
                 cancelDeleteBtn: document.getElementById('cancelDeleteBtn'),
                 confirmDeleteBtn: document.getElementById('confirmDeleteBtn'),
+
+                unsavedModal: document.getElementById('unsavedModal'),
+                keepEditingBtn: document.getElementById('keepEditingBtn'),
+                discardChangesBtn: document.getElementById('discardChangesBtn'),
 
                 importModal: document.getElementById('importModal'),
                 importSummaryText: document.getElementById('importSummaryText'),
@@ -521,9 +1495,13 @@
                 toastMessage: document.getElementById('toastMessage')
             };
 
-            // ===== IndexedDB 封裝 =====
-            function openDatabase() {
+            // ===== IndexedDB 資料庫層 =====
+            function openDB() {
                 return new Promise((resolve, reject) => {
+                    if (!window.indexedDB) {
+                        reject(new Error('瀏覽器不支援 IndexedDB'));
+                        return;
+                    }
                     const req = indexedDB.open(DB_NAME, DB_VERSION);
                     req.onupgradeneeded = (e) => {
                         const database = e.target.result;
@@ -546,22 +1524,21 @@
                 });
             }
 
-            function dbPut(record) {
+            function dbPut(item) {
                 return new Promise((resolve, reject) => {
+                    const clean = stripIndex(item);
                     const tx = db.transaction(STORE_NAME, 'readwrite');
-                    const store = tx.objectStore(STORE_NAME);
-                    const clean = stripInternalFields(record);
-                    const req = store.put(clean);
-                    req.onsuccess = () => resolve();
-                    req.onerror = () => reject(req.error);
+                    tx.objectStore(STORE_NAME).put(clean);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
                 });
             }
 
-            function dbPutBatch(records) {
+            function dbPutBatch(items) {
                 return new Promise((resolve, reject) => {
                     const tx = db.transaction(STORE_NAME, 'readwrite');
                     const store = tx.objectStore(STORE_NAME);
-                    records.forEach(r => store.put(stripInternalFields(r)));
+                    items.forEach(item => store.put(stripIndex(item)));
                     tx.oncomplete = () => resolve();
                     tx.onerror = () => reject(tx.error);
                 });
@@ -570,58 +1547,102 @@
             function dbDelete(id) {
                 return new Promise((resolve, reject) => {
                     const tx = db.transaction(STORE_NAME, 'readwrite');
-                    const store = tx.objectStore(STORE_NAME);
-                    const req = store.delete(id);
-                    req.onsuccess = () => resolve();
-                    req.onerror = () => reject(req.error);
+                    tx.objectStore(STORE_NAME).delete(id);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
                 });
             }
 
             function dbClear() {
                 return new Promise((resolve, reject) => {
                     const tx = db.transaction(STORE_NAME, 'readwrite');
-                    const store = tx.objectStore(STORE_NAME);
-                    const req = store.clear();
-                    req.onsuccess = () => resolve();
-                    req.onerror = () => reject(req.error);
+                    tx.objectStore(STORE_NAME).clear();
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
                 });
             }
 
-            // ===== 資料標準化與索引建構 =====
-            function stripInternalFields(item) {
-                return {
-                    id: String(item.id),
-                    title: String(item.title || ''),
-                    category: String(item.category || '其他'),
-                    tags: Array.isArray(item.tags) ? item.tags.map(t => String(t).trim()).filter(Boolean) : [],
-                    body: String(item.body || ''),
-                    pinned: Boolean(item.pinned),
-                    useCount: Number(item.useCount) || 0,
-                    lastUsedAt: Number(item.lastUsedAt) || 0,
-                    updatedAt: Number(item.updatedAt) || Date.now(),
-                    createdAt: Number(item.createdAt) || Date.now()
+            // ===== 資料標準化與搜尋索引 =====
+            function stripIndex(item) {
+                const { _searchTitle, _searchTags, _searchBody, _searchIndex, ...rest } = item;
+                return rest;
+            }
+
+            function normalizePrompt(raw) {
+                const now = Date.now();
+                const tags = Array.isArray(raw.tags)
+                    ? Array.from(new Set(raw.tags.map(t => String(t).trim()).filter(Boolean)))
+                    : String(raw.tags || '').split(/[,，]/).map(t => t.trim()).filter(Boolean);
+
+                const item = {
+                    id: raw.id || generateId(),
+                    title: String(raw.title || '未命名指令').trim(),
+                    category: String(raw.category || '未分類').trim(),
+                    tool: String(raw.tool || '').trim(),
+                    tags,
+                    body: String(raw.body || raw.content || '').trim(),
+                    pinned: Boolean(raw.pinned),
+                    useCount: Number(raw.useCount) || 0,
+                    createdAt: Number(raw.createdAt) || Number(raw.updatedAt) || now,
+                    updatedAt: Number(raw.updatedAt) || now,
+                    lastUsedAt: Number(raw.lastUsedAt) || 0,
+                    isDemo: Boolean(raw.isDemo)
                 };
+                return attachSearchIndex(item);
             }
 
             function attachSearchIndex(item) {
-                const clean = stripInternalFields(item);
-                const tagsStr = clean.tags.join(' ');
-                clean._titleLower = clean.title.toLowerCase();
-                clean._tagsLower = tagsStr.toLowerCase();
-                clean._searchIndex = `${clean.title} ${clean.category} ${tagsStr} ${clean.body}`.toLowerCase();
-                return clean;
+                const tTitle = (item.title || '').toLowerCase();
+                const tTags = (item.tags || []).join(' ').toLowerCase();
+                const tBody = (item.body || '').toLowerCase();
+                const tCat = (item.category || '').toLowerCase();
+                const tTool = (item.tool || '').toLowerCase();
+                item._searchTitle = tTitle;
+                item._searchTags = tTags;
+                item._searchBody = tBody;
+                item._searchIndex = `${tTitle} ${tCat} ${tTool} ${tTags} ${tBody}`;
+                return item;
             }
 
-            function parseTagsInput(raw) {
-                if (!raw) return [];
-                return Array.from(new Set(
-                    String(raw)
-                        .split(/[,\uFF0C\s]+/)
-                        .map(s => s.trim())
-                        .filter(Boolean)
-                ));
+            // ===== 初始化載入與舊版遷移 =====
+            async function initApp() {
+                try {
+                    db = await openDB();
+                    const existing = await dbGetAll();
+
+                    if (existing.length > 0) {
+                        prompts = existing.map(normalizePrompt);
+                    } else {
+                        // 嘗試遷移舊版 localStorage 資料
+                        let migrated = [];
+                        try {
+                            const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
+                            if (legacyRaw) {
+                                const parsed = JSON.parse(legacyRaw);
+                                if (Array.isArray(parsed) && parsed.length > 0) {
+                                    migrated = parsed.map(normalizePrompt);
+                                }
+                            }
+                        } catch (_) {}
+
+                        if (migrated.length > 0) {
+                            prompts = migrated;
+                            await dbPutBatch(prompts);
+                            showToast(`已自動遷移 ${prompts.length} 筆舊版資料至 IndexedDB`);
+                        } else {
+                            prompts = INITIAL_PROMPTS.map(normalizePrompt);
+                            await dbPutBatch(prompts);
+                        }
+                    }
+                } catch (err) {
+                    console.error('資料庫初始化失敗，退回記憶體模式：', err);
+                    prompts = INITIAL_PROMPTS.map(normalizePrompt);
+                    showToast('目前以記憶體模式運行（瀏覽器限制 IndexedDB）');
+                }
+                renderAll();
             }
 
+            // ===== 工具函式 =====
             function generateId() {
                 return 'p_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
             }
@@ -636,168 +1657,89 @@
                     .replace(/'/g, '&#39;');
             }
 
-            function getTodayStr() {
-                const d = new Date();
-                const yyyy = d.getFullYear();
-                const mm = String(d.getMonth() + 1).padStart(2, '0');
-                const dd = String(d.getDate()).padStart(2, '0');
-                return `${yyyy}-${mm}-${dd}`;
+            function formatDateTime(ts) {
+                if (!ts) return '無紀錄';
+                const d = new Date(ts);
+                const pad = n => String(n).padStart(2, '0');
+                return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
             }
 
-            function formatRelativeTime(ts) {
+            function formatShortTime(ts) {
                 if (!ts) return '尚未使用';
-                const diff = Math.floor((Date.now() - ts) / 1000);
-                if (diff < 60) return '剛剛';
-                if (diff < 3600) return `${Math.floor(diff / 60)} 分鐘前`;
-                if (diff < 86400) return `${Math.floor(diff / 3600)} 小時前`;
-                if (diff < 86400 * 30) return `${Math.floor(diff / 86400)} 天前`;
+                const diff = Date.now() - ts;
+                if (diff < 60000) return '剛剛';
+                if (diff < 3600000) return `${Math.floor(diff / 60000)} 分鐘前`;
+                if (diff < 86400000) return `${Math.floor(diff / 3600000)} 小時前`;
                 const d = new Date(ts);
-                return `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+                return `${d.getMonth() + 1}/${d.getDate()}`;
+            }
+
+            function getTodayDateStr() {
+                const d = new Date();
+                const pad = n => String(n).padStart(2, '0');
+                return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
             }
 
             function showToast(msg) {
                 els.toastMessage.textContent = msg;
-                els.toast.classList.remove('opacity-0', 'translate-y-2');
-                els.toast.classList.add('opacity-100', 'translate-y-0');
+                els.toast.classList.add('show');
                 if (toastTimer) clearTimeout(toastTimer);
                 toastTimer = setTimeout(() => {
-                    els.toast.classList.remove('opacity-100', 'translate-y-0');
-                    els.toast.classList.add('opacity-0', 'translate-y-2');
-                }, 2200);
+                    els.toast.classList.remove('show');
+                }, 2100);
             }
 
             function copyText(text) {
-                try {
-                    const ta = document.createElement('textarea');
-                    ta.value = text;
-                    ta.style.position = 'fixed';
-                    ta.style.top = '-9999px';
-                    document.body.appendChild(ta);
-                    ta.focus();
-                    ta.select();
-                    const ok = document.execCommand('copy');
-                    document.body.removeChild(ta);
-                    if (ok) return true;
-                } catch (e) {}
-                if (navigator.clipboard && navigator.clipboard.writeText) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.top = '-9999px';
+                document.body.appendChild(ta);
+                ta.focus();
+                ta.select();
+                let ok = false;
+                try { ok = document.execCommand('copy'); } catch (_) {}
+                document.body.removeChild(ta);
+                if (!ok && navigator.clipboard && navigator.clipboard.writeText) {
                     navigator.clipboard.writeText(text).catch(() => {});
-                    return true;
-                }
-                return false;
-            }
-
-            // ===== 初始化與舊版 localStorage 遷移 =====
-            async function initApp() {
-                try {
-                    db = await openDatabase();
-                    const existing = await dbGetAll();
-
-                    if (existing.length > 0) {
-                        prompts = existing.map(attachSearchIndex);
-                    } else {
-                        // 嘗試偵測舊版 localStorage 資料
-                        let migrated = [];
-                        try {
-                            const raw = localStorage.getItem(LEGACY_LS_KEY);
-                            if (raw) {
-                                const parsed = JSON.parse(raw);
-                                if (Array.isArray(parsed) && parsed.length > 0) {
-                                    migrated = parsed.map(item => attachSearchIndex({
-                                        id: item.id || generateId(),
-                                        title: item.title || '未命名指令',
-                                        category: item.category || '其他',
-                                        tags: Array.isArray(item.tags) ? item.tags : (item.note ? ['遷移資料'] : []),
-                                        body: item.body || item.content || '',
-                                        pinned: Boolean(item.pinned),
-                                        useCount: Number(item.useCount) || 0,
-                                        lastUsedAt: Number(item.lastUsedAt) || 0,
-                                        createdAt: Number(item.createdAt) || Number(item.updatedAt) || Date.now(),
-                                        updatedAt: Number(item.updatedAt) || Date.now()
-                                    }));
-                                }
-                            }
-                        } catch (err) {
-                            console.warn('舊版 localStorage 遷移略過：', err);
-                        }
-
-                        if (migrated.length > 0) {
-                            await dbPutBatch(migrated);
-                            prompts = migrated;
-                            showToast(`已自動從舊版匯入 ${migrated.length} 筆指令`);
-                        } else {
-                            // 寫入 5 筆實用範例
-                            const samples = INITIAL_SAMPLES.map(attachSearchIndex);
-                            await dbPutBatch(samples);
-                            prompts = samples;
-                        }
-                    }
-
-                    renderAll();
-                } catch (err) {
-                    console.error('IndexedDB 初始化失敗：', err);
-                    els.totalStatsText.textContent = '資料庫初始化失敗';
-                    showToast('瀏覽器不支援或無法開啟 IndexedDB');
                 }
             }
 
-            // ===== 篩選、評分與排序核心 =====
-            function getCategoryCounts() {
-                const counts = new Map();
-                let pinnedCount = 0;
-                for (let i = 0; i < prompts.length; i++) {
-                    const p = prompts[i];
-                    if (p.pinned) pinnedCount++;
-                    counts.set(p.category, (counts.get(p.category) || 0) + 1);
-                }
-                return { counts, pinnedCount };
-            }
-
-            function getPromptsInCurrentCategory() {
-                if (currentCategory === '全部') return prompts;
-                if (currentCategory === '置頂') return prompts.filter(p => p.pinned);
-                return prompts.filter(p => p.category === currentCategory);
-            }
-
-            function getTagCountsInCategory() {
-                const pool = getPromptsInCurrentCategory();
-                const tagMap = new Map();
-                for (let i = 0; i < pool.length; i++) {
-                    const tags = pool[i].tags;
-                    for (let j = 0; j < tags.length; j++) {
-                        const t = tags[j];
-                        tagMap.set(t, (tagMap.get(t) || 0) + 1);
-                    }
-                }
-                return Array.from(tagMap.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-Hant'));
+            // ===== 計算與篩選 =====
+            function getAllTagCounts() {
+                const map = new Map();
+                prompts.forEach(p => {
+                    (p.tags || []).forEach(tag => {
+                        map.set(tag, (map.get(tag) || 0) + 1);
+                    });
+                });
+                return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
             }
 
             function getFilteredAndSorted() {
-                const startT = performance.now();
+                const t0 = performance.now();
                 const q = searchQuery.trim().toLowerCase();
                 const terms = q ? q.split(/\s+/).filter(Boolean) : [];
-                const activeTags = Array.from(selectedTags);
-                const result = [];
+                const activeTagArr = Array.from(selectedTags);
 
+                const scored = [];
                 for (let i = 0; i < prompts.length; i++) {
                     const p = prompts[i];
 
-                    // 1. 分類篩選
                     if (currentCategory === '置頂' && !p.pinned) continue;
                     if (currentCategory !== '全部' && currentCategory !== '置頂' && p.category !== currentCategory) continue;
 
-                    // 2. 多標籤交集篩選（AND）
-                    if (activeTags.length > 0) {
-                        let hasAll = true;
-                        for (let j = 0; j < activeTags.length; j++) {
-                            if (!p.tags.includes(activeTags[j])) {
-                                hasAll = false;
+                    if (activeTagArr.length > 0) {
+                        let allMatch = true;
+                        for (let j = 0; j < activeTagArr.length; j++) {
+                            if (!p.tags.includes(activeTagArr[j])) {
+                                allMatch = false;
                                 break;
                             }
                         }
-                        if (!hasAll) continue;
+                        if (!allMatch) continue;
                     }
 
-                    // 3. 關鍵字搜尋與權重計分（置頂 > 標題命中 > 標籤命中 > 內文命中）
                     let score = 0;
                     if (terms.length > 0) {
                         let matchedAll = true;
@@ -807,250 +1749,408 @@
                                 matchedAll = false;
                                 break;
                             }
-                            if (p._titleLower.includes(term)) score += 30;
-                            else if (p._tagsLower.includes(term)) score += 15;
-                            else score += 5;
+                            if (p._searchTitle.includes(term)) score += 100;
+                            if (p._searchTags.includes(term)) score += 40;
+                            if (p._searchBody.includes(term)) score += 10;
                         }
                         if (!matchedAll) continue;
                     }
 
-                    if (p.pinned) score += 1000;
-                    result.push({ item: p, score });
+                    scored.push({ item: p, score });
                 }
 
-                // 排序
-                result.sort((a, b) => {
-                    const pa = a.item, pb = b.item;
+                scored.sort((a, b) => {
+                    // 1. 星號置頂永遠優先
+                    if (a.item.pinned !== b.item.pinned) {
+                        return a.item.pinned ? -1 : 1;
+                    }
+                    // 2. 有搜尋詞時依權重排序（標題 > 標籤 > 內文）
                     if (terms.length > 0 && a.score !== b.score) {
                         return b.score - a.score;
                     }
-                    if (sortMode === 'default') {
-                        if (pa.pinned !== pb.pinned) return pa.pinned ? -1 : 1;
-                        return pb.updatedAt - pa.updatedAt;
-                    } else if (sortMode === 'recent') {
-                        if (pb.lastUsedAt !== pa.lastUsedAt) return pb.lastUsedAt - pa.lastUsedAt;
-                        return pb.updatedAt - pa.updatedAt;
-                    } else if (sortMode === 'popular') {
-                        if (pb.useCount !== pa.useCount) return pb.useCount - pa.useCount;
-                        return pb.lastUsedAt - pa.lastUsedAt;
-                    } else if (sortMode === 'title') {
-                        return pa.title.localeCompare(pb.title, 'zh-Hant');
-                    }
-                    return 0;
+                    // 3. 使用者選擇排序方式
+                    if (sortBy === 'lastUsed') return (b.item.lastUsedAt || 0) - (a.item.lastUsedAt || 0);
+                    if (sortBy === 'useCount') return (b.item.useCount || 0) - (a.item.useCount || 0);
+                    if (sortBy === 'createdAt') return (b.item.createdAt || 0) - (a.item.createdAt || 0);
+                    return (b.item.updatedAt || 0) - (a.item.updatedAt || 0);
                 });
 
-                const elapsed = (performance.now() - startT).toFixed(1);
-                return { list: result.map(r => r.item), elapsed };
+                const elapsed = (performance.now() - t0).toFixed(1);
+                return { list: scored.map(s => s.item), elapsed };
             }
 
             // ===== 畫面渲染 =====
             function renderAll() {
-                els.totalStatsText.textContent = `共 ${prompts.length.toLocaleString()} 筆指令（IndexedDB）`;
+                els.headerCountText.textContent = `共 ${prompts.length.toLocaleString()} 筆指令 · IndexedDB`;
                 renderCategoryBar();
-                renderTagBar();
-                renderCategorySuggestions();
-                renderListAndPagination();
+                renderTagsFilter();
+                renderList();
             }
 
             function renderCategoryBar() {
-                const { counts, pinnedCount } = getCategoryCounts();
-                const cats = Array.from(counts.keys()).sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-                const items = [
-                    { name: '全部', count: prompts.length }
-                ];
-                if (pinnedCount > 0) {
-                    items.push({ name: '置頂', count: pinnedCount });
+                const cats = Array.from(new Set(prompts.map(p => p.category).filter(Boolean)));
+                if (currentCategory !== '全部' && currentCategory !== '置頂' && !cats.includes(currentCategory)) {
+                    currentCategory = '全部';
                 }
-                cats.forEach(c => items.push({ name: c, count: counts.get(c) }));
+                const items = ['全部'];
+                if (prompts.some(p => p.pinned)) items.push('置頂');
+                cats.forEach(c => items.push(c));
 
-                els.categoryFilterBar.innerHTML = items.map(it => {
-                    const active = currentCategory === it.name;
-                    const cls = active
-                        ? 'bg-ink-900 text-white border-ink-900'
-                        : 'bg-white text-ink-700 border-gray-300 hover:bg-gray-50';
-                    const label = it.name === '置頂' ? '★ 置頂' : escapeHTML(it.name);
-                    return `<button type="button" data-cat="${escapeHTML(it.name)}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-colors cursor-pointer ${cls}">
-                        <span>${label}</span>
-                        <span class="text-[11px] ${active ? 'text-gray-300' : 'text-gray-400'}">${it.count}</span>
-                    </button>`;
+                els.categoryFilterBar.innerHTML = items.map(cat => {
+                    const active = currentCategory === cat ? 'active' : '';
+                    const label = cat === '置頂' ? '★ 已置頂' : escapeHTML(cat);
+                    return `<button type="button" class="pill ${active}" data-category="${escapeHTML(cat)}">${label}</button>`;
                 }).join('');
             }
 
-            function renderTagBar() {
-                const tagEntries = getTagCountsInCategory();
-                const totalSelected = selectedTags.size;
-                const hasAnyFilter = totalSelected > 0 || currentCategory !== '全部' || searchQuery.trim().length > 0;
-
-                els.selectedTagCountBadge.classList.toggle('hidden', totalSelected === 0);
-                els.selectedTagCountBadge.textContent = `已選 ${totalSelected}`;
-                els.clearAllFiltersBtn.classList.toggle('hidden', !hasAnyFilter);
-
-                if (tagEntries.length === 0) {
-                    els.tagFilterBar.innerHTML = '<span class="text-xs text-ink-500">目前分類尚無標籤</span>';
-                    els.toggleTagExpandBtn.classList.add('hidden');
+            function renderTagsFilter() {
+                const tagCounts = getAllTagCounts();
+                if (tagCounts.length === 0) {
+                    els.tagsFilterSection.classList.add('hidden');
                     return;
                 }
+                els.tagsFilterSection.classList.remove('hidden');
+                els.clearTagsBtn.classList.toggle('hidden', selectedTags.size === 0);
+                els.selectedTagsHint.textContent = selectedTags.size > 0 ? `(已選 ${selectedTags.size} 個)` : '';
+                els.toggleTagsBtn.textContent = tagsExpanded ? '收合' : `展開 (${tagCounts.length})`;
+                els.tagsFilterList.classList.toggle('hidden', !tagsExpanded);
 
-                // 確保已選取的標籤優先顯示
-                const prioritized = [];
-                const rest = [];
-                tagEntries.forEach(entry => {
-                    if (selectedTags.has(entry[0])) prioritized.push(entry);
-                    else rest.push(entry);
-                });
-                const ordered = prioritized.concat(rest);
-
-                const needToggle = ordered.length > MAX_VISIBLE_TAGS;
-                els.toggleTagExpandBtn.classList.toggle('hidden', !needToggle);
-                els.toggleTagExpandBtn.textContent = tagsExpanded ? '收合標籤' : `展開全部（${ordered.length}）`;
-
-                const visible = (needToggle && !tagsExpanded) ? ordered.slice(0, MAX_VISIBLE_TAGS) : ordered;
-
-                els.tagFilterBar.innerHTML = visible.map(([tag, count]) => {
-                    const active = selectedTags.has(tag);
-                    const cls = active
-                        ? 'bg-ink-900 text-white border-ink-900'
-                        : 'bg-surface-subtle text-ink-700 border-gray-200 hover:border-gray-400';
-                    return `<button type="button" data-tag="${escapeHTML(tag)}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${cls}">
-                        <span>#${escapeHTML(tag)}</span>
-                        <span class="text-[10px] ${active ? 'text-gray-300' : 'text-gray-400'}">${count}</span>
-                    </button>`;
-                }).join('');
+                if (tagsExpanded) {
+                    els.tagsFilterList.innerHTML = tagCounts.slice(0, 60).map(([tag, count]) => {
+                        const active = selectedTags.has(tag) ? 'active' : '';
+                        return `<button type="button" class="tag-chip ${active}" data-filter-tag="${escapeHTML(tag)}">#${escapeHTML(tag)} <span class="tag-count">${count}</span></button>`;
+                    }).join('');
+                }
             }
 
-            function renderCategorySuggestions() {
-                const { counts } = getCategoryCounts();
-                const allCats = Array.from(new Set([...DEFAULT_CATEGORIES, ...Array.from(counts.keys())]));
-                els.categorySuggestions.innerHTML = allCats.map(c => `<option value="${escapeHTML(c)}">`).join('');
-                els.quickCategoryPills.innerHTML = allCats.map(c =>
-                    `<button type="button" data-pick-cat="${escapeHTML(c)}" class="px-2 py-0.5 text-xs rounded bg-gray-100 text-ink-700 hover:bg-gray-200 cursor-pointer">${escapeHTML(c)}</button>`
-                ).join('');
-            }
-
-            function buildPaginationHTML(totalPages) {
-                if (totalPages <= 1) return '';
-                const parts = [];
-                const btnBase = 'px-2.5 py-1.5 min-w-[32px] text-xs font-medium rounded-lg border transition-colors cursor-pointer';
-                const disabledCls = 'bg-gray-50 text-gray-300 border-gray-200 pointer-events-none';
-                const normalCls = 'bg-white text-ink-700 border-gray-300 hover:bg-gray-50';
-                const activeCls = 'bg-ink-900 text-white border-ink-900';
-
-                parts.push(`<button type="button" data-page="${currentPage - 1}" class="${btnBase} ${currentPage === 1 ? disabledCls : normalCls}">上一頁</button>`);
-
-                // 計算頁碼視窗
-                const windowSize = 2;
-                let start = Math.max(1, currentPage - windowSize);
-                let end = Math.min(totalPages, currentPage + windowSize);
-                if (start > 1) {
-                    parts.push(`<button type="button" data-page="1" class="${btnBase} ${normalCls}">1</button>`);
-                    if (start > 2) parts.push(`<span class="px-1 text-xs text-gray-400">…</span>`);
-                }
-                for (let p = start; p <= end; p++) {
-                    parts.push(`<button type="button" data-page="${p}" class="${btnBase} ${p === currentPage ? activeCls : normalCls}">${p}</button>`);
-                }
-                if (end < totalPages) {
-                    if (end < totalPages - 1) parts.push(`<span class="px-1 text-xs text-gray-400">…</span>`);
-                    parts.push(`<button type="button" data-page="${totalPages}" class="${btnBase} ${normalCls}">${totalPages}</button>`);
-                }
-
-                parts.push(`<button type="button" data-page="${currentPage + 1}" class="${btnBase} ${currentPage === totalPages ? disabledCls : normalCls}">下一頁</button>`);
-                return parts.join('');
-            }
-
-            function renderListAndPagination() {
+            function renderList() {
                 const { list, elapsed } = getFilteredAndSorted();
                 const total = list.length;
                 const totalPages = Math.max(1, Math.ceil(total / pageSize));
                 if (currentPage > totalPages) currentPage = totalPages;
+                if (currentPage < 1) currentPage = 1;
 
-                const startIdx = total === 0 ? 0 : (currentPage - 1) * pageSize;
-                const endIdx = Math.min(total, startIdx + pageSize);
-                const pageItems = list.slice(startIdx, endIdx);
+                const start = (currentPage - 1) * pageSize;
+                const end = start + pageSize;
+                const pageItems = list.slice(start, end);
 
-                // 更新資訊文字
-                const rangeText = total === 0 ? '顯示 0–0 筆' : `顯示 ${startIdx + 1}–${endIdx} 筆`;
-                els.topRangeInfo.textContent = rangeText;
-                els.topTotalInfo.textContent = `符合 ${total.toLocaleString()} 筆`;
-                els.bottomRangeInfo.textContent = `${rangeText} / 共 ${total.toLocaleString()} 筆符合條件`;
-
-                if (searchQuery.trim().length > 0) {
-                    els.searchTimeBadge.textContent = `${elapsed} ms`;
-                    els.searchTimeBadge.classList.remove('hidden');
-                } else {
-                    els.searchTimeBadge.classList.add('hidden');
-                }
-
-                const pagHTML = buildPaginationHTML(totalPages);
-                els.topPagination.innerHTML = pagHTML;
-                els.bottomPagination.innerHTML = pagHTML;
+                els.resultSummary.innerHTML = `符合 <span class="status-highlight">${total.toLocaleString()}</span> 筆` + (total > 0 ? `（顯示第 ${start + 1}–${Math.min(end, total)} 筆）` : '');
+                els.searchPerfHint.textContent = `檢索耗時 ${elapsed} ms`;
 
                 if (total === 0) {
                     els.promptGrid.innerHTML = '';
                     els.emptyState.classList.remove('hidden');
-                    els.emptyState.classList.add('flex');
-                    els.bottomPaginationBar.classList.add('hidden');
+                    els.paginationBar.classList.add('hidden');
                     return;
                 }
 
                 els.emptyState.classList.add('hidden');
-                els.emptyState.classList.remove('flex');
-                els.bottomPaginationBar.classList.remove('hidden');
+                els.promptGrid.innerHTML = pageItems.map(p => {
+                    const pinnedClass = p.pinned ? 'pinned' : '';
+                    const highlightClass = p.id === lastHighlightedId ? 'highlight-pulse' : '';
+                    const starFill = p.pinned ? 'currentColor' : 'none';
+                    const pinBtnClass = p.pinned ? 'btn-icon pin-active' : 'btn-icon';
 
-                els.promptGrid.innerHTML = pageItems.map(item => {
-                    const pinnedCls = item.pinned ? 'border-gray-400 shadow-sm' : 'border-gray-200 hover:border-gray-300';
-                    const starCls = item.pinned ? 'text-amber-500' : 'text-gray-300 hover:text-gray-500';
-                    const starFill = item.pinned ? 'currentColor' : 'none';
-                    const tagsHTML = item.tags.length > 0
-                        ? `<div class="flex flex-wrap gap-1 mt-2">${item.tags.map(t =>
-                            `<button type="button" data-quick-tag="${escapeHTML(t)}" class="px-1.5 py-0.5 text-[11px] rounded bg-gray-100 text-ink-700 hover:bg-gray-200 cursor-pointer">#${escapeHTML(t)}</button>`
-                          ).join('')}</div>`
+                    const tagsHtml = p.tags.length > 0
+                        ? `<div class="card-tags">${p.tags.map(t => `<span class="card-tag-item" data-quick-tag="${escapeHTML(t)}">#${escapeHTML(t)}</span>`).join('')}</div>`
                         : '';
 
                     return `
-                        <article class="bg-white border ${pinnedCls} rounded-xl p-4 flex flex-col justify-between transition-all">
+                        <article class="prompt-card ${pinnedClass} ${highlightClass}" data-card-id="${escapeHTML(p.id)}">
                             <div>
-                                <!-- 頂部：分類與操作 -->
-                                <div class="flex items-center justify-between gap-2 mb-2">
-                                    <span class="px-2 py-0.5 text-[11px] font-medium bg-surface-subtle text-ink-700 border border-gray-200 rounded-md truncate max-w-[140px]">${escapeHTML(item.category)}</span>
-                                    <div class="flex items-center gap-0.5 shrink-0">
-                                        <button type="button" data-action="pin" data-id="${escapeHTML(item.id)}" title="${item.pinned ? '取消置頂' : '星號置頂'}" class="p-1.5 rounded-lg hover:bg-gray-100 cursor-pointer ${starCls}">
-                                            <svg class="w-4 h-4" fill="${starFill}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"></path></svg>
+                                <div class="card-top">
+                                    <div class="card-badges">
+                                        <span class="badge badge-category">${escapeHTML(p.category)}</span>
+                                        ${p.tool ? `<span class="badge badge-tool">${escapeHTML(p.tool)}</span>` : ''}
+                                        ${p.pinned ? '<span class="badge badge-pin">置頂</span>' : ''}
+                                    </div>
+                                    <div class="card-quick-actions">
+                                        <button type="button" class="${pinBtnClass}" data-action="pin" data-id="${escapeHTML(p.id)}" title="${p.pinned ? '取消置頂' : '星號置頂'}">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="${starFill}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
                                         </button>
-                                        <button type="button" data-action="edit" data-id="${escapeHTML(item.id)}" title="編輯" class="p-1.5 rounded-lg text-gray-400 hover:text-ink-900 hover:bg-gray-100 cursor-pointer">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                                        </button>
-                                        <button type="button" data-action="delete" data-id="${escapeHTML(item.id)}" title="刪除" class="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 cursor-pointer">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                        <button type="button" class="btn-icon danger" data-action="delete" data-id="${escapeHTML(p.id)}" title="刪除指令">
+                                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
                                         </button>
                                     </div>
                                 </div>
 
-                                <!-- 標題 -->
-                                <h3 class="text-sm sm:text-base font-bold text-ink-900 mb-2 leading-snug line-clamp-2">${escapeHTML(item.title)}</h3>
+                                <h3 class="card-title" data-action="edit" data-id="${escapeHTML(p.id)}" title="點擊編輯">${escapeHTML(p.title)}</h3>
 
-                                <!-- 指令內容 -->
-                                <div class="bg-surface-subtle border border-gray-200 rounded-lg p-2.5 text-xs sm:text-sm text-ink-700 leading-relaxed whitespace-pre-wrap break-words max-h-36 overflow-y-auto">${escapeHTML(item.body)}</div>
+                                <div class="card-body" data-dblclick-edit="${escapeHTML(p.id)}" title="雙擊可快速編輯">${escapeHTML(p.body)}</div>
 
-                                <!-- 標籤 -->
-                                ${tagsHTML}
+                                ${tagsHtml}
+
+                                <div class="card-meta">
+                                    <span>使用 ${p.useCount} 次</span>
+                                    <span>最近使用：${formatShortTime(p.lastUsedAt)}</span>
+                                </div>
                             </div>
 
-                            <!-- 底部：統計與複製按鈕 -->
-                            <div class="mt-3.5 pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
-                                <div class="text-[11px] text-ink-500 truncate">
-                                    已用 <strong class="text-ink-700">${item.useCount}</strong> 次 · ${formatRelativeTime(item.lastUsedAt)}
-                                </div>
-                                <button type="button" data-action="copy" data-id="${escapeHTML(item.id)}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-ink-900 text-white text-xs font-medium hover:bg-gray-800 active:bg-black transition-colors cursor-pointer">
-                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                            <div class="card-footer">
+                                <button type="button" class="btn btn-primary btn-copy" data-action="copy" data-id="${escapeHTML(p.id)}">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
                                     <span>複製</span>
+                                </button>
+                                <button type="button" class="btn btn-secondary" data-action="edit" data-id="${escapeHTML(p.id)}">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                                    <span>編輯</span>
                                 </button>
                             </div>
                         </article>
                     `;
                 }).join('');
+
+                // 分頁控制
+                if (totalPages > 1) {
+                    els.paginationBar.classList.remove('hidden');
+                    els.pageInfoText.textContent = `第 ${currentPage} / ${totalPages} 頁`;
+                    els.prevPageBtn.disabled = currentPage <= 1;
+                    els.nextPageBtn.disabled = currentPage >= totalPages;
+                    els.prevPageBtn.style.opacity = currentPage <= 1 ? '0.45' : '1';
+                    els.nextPageBtn.style.opacity = currentPage >= totalPages ? '0.45' : '1';
+                } else {
+                    els.paginationBar.classList.add('hidden');
+                }
+
+                // 清除一次性高亮標記
+                if (lastHighlightedId) {
+                    const targetId = lastHighlightedId;
+                    lastHighlightedId = null;
+                    setTimeout(() => {
+                        const card = els.promptGrid.querySelector(`[data-card-id="${CSS.escape(targetId)}"]`);
+                        if (card) card.classList.remove('highlight-pulse');
+                    }, 1700);
+                }
             }
 
-            // ===== 匯出 JSON 與 CSV =====
+            // ===== 編輯器自動伸縮與未儲存偵測 =====
+            function autoResizeBodyTextarea() {
+                const ta = els.inputBody;
+                if (!ta) return;
+                const minH = 120;
+                const maxH = Math.min(450, Math.round(window.innerHeight * 0.5));
+                ta.style.height = 'auto';
+                const targetH = Math.max(ta.scrollHeight, minH);
+                if (targetH > maxH) {
+                    ta.style.height = maxH + 'px';
+                    ta.style.overflowY = 'auto';
+                } else {
+                    ta.style.height = targetH + 'px';
+                    ta.style.overflowY = 'hidden';
+                }
+            }
+
+            function updateBodyCharCount() {
+                els.bodyCharCount.textContent = `${els.inputBody.value.length.toLocaleString()} 字`;
+            }
+
+            function getFormSnapshot() {
+                return JSON.stringify({
+                    title: els.inputTitle.value.trim(),
+                    category: els.inputCategory.value.trim(),
+                    tool: els.inputTool.value.trim(),
+                    tags: els.inputTags.value.trim(),
+                    body: els.inputBody.value,
+                    pinned: els.inputPinned.checked
+                });
+            }
+
+            function isFormDirty() {
+                return getFormSnapshot() !== initialFormSnapshot;
+            }
+
+            function updateUnsavedBadge() {
+                els.unsavedBadge.classList.toggle('hidden', !isFormDirty());
+            }
+
+            function renderModalTagChips() {
+                const currentTags = new Set(
+                    els.inputTags.value.split(/[,，]/).map(t => t.trim()).filter(Boolean)
+                );
+                const allTags = getAllTagCounts().slice(0, 24).map(([t]) => t);
+                if (allTags.length === 0) {
+                    els.modalTagChips.innerHTML = '';
+                    return;
+                }
+                els.modalTagChips.innerHTML = allTags.map(tag => {
+                    const active = currentTags.has(tag) ? 'active' : '';
+                    return `<button type="button" class="tag-chip ${active}" data-modal-tag="${escapeHTML(tag)}">#${escapeHTML(tag)}</button>`;
+                }).join('');
+            }
+
+            function openAddModal() {
+                els.modalTitle.textContent = '新增指令';
+                els.editPromptId.value = '';
+                els.promptForm.reset();
+                if (currentCategory !== '全部' && currentCategory !== '置頂') {
+                    els.inputCategory.value = currentCategory;
+                }
+                els.editMetaBox.classList.add('hidden');
+                els.duplicateAsNewBtn.classList.add('hidden');
+                renderModalTagChips();
+                updateBodyCharCount();
+                els.unsavedBadge.classList.add('hidden');
+                els.promptModal.classList.remove('hidden');
+                initialFormSnapshot = getFormSnapshot();
+                autoResizeBodyTextarea();
+                setTimeout(() => {
+                    autoResizeBodyTextarea();
+                    els.inputTitle.focus();
+                }, 40);
+            }
+
+            function openEditModal(id) {
+                const p = prompts.find(x => x.id === id);
+                if (!p) return;
+                els.modalTitle.textContent = '編輯指令';
+                els.editPromptId.value = p.id;
+                els.inputTitle.value = p.title;
+                els.inputCategory.value = p.category;
+                els.inputTool.value = p.tool || '';
+                els.inputTags.value = p.tags.join(', ');
+                els.inputBody.value = p.body;
+                els.inputPinned.checked = Boolean(p.pinned);
+
+                els.metaCreatedAt.textContent = formatDateTime(p.createdAt);
+                els.metaUpdatedAt.textContent = formatDateTime(p.updatedAt);
+                els.metaLastUsedAt.textContent = p.lastUsedAt ? formatDateTime(p.lastUsedAt) : '尚未使用';
+                els.metaUseCount.textContent = `${p.useCount} 次`;
+                els.editMetaBox.classList.remove('hidden');
+                els.duplicateAsNewBtn.classList.remove('hidden');
+
+                renderModalTagChips();
+                updateBodyCharCount();
+                els.unsavedBadge.classList.add('hidden');
+                els.promptModal.classList.remove('hidden');
+                initialFormSnapshot = getFormSnapshot();
+                autoResizeBodyTextarea();
+                setTimeout(() => {
+                    autoResizeBodyTextarea();
+                    els.inputTitle.focus();
+                }, 40);
+            }
+
+            function requestClosePromptModal() {
+                if (isFormDirty()) {
+                    els.unsavedModal.classList.remove('hidden');
+                } else {
+                    els.promptModal.classList.add('hidden');
+                }
+            }
+
+            async function savePrompt(forceAsNew = false) {
+                const title = els.inputTitle.value.trim();
+                const category = els.inputCategory.value.trim() || '未分類';
+                const tool = els.inputTool.value.trim();
+                const body = els.inputBody.value.trim();
+                const tags = Array.from(new Set(
+                    els.inputTags.value.split(/[,，]/).map(t => t.trim()).filter(Boolean)
+                ));
+                const pinned = els.inputPinned.checked;
+
+                if (!title || !body) {
+                    showToast('請填寫標題與指令內容');
+                    return;
+                }
+
+                const existingId = els.editPromptId.value.trim();
+                const now = Date.now();
+                let savedItem;
+
+                if (existingId && !forceAsNew) {
+                    const idx = prompts.findIndex(x => x.id === existingId);
+                    if (idx === -1) return;
+                    savedItem = normalizePrompt({
+                        ...prompts[idx],
+                        title,
+                        category,
+                        tool,
+                        tags,
+                        body,
+                        pinned,
+                        updatedAt: now
+                    });
+                    prompts[idx] = savedItem;
+                    showToast('已儲存修改');
+                } else {
+                    savedItem = normalizePrompt({
+                        id: generateId(),
+                        title,
+                        category,
+                        tool,
+                        tags,
+                        body,
+                        pinned,
+                        useCount: 0,
+                        createdAt: now,
+                        updatedAt: now,
+                        lastUsedAt: 0,
+                        isDemo: false
+                    });
+                    prompts.unshift(savedItem);
+                    showToast(forceAsNew ? '已另存為新指令' : '已新增指令');
+                }
+
+                if (db) {
+                    try { await dbPut(savedItem); } catch (err) { console.error(err); }
+                }
+
+                lastHighlightedId = savedItem.id;
+                els.promptModal.classList.add('hidden');
+                els.unsavedModal.classList.add('hidden');
+                renderAll();
+            }
+
+            // ===== CSV 處理 =====
+            function csvEscape(val) {
+                const s = String(val == null ? '' : val);
+                if (/[",\n\r]/.test(s)) {
+                    return `"${s.replace(/"/g, '""')}"`;
+                }
+                return s;
+            }
+
+            function parseCSV(text) {
+                const rows = [];
+                let row = [];
+                let cur = '';
+                let inQuotes = false;
+                for (let i = 0; i < text.length; i++) {
+                    const ch = text[i];
+                    const next = text[i + 1];
+                    if (inQuotes) {
+                        if (ch === '"' && next === '"') {
+                            cur += '"';
+                            i++;
+                        } else if (ch === '"') {
+                            inQuotes = false;
+                        } else {
+                            cur += ch;
+                        }
+                    } else {
+                        if (ch === '"') {
+                            inQuotes = true;
+                        } else if (ch === ',') {
+                            row.push(cur);
+                            cur = '';
+                        } else if (ch === '\n' || (ch === '\r' && next === '\n')) {
+                            row.push(cur);
+                            rows.push(row);
+                            row = [];
+                            cur = '';
+                            if (ch === '\r') i++;
+                        } else {
+                            cur += ch;
+                        }
+                    }
+                }
+                if (cur.length > 0 || row.length > 0) {
+                    row.push(cur);
+                    rows.push(row);
+                }
+                return rows;
+            }
+
             function downloadFile(content, filename, mimeType) {
                 const blob = new Blob([content], { type: mimeType });
                 const url = URL.createObjectURL(blob);
@@ -1063,246 +2163,87 @@
                 URL.revokeObjectURL(url);
             }
 
-            function exportJSON() {
-                const clean = prompts.map(stripInternalFields);
-                const filename = `prompts_backup_${getTodayStr()}.json`;
-                downloadFile(JSON.stringify(clean, null, 2), filename, 'application/json;charset=utf-8');
-                showToast(`已匯出 ${filename}`);
-            }
-
-            function csvCell(val) {
-                const str = String(val == null ? '' : val);
-                return `"${str.replace(/"/g, '""')}"`;
-            }
-
-            function exportCSV() {
-                const headers = ['id', 'title', 'category', 'tags', 'body', 'pinned', 'useCount', 'lastUsedAt', 'updatedAt', 'createdAt'];
-                const rows = [headers.join(',')];
-                prompts.forEach(p => {
-                    rows.push([
-                        csvCell(p.id),
-                        csvCell(p.title),
-                        csvCell(p.category),
-                        csvCell(p.tags.join(';')),
-                        csvCell(p.body),
-                        csvCell(p.pinned ? '1' : '0'),
-                        csvCell(p.useCount),
-                        csvCell(p.lastUsedAt),
-                        csvCell(p.updatedAt),
-                        csvCell(p.createdAt)
-                    ].join(','));
-                });
-                const filename = `prompts_backup_${getTodayStr()}.csv`;
-                // 加入 UTF-8 BOM 確保 Excel 開啟不亂碼
-                downloadFile('\uFEFF' + rows.join('\r\n'), filename, 'text/csv;charset=utf-8');
-                showToast(`已匯出 ${filename}`);
-            }
-
-            // 簡易可靠的 CSV 解析器（支援引號內換行與雙引號跳脫）
-            function parseCSV(text) {
-                const cleaned = text.replace(/^\uFEFF/, '');
-                const rows = [];
-                let row = [];
-                let field = '';
-                let inQuotes = false;
-
-                for (let i = 0; i < cleaned.length; i++) {
-                    const c = cleaned[i];
-                    const next = cleaned[i + 1];
-
-                    if (inQuotes) {
-                        if (c === '"' && next === '"') {
-                            field += '"';
-                            i++;
-                        } else if (c === '"') {
-                            inQuotes = false;
-                        } else {
-                            field += c;
-                        }
-                    } else {
-                        if (c === '"') {
-                            inQuotes = true;
-                        } else if (c === ',') {
-                            row.push(field);
-                            field = '';
-                        } else if (c === '\n' || c === '\r') {
-                            if (c === '\r' && next === '\n') i++;
-                            row.push(field);
-                            field = '';
-                            if (row.some(cell => cell.trim() !== '')) rows.push(row);
-                            row = [];
-                        } else {
-                            field += c;
-                        }
-                    }
-                }
-                if (field.length > 0 || row.length > 0) {
-                    row.push(field);
-                    if (row.some(cell => cell.trim() !== '')) rows.push(row);
-                }
-
-                if (rows.length < 2) return [];
-                const headers = rows[0].map(h => h.trim().toLowerCase());
-                const idx = name => headers.indexOf(name);
-
-                return rows.slice(1).map(r => {
-                    const title = r[idx('title')] || '';
-                    const body = r[idx('body')] || '';
-                    if (!title && !body) return null;
-                    const rawTags = r[idx('tags')] || '';
-                    const tags = rawTags.split(/[;,\uFF0C\s]+/).map(s => s.trim()).filter(Boolean);
-                    const pinnedRaw = String(r[idx('pinned')] || '').toLowerCase();
-                    return attachSearchIndex({
-                        id: r[idx('id')] || generateId(),
-                        title,
-                        category: r[idx('category')] || '其他',
-                        tags,
-                        body,
-                        pinned: pinnedRaw === '1' || pinnedRaw === 'true' || pinnedRaw === 'yes',
-                        useCount: Number(r[idx('usecount')]) || 0,
-                        lastUsedAt: Number(r[idx('lastusedat')]) || 0,
-                        updatedAt: Number(r[idx('updatedat')]) || Date.now(),
-                        createdAt: Number(r[idx('createdat')]) || Date.now()
-                    });
-                }).filter(Boolean);
-            }
-
-            // ===== 效能測試資料產生與清除 =====
-            async function generateBenchmarkData() {
-                const cats = ['跳舞動作', '短影音運鏡', '商業攝影', '文案生成', '其他'];
-                const tagPool = ['即夢AI', 'Kling', 'Veo', 'Gemini', '韓系', '街舞', '電影感', '特寫', '慢動作', '固定鏡頭', '柔光', '高轉換', '短影音', '夜景', '棚拍', '波浪律動', '轉場', '卡點'];
-                const verbs = ['流暢演繹', '高速捕捉', '極簡呈現', '戲劇化放大', '細膩描繪', '自然融合'];
-                const subjects = ['女團舞步律動', '街頭 Hip-Hop 定格', '希區考克變焦轉場', '玻璃瓶身精華液', '電商痛點開場文案', '日系透明感人像', '一鏡到底俯拍運鏡', '霓虹雨夜慢動作'];
-
-                const batch = [];
+            // ===== 產生 1,200 筆效能測試資料 =====
+            async function generateDemoData() {
+                const cats = ['跳舞動作', '運鏡特效', '服裝造型', '場景氛圍', '角色設定'];
+                const tools = ['即夢 AI', 'Kling', 'Gemini', 'Veo', 'Runway'];
+                const tagPool = ['女團舞', '卡點', '運鏡', '短影音', '慢動作', '街舞', '霓虹', '日系', '復古', '特寫', '全身鏡', '一鏡到底'];
                 const now = Date.now();
+                const batch = [];
+
                 for (let i = 1; i <= 1200; i++) {
                     const cat = cats[i % cats.length];
+                    const tool = tools[i % tools.length];
                     const t1 = tagPool[i % tagPool.length];
-                    const t2 = tagPool[(i * 3 + 1) % tagPool.length];
-                    const t3 = tagPool[(i * 7 + 2) % tagPool.length];
-                    const subj = subjects[i % subjects.length];
-                    const verb = verbs[i % verbs.length];
-
-                    batch.push(attachSearchIndex({
-                        id: `${BENCHMARK_PREFIX}${now}_${i}`,
-                        title: `[測試 #${String(i).padStart(4, '0')}] ${subj} - ${verb}`,
+                    const t2 = tagPool[(i * 3) % tagPool.length];
+                    const item = normalizePrompt({
+                        id: `demo_${i}_${Math.random().toString(36).slice(2, 6)}`,
+                        title: `[測試] ${cat}範例指令 #${i}`,
                         category: cat,
-                        tags: Array.from(new Set([t1, t2, t3])),
-                        body: `這是第 ${i} 筆效能測試指令。主題為「${subj}」，透過「${verb}」方式呈現高品質 AI 生成效果。適用標籤：#${t1} #${t2} #${t3}。畫面細節清晰、光影自然、動作連貫無變形。`,
-                        pinned: i <= 3,
-                        useCount: i % 25,
-                        lastUsedAt: i % 4 === 0 ? now - i * 60000 : 0,
-                        createdAt: now - i * 120000,
-                        updatedAt: now - i * 30000
-                    }));
+                        tool,
+                        tags: Array.from(new Set([t1, t2, '測試資料'])),
+                        body: `這是第 ${i} 筆效能測試指令，適用於 ${tool}。包含流暢的視覺表現、清晰的動作細節與穩定的光影層次，方便測試千筆以上的搜尋與分頁效能。`,
+                        pinned: i <= 2,
+                        useCount: i % 15,
+                        createdAt: now - i * 60000,
+                        updatedAt: now - i * 45000,
+                        lastUsedAt: i % 3 === 0 ? now - i * 30000 : 0,
+                        isDemo: true
+                    });
+                    batch.push(item);
                 }
 
-                await dbPutBatch(batch);
-                prompts = batch.concat(prompts);
+                prompts = prompts.concat(batch);
+                if (db) {
+                    try { await dbPutBatch(batch); } catch (err) { console.error(err); }
+                }
                 currentPage = 1;
                 renderAll();
-                showToast('已產生 1,200 筆效能測試資料');
+                showToast('已產生 1,200 筆測試資料');
             }
 
-            async function clearBenchmarkData() {
-                const kept = prompts.filter(p => !String(p.id).startsWith(BENCHMARK_PREFIX));
-                const removedCount = prompts.length - kept.length;
-                if (removedCount === 0) {
-                    showToast('目前沒有可清除的測試資料');
+            async function clearDemoData() {
+                const demoIds = prompts.filter(p => p.isDemo || String(p.id).startsWith('demo_')).map(p => p.id);
+                if (demoIds.length === 0) {
+                    showToast('目前沒有測試資料可清除');
                     return;
                 }
-                await dbClear();
-                if (kept.length > 0) await dbPutBatch(kept);
-                prompts = kept;
+                const demoSet = new Set(demoIds);
+                prompts = prompts.filter(p => !demoSet.has(p.id));
+                if (db) {
+                    try {
+                        for (const id of demoIds) {
+                            await dbDelete(id);
+                        }
+                    } catch (err) { console.error(err); }
+                }
                 currentPage = 1;
                 renderAll();
-                showToast(`已清除 ${removedCount} 筆測試資料`);
-            }
-
-            // ===== Modal 控制 =====
-            function openAddModal() {
-                els.modalTitle.textContent = '新增指令';
-                els.editPromptId.value = '';
-                els.promptForm.reset();
-                if (currentCategory !== '全部' && currentCategory !== '置頂') {
-                    els.inputCategory.value = currentCategory;
-                }
-                els.promptModal.classList.remove('hidden');
-                setTimeout(() => els.inputTitle.focus(), 50);
-            }
-
-            function openEditModal(id) {
-                const p = prompts.find(x => x.id === id);
-                if (!p) return;
-                els.modalTitle.textContent = '編輯指令';
-                els.editPromptId.value = p.id;
-                els.inputTitle.value = p.title;
-                els.inputCategory.value = p.category;
-                els.inputTags.value = p.tags.join(' ');
-                els.inputBody.value = p.body;
-                els.inputPinned.checked = p.pinned;
-                els.promptModal.classList.remove('hidden');
-                setTimeout(() => els.inputTitle.focus(), 50);
-            }
-
-            function closePromptModal() {
-                els.promptModal.classList.add('hidden');
-            }
-
-            function closeDeleteModal() {
-                pendingDeleteId = null;
-                els.deleteModal.classList.add('hidden');
-            }
-
-            function closeImportModal() {
-                pendingImportData = null;
-                els.importModal.classList.add('hidden');
-                els.importFileInput.value = '';
+                showToast(`已清除 ${demoIds.length} 筆測試資料`);
             }
 
             // ===== 事件綁定 =====
-            // 下拉選單開關
+            // 工具下拉選單
             els.toolsMenuBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 els.toolsDropdown.classList.toggle('hidden');
             });
+
             document.addEventListener('click', (e) => {
                 if (!els.toolsDropdown.contains(e.target) && !els.toolsMenuBtn.contains(e.target)) {
                     els.toolsDropdown.classList.add('hidden');
                 }
             });
 
-            els.exportJsonBtn.addEventListener('click', () => {
-                els.toolsDropdown.classList.add('hidden');
-                exportJSON();
-            });
-            els.exportCsvBtn.addEventListener('click', () => {
-                els.toolsDropdown.classList.add('hidden');
-                exportCSV();
-            });
-            els.importTriggerBtn.addEventListener('click', () => {
-                els.toolsDropdown.classList.add('hidden');
-                els.importFileInput.click();
-            });
-            els.generateBenchmarkBtn.addEventListener('click', async () => {
-                els.toolsDropdown.classList.add('hidden');
-                await generateBenchmarkData();
-            });
-            els.clearBenchmarkBtn.addEventListener('click', async () => {
-                els.toolsDropdown.classList.add('hidden');
-                await clearBenchmarkData();
-            });
-
-            // 搜尋框（150ms 防抖）
+            // 搜尋（150ms 防抖）
             els.searchInput.addEventListener('input', (e) => {
                 const val = e.target.value;
                 els.clearSearchBtn.classList.toggle('hidden', val.length === 0);
-                if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
-                searchDebounceTimer = setTimeout(() => {
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => {
                     searchQuery = val;
                     currentPage = 1;
-                    renderListAndPagination();
+                    renderList();
                 }, 150);
             });
 
@@ -1311,289 +2252,428 @@
                 searchQuery = '';
                 els.clearSearchBtn.classList.add('hidden');
                 currentPage = 1;
-                renderTagBar();
-                renderListAndPagination();
+                renderList();
                 els.searchInput.focus();
             });
 
             // 排序與每頁筆數
             els.sortSelect.addEventListener('change', (e) => {
-                sortMode = e.target.value;
+                sortBy = e.target.value;
                 currentPage = 1;
-                renderListAndPagination();
+                renderList();
             });
 
             els.pageSizeSelect.addEventListener('change', (e) => {
                 pageSize = Number(e.target.value) || 30;
                 currentPage = 1;
-                renderListAndPagination();
+                renderList();
             });
 
-            // 分類點擊
+            // 分類篩選
             els.categoryFilterBar.addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-cat]');
+                const btn = e.target.closest('button[data-category]');
                 if (!btn) return;
-                currentCategory = btn.getAttribute('data-cat');
+                currentCategory = btn.getAttribute('data-category');
                 currentPage = 1;
                 renderCategoryBar();
-                renderTagBar();
-                renderListAndPagination();
+                renderList();
             });
 
-            // 標籤多選點擊
-            els.tagFilterBar.addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-tag]');
+            // 標籤篩選
+            els.tagsFilterList.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-filter-tag]');
                 if (!btn) return;
-                const tag = btn.getAttribute('data-tag');
+                const tag = btn.getAttribute('data-filter-tag');
                 if (selectedTags.has(tag)) selectedTags.delete(tag);
                 else selectedTags.add(tag);
                 currentPage = 1;
-                renderTagBar();
-                renderListAndPagination();
+                renderTagsFilter();
+                renderList();
             });
 
-            els.toggleTagExpandBtn.addEventListener('click', () => {
-                tagsExpanded = !tagsExpanded;
-                renderTagBar();
-            });
-
-            function clearAllFilters() {
-                currentCategory = '全部';
+            els.clearTagsBtn.addEventListener('click', () => {
                 selectedTags.clear();
+                currentPage = 1;
+                renderTagsFilter();
+                renderList();
+            });
+
+            els.toggleTagsBtn.addEventListener('click', () => {
+                tagsExpanded = !tagsExpanded;
+                renderTagsFilter();
+            });
+
+            els.resetFiltersBtn.addEventListener('click', () => {
                 searchQuery = '';
                 els.searchInput.value = '';
                 els.clearSearchBtn.classList.add('hidden');
+                currentCategory = '全部';
+                selectedTags.clear();
                 currentPage = 1;
                 renderAll();
-            }
+            });
 
-            els.clearAllFiltersBtn.addEventListener('click', clearAllFilters);
-            els.emptyResetBtn.addEventListener('click', clearAllFilters);
+            // 分頁按鈕
+            els.prevPageBtn.addEventListener('click', () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderList();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            });
 
-            // 分頁按鈕點擊
-            function handlePaginationClick(e) {
-                const btn = e.target.closest('button[data-page]');
-                if (!btn) return;
-                const targetPage = Number(btn.getAttribute('data-page'));
-                if (!targetPage || targetPage === currentPage) return;
-                currentPage = targetPage;
-                renderListAndPagination();
+            els.nextPageBtn.addEventListener('click', () => {
+                currentPage++;
+                renderList();
                 window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-            els.topPagination.addEventListener('click', handlePaginationClick);
-            els.bottomPagination.addEventListener('click', handlePaginationClick);
+            });
 
-            // 卡片內操作委派
+            // 卡片事件委派
             els.promptGrid.addEventListener('click', async (e) => {
-                // 點擊卡片上的標籤快速篩選
-                const tagBtn = e.target.closest('button[data-quick-tag]');
-                if (tagBtn) {
-                    const tag = tagBtn.getAttribute('data-quick-tag');
+                const tagEl = e.target.closest('[data-quick-tag]');
+                if (tagEl) {
+                    const tag = tagEl.getAttribute('data-quick-tag');
                     selectedTags.add(tag);
                     currentPage = 1;
-                    renderTagBar();
-                    renderListAndPagination();
-                    showToast(`已篩選標籤 #${tag}`);
+                    renderTagsFilter();
+                    renderList();
                     return;
                 }
 
-                const btn = e.target.closest('button[data-action]');
-                if (!btn) return;
-                const action = btn.getAttribute('data-action');
-                const id = btn.getAttribute('data-id');
-                const item = prompts.find(p => p.id === id);
-                if (!item) return;
+                const actionEl = e.target.closest('[data-action]');
+                if (!actionEl) return;
+                const action = actionEl.getAttribute('data-action');
+                const id = actionEl.getAttribute('data-id');
+                const p = prompts.find(x => x.id === id);
+                if (!p) return;
 
                 if (action === 'copy') {
-                    copyText(item.body);
-                    item.useCount += 1;
-                    item.lastUsedAt = Date.now();
-                    await dbPut(item);
-                    renderListAndPagination();
-                    showToast('已複製！（已更新使用次數）');
-                } else if (action === 'pin') {
-                    item.pinned = !item.pinned;
-                    item.updatedAt = Date.now();
-                    await dbPut(item);
-                    renderAll();
-                    showToast(item.pinned ? '已星號置頂' : '已取消置頂');
+                    copyText(p.body);
+                    p.useCount = (p.useCount || 0) + 1;
+                    p.lastUsedAt = Date.now();
+                    if (db) { try { await dbPut(p); } catch (_) {} }
+                    renderList();
+                    showToast('已複製！（已累計使用次數）');
                 } else if (action === 'edit') {
                     openEditModal(id);
+                } else if (action === 'pin') {
+                    p.pinned = !p.pinned;
+                    p.updatedAt = Date.now();
+                    if (db) { try { await dbPut(p); } catch (_) {} }
+                    renderAll();
+                    showToast(p.pinned ? '已星號置頂' : '已取消置頂');
                 } else if (action === 'delete') {
                     pendingDeleteId = id;
-                    els.deleteTargetName.textContent = `「${item.title}」`;
+                    els.deleteTargetName.textContent = `確定要刪除「${p.title}」嗎？此操作無法復原。`;
                     els.deleteModal.classList.remove('hidden');
                 }
             });
 
-            // Modal 按鈕與表單
-            els.openAddModalBtn.addEventListener('click', openAddModal);
-            els.closeModalBtn.addEventListener('click', closePromptModal);
-            els.cancelModalBtn.addEventListener('click', closePromptModal);
-
-            els.quickCategoryPills.addEventListener('click', (e) => {
-                const btn = e.target.closest('button[data-pick-cat]');
-                if (btn) els.inputCategory.value = btn.getAttribute('data-pick-cat');
-            });
-
-            els.promptForm.addEventListener('submit', async (e) => {
-                e.preventDefault();
-                const id = els.editPromptId.value.trim();
-                const title = els.inputTitle.value.trim();
-                const category = els.inputCategory.value.trim() || '其他';
-                const tags = parseTagsInput(els.inputTags.value);
-                const body = els.inputBody.value.trim();
-                const pinned = els.inputPinned.checked;
-                if (!title || !body) return;
-
-                const now = Date.now();
-                if (id) {
-                    const idx = prompts.findIndex(p => p.id === id);
-                    if (idx !== -1) {
-                        const updated = attachSearchIndex({
-                            ...prompts[idx],
-                            title, category, tags, body, pinned,
-                            updatedAt: now
-                        });
-                        prompts[idx] = updated;
-                        await dbPut(updated);
-                        showToast('指令已更新');
-                    }
-                } else {
-                    const created = attachSearchIndex({
-                        id: generateId(),
-                        title, category, tags, body, pinned,
-                        useCount: 0,
-                        lastUsedAt: 0,
-                        createdAt: now,
-                        updatedAt: now
-                    });
-                    prompts.unshift(created);
-                    await dbPut(created);
-                    showToast('已新增指令');
+            // 雙擊指令內文快速編輯
+            els.promptGrid.addEventListener('dblclick', (e) => {
+                const bodyEl = e.target.closest('[data-dblclick-edit]');
+                if (bodyEl) {
+                    openEditModal(bodyEl.getAttribute('data-dblclick-edit'));
                 }
-
-                closePromptModal();
-                renderAll();
             });
 
-            // 刪除確認
-            els.cancelDeleteBtn.addEventListener('click', closeDeleteModal);
+            // 新增 / 編輯 Modal
+            els.openAddModalBtn.addEventListener('click', openAddModal);
+            els.closeModalBtn.addEventListener('click', requestClosePromptModal);
+            els.cancelModalBtn.addEventListener('click', requestClosePromptModal);
+            els.duplicateAsNewBtn.addEventListener('click', () => savePrompt(true));
+
+            // 編輯框工具列：複製 / 貼上 / 清空
+            let copyBtnResetTimer = null;
+            els.copyBodyBtn.addEventListener('click', () => {
+                const text = els.inputBody.value;
+                if (!text.trim()) {
+                    showToast('編輯框目前沒有內容可複製');
+                    return;
+                }
+                copyText(text);
+                showToast('已複製編輯框內容');
+                els.copyBodyBtn.classList.add('success');
+                els.copyBodyBtnText.textContent = '已複製';
+                if (copyBtnResetTimer) clearTimeout(copyBtnResetTimer);
+                copyBtnResetTimer = setTimeout(() => {
+                    els.copyBodyBtn.classList.remove('success');
+                    els.copyBodyBtnText.textContent = '複製';
+                }, 1500);
+            });
+
+            els.pasteBodyBtn.addEventListener('click', async () => {
+                try {
+                    if (!navigator.clipboard || !navigator.clipboard.readText) {
+                        throw new Error('Clipboard API unsupported');
+                    }
+                    const clipText = await navigator.clipboard.readText();
+                    if (!clipText) {
+                        showToast('剪貼簿目前沒有文字內容');
+                        return;
+                    }
+                    const ta = els.inputBody;
+                    const start = typeof ta.selectionStart === 'number' ? ta.selectionStart : ta.value.length;
+                    const end = typeof ta.selectionEnd === 'number' ? ta.selectionEnd : ta.value.length;
+                    if (!ta.value) {
+                        ta.value = clipText;
+                    } else {
+                        ta.value = ta.value.slice(0, start) + clipText + ta.value.slice(end);
+                    }
+                    const nextPos = start + clipText.length;
+                    ta.focus();
+                    try { ta.setSelectionRange(nextPos, nextPos); } catch (_) {}
+                    updateBodyCharCount();
+                    autoResizeBodyTextarea();
+                    updateUnsavedBadge();
+                    showToast('已貼上剪貼簿內容');
+                } catch (_) {
+                    els.inputBody.focus();
+                    showToast('瀏覽器限制自動貼上，請直接長按貼上或按 Ctrl+V / Cmd+V');
+                }
+            });
+
+            els.clearBodyBtn.addEventListener('click', () => {
+                if (!els.inputBody.value) {
+                    showToast('編輯框已經是空的');
+                    return;
+                }
+                els.inputBody.value = '';
+                els.inputBody.focus();
+                updateBodyCharCount();
+                autoResizeBodyTextarea();
+                updateUnsavedBadge();
+                showToast('已清空指令內容');
+            });
+
+            els.promptForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                savePrompt(false);
+            });
+
+            els.modalTagChips.addEventListener('click', (e) => {
+                const btn = e.target.closest('[data-modal-tag]');
+                if (!btn) return;
+                const tag = btn.getAttribute('data-modal-tag');
+                const set = new Set(els.inputTags.value.split(/[,，]/).map(t => t.trim()).filter(Boolean));
+                if (set.has(tag)) set.delete(tag);
+                else set.add(tag);
+                els.inputTags.value = Array.from(set).join(', ');
+                renderModalTagChips();
+                updateUnsavedBadge();
+            });
+
+            [els.inputTitle, els.inputCategory, els.inputTool, els.inputTags, els.inputBody, els.inputPinned].forEach(el => {
+                el.addEventListener('input', () => {
+                    if (el === els.inputBody) {
+                        updateBodyCharCount();
+                        autoResizeBodyTextarea();
+                    }
+                    if (el === els.inputTags) renderModalTagChips();
+                    updateUnsavedBadge();
+                });
+                el.addEventListener('change', updateUnsavedBadge);
+            });
+
+            window.addEventListener('resize', () => {
+                if (!els.promptModal.classList.contains('hidden')) {
+                    autoResizeBodyTextarea();
+                }
+            });
+
+            // 鍵盤快捷鍵
+            document.addEventListener('keydown', (e) => {
+                const isModalOpen = !els.promptModal.classList.contains('hidden');
+                if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && isModalOpen) {
+                    e.preventDefault();
+                    savePrompt(false);
+                } else if (e.key === 'Escape') {
+                    if (!els.unsavedModal.classList.contains('hidden')) {
+                        els.unsavedModal.classList.add('hidden');
+                    } else if (!els.deleteModal.classList.contains('hidden')) {
+                        els.deleteModal.classList.add('hidden');
+                    } else if (!els.importModal.classList.contains('hidden')) {
+                        els.importModal.classList.add('hidden');
+                    } else if (isModalOpen) {
+                        requestClosePromptModal();
+                    }
+                }
+            });
+
+            // 未儲存確認 Modal
+            els.keepEditingBtn.addEventListener('click', () => els.unsavedModal.classList.add('hidden'));
+            els.discardChangesBtn.addEventListener('click', () => {
+                els.unsavedModal.classList.add('hidden');
+                els.promptModal.classList.add('hidden');
+            });
+
+            // 刪除確認 Modal
+            els.cancelDeleteBtn.addEventListener('click', () => {
+                pendingDeleteId = null;
+                els.deleteModal.classList.add('hidden');
+            });
             els.confirmDeleteBtn.addEventListener('click', async () => {
                 if (!pendingDeleteId) return;
-                await dbDelete(pendingDeleteId);
-                prompts = prompts.filter(p => p.id !== pendingDeleteId);
-                closeDeleteModal();
+                const id = pendingDeleteId;
+                pendingDeleteId = null;
+                prompts = prompts.filter(p => p.id !== id);
+                if (db) { try { await dbDelete(id); } catch (_) {} }
+                els.deleteModal.classList.add('hidden');
                 renderAll();
                 showToast('已刪除指令');
             });
 
-            // 匯入處理（JSON / CSV）
+            // 匯出 JSON / CSV
+            els.exportJsonBtn.addEventListener('click', () => {
+                els.toolsDropdown.classList.add('hidden');
+                const cleanData = prompts.map(stripIndex);
+                const filename = `prompts_backup_${getTodayDateStr()}.json`;
+                downloadFile(JSON.stringify(cleanData, null, 2), filename, 'application/json;charset=utf-8');
+                showToast(`已匯出 ${filename}`);
+            });
+
+            els.exportCsvBtn.addEventListener('click', () => {
+                els.toolsDropdown.classList.add('hidden');
+                const headers = ['id', 'title', 'category', 'tool', 'tags', 'body', 'pinned', 'useCount', 'createdAt', 'updatedAt', 'lastUsedAt'];
+                const lines = [headers.join(',')];
+                prompts.forEach(p => {
+                    lines.push([
+                        csvEscape(p.id),
+                        csvEscape(p.title),
+                        csvEscape(p.category),
+                        csvEscape(p.tool),
+                        csvEscape(p.tags.join(';')),
+                        csvEscape(p.body),
+                        p.pinned ? '1' : '0',
+                        p.useCount,
+                        p.createdAt,
+                        p.updatedAt,
+                        p.lastUsedAt
+                    ].join(','));
+                });
+                const filename = `prompts_backup_${getTodayDateStr()}.csv`;
+                downloadFile('\uFEFF' + lines.join('\r\n'), filename, 'text/csv;charset=utf-8');
+                showToast(`已匯出 ${filename}`);
+            });
+
+            // 匯入 JSON / CSV
+            els.importTriggerBtn.addEventListener('click', () => {
+                els.toolsDropdown.classList.add('hidden');
+                els.importFileInput.click();
+            });
+
             els.importFileInput.addEventListener('change', (e) => {
                 const file = e.target.files && e.target.files[0];
                 if (!file) return;
                 const reader = new FileReader();
                 reader.onload = (ev) => {
                     try {
-                        const text = String(ev.target.result || '');
-                        let parsed = [];
+                        const text = String(ev.target.result || '').replace(/^\uFEFF/, '');
+                        let parsedItems = [];
                         if (file.name.toLowerCase().endsWith('.csv')) {
-                            parsed = parseCSV(text);
-                        } else {
-                            const raw = JSON.parse(text);
-                            if (!Array.isArray(raw)) throw new Error('JSON 必須為陣列');
-                            parsed = raw
-                                .filter(x => x && typeof x === 'object' && x.title && (x.body || x.content))
-                                .map(x => attachSearchIndex({
-                                    id: x.id || generateId(),
-                                    title: x.title,
-                                    category: x.category || '其他',
-                                    tags: Array.isArray(x.tags) ? x.tags : parseTagsInput(x.tags),
-                                    body: x.body || x.content || '',
-                                    pinned: Boolean(x.pinned),
-                                    useCount: Number(x.useCount) || 0,
-                                    lastUsedAt: Number(x.lastUsedAt) || 0,
-                                    updatedAt: Number(x.updatedAt) || Date.now(),
-                                    createdAt: Number(x.createdAt) || Date.now()
+                            const rows = parseCSV(text);
+                            if (rows.length < 2) throw new Error('CSV 內容為空');
+                            const hdr = rows[0].map(h => h.trim().toLowerCase());
+                            const idx = (name) => hdr.indexOf(name.toLowerCase());
+                            for (let i = 1; i < rows.length; i++) {
+                                const r = rows[i];
+                                if (!r || r.length < 2) continue;
+                                const title = idx('title') >= 0 ? r[idx('title')] : '';
+                                const body = idx('body') >= 0 ? r[idx('body')] : '';
+                                if (!title && !body) continue;
+                                parsedItems.push(normalizePrompt({
+                                    id: idx('id') >= 0 ? r[idx('id')] : '',
+                                    title,
+                                    category: idx('category') >= 0 ? r[idx('category')] : '未分類',
+                                    tool: idx('tool') >= 0 ? r[idx('tool')] : '',
+                                    tags: idx('tags') >= 0 ? r[idx('tags')].replace(/;/g, ',') : '',
+                                    body,
+                                    pinned: idx('pinned') >= 0 && (r[idx('pinned')] === '1' || r[idx('pinned')] === 'true'),
+                                    useCount: idx('usecount') >= 0 ? Number(r[idx('usecount')]) : 0,
+                                    createdAt: idx('createdat') >= 0 ? Number(r[idx('createdat')]) : Date.now(),
+                                    updatedAt: idx('updatedat') >= 0 ? Number(r[idx('updatedat')]) : Date.now(),
+                                    lastUsedAt: idx('lastusedat') >= 0 ? Number(r[idx('lastusedat')]) : 0
                                 }));
+                            }
+                        } else {
+                            const json = JSON.parse(text);
+                            if (!Array.isArray(json)) throw new Error('JSON 格式錯誤');
+                            parsedItems = json.filter(x => x && (x.title || x.body || x.content)).map(normalizePrompt);
                         }
 
-                        if (parsed.length === 0) {
+                        if (parsedItems.length === 0) {
                             showToast('檔案中沒有有效的指令資料');
-                            els.importFileInput.value = '';
                             return;
                         }
-                        pendingImportData = parsed;
-                        els.importSummaryText.textContent = `已讀取「${file.name}」，內含 ${parsed.length.toLocaleString()} 筆指令。請選擇匯入方式：`;
+                        pendingImportData = parsedItems;
+                        els.importSummaryText.textContent = `已讀取「${file.name}」，共 ${parsedItems.length} 筆指令。請選擇匯入方式：`;
                         els.importModal.classList.remove('hidden');
                     } catch (err) {
-                        console.error('匯入解析錯誤：', err);
-                        showToast('檔案格式錯誤，請選擇正確的 JSON 或 CSV 檔');
+                        console.error(err);
+                        showToast('匯入失敗：檔案格式不正確');
+                    } finally {
                         els.importFileInput.value = '';
                     }
                 };
                 reader.readAsText(file, 'utf-8');
             });
 
-            els.cancelImportBtn.addEventListener('click', closeImportModal);
+            els.cancelImportBtn.addEventListener('click', () => {
+                pendingImportData = null;
+                els.importModal.classList.add('hidden');
+            });
 
             els.importMergeBtn.addEventListener('click', async () => {
                 if (!pendingImportData) return;
                 const existingIds = new Set(prompts.map(p => p.id));
-                const existingContent = new Set(prompts.map(p => `${p.title}\n${p.body}`));
                 const toAdd = [];
-
                 pendingImportData.forEach(item => {
-                    const key = `${item.title}\n${item.body}`;
-                    if (!existingIds.has(item.id) && !existingContent.has(key)) {
-                        toAdd.push(item);
+                    if (!existingIds.has(item.id)) {
                         existingIds.add(item.id);
-                        existingContent.add(key);
+                        toAdd.push(item);
                     }
                 });
-
-                if (toAdd.length > 0) {
-                    await dbPutBatch(toAdd);
-                    prompts = toAdd.concat(prompts);
+                prompts = toAdd.concat(prompts);
+                if (db && toAdd.length > 0) {
+                    try { await dbPutBatch(toAdd); } catch (_) {}
                 }
-                closeImportModal();
+                pendingImportData = null;
+                els.importModal.classList.add('hidden');
                 currentPage = 1;
                 renderAll();
-                showToast(`已合併匯入 ${toAdd.length} 筆新指令（自動去重）`);
+                showToast(`已合併匯入 ${toAdd.length} 筆新指令`);
             });
 
             els.importOverwriteBtn.addEventListener('click', async () => {
                 if (!pendingImportData) return;
-                await dbClear();
-                await dbPutBatch(pendingImportData);
-                prompts = pendingImportData.slice();
+                prompts = pendingImportData;
+                if (db) {
+                    try {
+                        await dbClear();
+                        await dbPutBatch(prompts);
+                    } catch (_) {}
+                }
+                pendingImportData = null;
+                els.importModal.classList.add('hidden');
                 currentCategory = '全部';
                 selectedTags.clear();
                 currentPage = 1;
-                closeImportModal();
                 renderAll();
-                showToast(`已覆蓋還原 ${prompts.length.toLocaleString()} 筆指令`);
+                showToast(`已覆蓋還原 ${prompts.length} 筆指令`);
             });
 
-            // 點擊背景與 Esc 關閉 Modal
-            [els.promptModal, els.deleteModal, els.importModal].forEach(m => {
-                m.addEventListener('click', (e) => {
-                    if (e.target === m) {
-                        closePromptModal();
-                        closeDeleteModal();
-                        closeImportModal();
-                    }
-                });
-            });
-            document.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
-                    closePromptModal();
-                    closeDeleteModal();
-                    closeImportModal();
-                }
+            // 產生與清除測試資料
+            els.generateDemoBtn.addEventListener('click', () => {
+                els.toolsDropdown.classList.add('hidden');
+                generateDemoData();
             });
 
-            // 啟動應用
+            els.clearDemoBtn.addEventListener('click', () => {
+                els.toolsDropdown.classList.add('hidden');
+                clearDemoData();
+            });
+
+            // 啟動
             initApp();
         })();
     </script>
