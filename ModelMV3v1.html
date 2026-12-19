@@ -411,6 +411,7 @@ button:active{
     <label>音樂節奏</label>
     <select id="beat">
       <option value="輕快節奏 (120-135 BPM)，充滿活力的萌系跳躍">輕快活力 (120-135 BPM)</option>
+      <option value="110–125 BPM 輕快律動，適合對嘴與手勢舞">手勢舞輕快律動 (110–125 BPM)</option>
       <option value="中快輕盈 (100-120 BPM)，適合俏皮手勢舞">中快輕盈 (100-120 BPM)</option>
       <option value="軟萌律動 (80-100 BPM)，自然可愛擺動">軟萌律動 (80-100 BPM)</option>
       <option value="夢幻溫柔 (60-80 BPM)，治癒系抒情搖擺">夢幻溫柔 (60-80 BPM)</option>
@@ -460,11 +461,13 @@ button:active{
   </div>
 
   <div class="group" style="margin-bottom:10px;">
-    <label style="color:#d6336c;">💃 舞步資料庫模式切換（原本經典姿勢與舞蹈 vs 抖音舞分開選擇）</label>
+    <label style="color:#d6336c;">💃 舞步模式（305 首音樂各有專屬舞步）</label>
     <select id="danceSourceMode">
-      <option value="classic" selected>模式 A：使用「原本經典姿勢與舞蹈庫」</option>
+      <option value="music" selected>模式 C：305 首音樂各編一套專屬舞步（推薦）</option>
+      <option value="classic">模式 A：使用「原本經典姿勢與舞蹈庫」</option>
       <option value="douyin">模式 B：使用「抖音舞專屬」熱門短影音卡點舞庫</option>
     </select>
+    <div id="musicDancePreview" style="margin-top:10px; background:#fff0f3; border:1px solid var(--line); border-radius:14px; padding:10px 12px; font-size:12px; line-height:1.6; color:#7a3b4e;"></div>
   </div>
 
   <div class="grid">
@@ -542,6 +545,30 @@ button:active{
   <label class="check"><input type="checkbox" value="頂級電影級景深、體積光、晨霧與逆光透出的絲綢半透明質感" checked>電影級光影質感</label>
 </div>
 
+<div class="mode-box" style="margin-top:16px;">
+  <div class="grid">
+    <div class="group" style="margin-bottom:0;">
+      <label style="color:#d6336c;">🎬 動態／跳舞指令呈現方式</label>
+      <select id="promptFormat">
+        <option value="timeline" selected>詳細時間軸版（推薦：一致性＋逐秒動作）</option>
+        <option value="classic">原本簡潔版（核心舞步一段敘述）</option>
+      </select>
+    </div>
+    <div class="group" style="margin-bottom:0;">
+      <label style="color:#d6336c;">短影音鏡頭方式</label>
+      <select id="videoCameraMode">
+        <option value="fixed" selected>固定鏡頭一鏡到底（最保臉與服裝一致）</option>
+        <option value="selected">使用上方所選鏡頭／運鏡</option>
+      </select>
+    </div>
+  </div>
+  <div class="group" style="margin:12px 0 0;">
+    <label>底圖專屬鎖定細節（選填，上傳自有底圖時最重要）</label>
+    <textarea id="baseLock" rows="3" placeholder="例：棕色齊肩短髮波波頭、兩枚海星髮夾、珍珠耳環與珍珠 choker、米白粉橘碎花長洋裝、右手全程提著藤編花籃不放下，以左手為主要手勢手；白色玻璃教堂花拱門與海景背景、水彩插畫風。"></textarea>
+    <div style="font-size:11px; color:#8a465b; margin-top:5px;">寫底圖「實際看得到」的髮型、服飾、道具與背景；若與上方下拉選項衝突，生成指令會明定以底圖為準。右／左手持道具也會自動轉成單手手勢舞限制。</div>
+  </div>
+</div>
+
 <div class="title">⑤ 額外補充說明</div>
 <textarea id="custom" rows="2" placeholder="例如：手中拿著捧花、海風吹拂髮絲、夕陽逆光、嘴角有可愛小虎牙……"></textarea>
 
@@ -590,7 +617,7 @@ button:active{
 </div>
 
 <script>
-const MODEL_VERSION = "ModelMV3v2_10_Scene305Unique";
+const MODEL_VERSION = "ModelMV3v4_music305_dance";
 const TARGET_PER_CATEGORY = 305;
 
 function cleanPromptTag(text){
@@ -1783,6 +1810,408 @@ const MUSIC_DANCE_SYNC = {
   "EDM Festival": { classicKeyword: "揮舞仙女棒", douyinIndex: 13, beatHint: "派對高潮節拍，適合隨節奏揮舞、歡呼與璀璨定格" }
 };
 
+const CHOREO_FOOTWORK = [
+"左腳尖向側邊輕點兩拍再收回中心",
+"右腳跟向前輕點一拍、腳尖點地一拍後收回",
+"原地小幅交叉步左右各一次，不離開畫面中心",
+"雙腳原地輕踏四拍，膝蓋隨節拍微彎律動",
+"向左側移半步再回到中心，腳步輕盈不走位",
+"向右側移半步再回到中心，裙擺隨步伐輕晃",
+"踮起腳尖小幅左右晃動兩拍再落回地面",
+"腳尖在地面畫一小段弧線後收回，身體保持正面"
+];
+
+const CHOREO_DIRECTIONS = [
+"先左後右", "先右後左", "由內向外展開", "由外向內收回",
+"由低到高抬起", "由高到低放下", "順時針畫小弧", "逆時針畫小弧"
+];
+
+const CHOREO_FAMILIES = {
+cute: {
+openings: [
+"{hand}在臉側比出小愛心，頭向一側輕歪",
+"{hand}握成小貓爪在胸前上下輕擺兩下",
+"{hand}掌心朝鏡頭張開再收成小拳頭",
+"{hand}食指輕點臉頰，眨眼微笑",
+"{hand}在胸前畫一個小圓後停在心口",
+"{hand}向鏡頭輕輕揮手兩下再收回身側"
+],
+arms: [
+"{hand}由腰前橫擺到肩側，掌心打開再收回",
+"{hand}在胸前左右點拍，食指隨重音向上指",
+"{hand}抬到臉側做貓爪擺動，再落回腰前",
+"{hand}向側邊張開畫小弧，回到胸前比心",
+"{hand}掌心朝外推向鏡頭，再輕輕拉回胸前",
+"{hand}在肩前畫小圈，停拍時輕點下巴",
+"{hand}由身側抬到頭側比出小耳朵形狀再放下",
+"{hand}在腰前拍手勢兩下，再向側邊攤開掌心"
+],
+body: [
+"髖部左右小幅擺動，肩膀反方向輕晃",
+"身體轉向約四分之三角度再回到正面",
+"肩膀一左一右俏皮律動，頭隨節拍輕點",
+"上半身向一側傾斜，髖部跟著畫小弧",
+"原地輕輕彈跳感律動但雙腳不離地",
+"胸腔隨節拍前後小幅律動，笑容放大"
+],
+climax: [
+"{hand}高舉到頭側張開五指，停拍眨眼送出飛吻感手勢",
+"{hand}在臉前快速變換貓爪與愛心手勢各一次",
+"{hand}指向鏡頭再收回胸口，頭大幅歪向一側甜笑",
+"{hand}向側上方展開畫大弧，身體跟著左右擺到最大幅度",
+"{hand}在胸前連續點拍四下，最後掌心朝鏡頭定格",
+"{hand}抬到肩側左右搖晃，配合連續點頭與張嘴對嘴"
+],
+endings: [
+"{hand}回到胸前比出小愛心，再自然垂回身側",
+"{hand}輕扶裙擺，頭回正微笑看鏡頭",
+"{hand}在臉側做最後一次貓爪擺動後放下",
+"{hand}向鏡頭輕揮一下，身體回到起始角度",
+"{hand}收回腰前交疊感停頓，再自然垂下"
+],
+accents: [
+"第 1、3 拍點頭，第 4 拍眨眼",
+"每個重音輕點下巴，弱拍保持微笑",
+"前兩拍歪頭，後兩拍回正看鏡頭",
+"手勢停拍時嘴巴張開對嘴，移動時閉唇微笑",
+"左右各兩拍換一次視線方向，最後看回鏡頭"
+]
+},
+idol: {
+openings: [
+"{hand}指向鏡頭定格一拍，肩膀隨即左右律動",
+"{hand}在胸前做俐落交叉手勢後向側邊展開",
+"{hand}抬到肩側掌心朝外，頭隨重音輕點",
+"{hand}由腰前快速抬到臉側，眼神鎖定鏡頭",
+"{hand}在身前畫斜線後停在腰側，髖部輕頂",
+"{hand}食指向上指一拍，再收回胸前拍點"
+],
+arms: [
+"{hand}做手臂波浪由肩傳到指尖，再收回腰前",
+"{hand}在胸前連續卡點推掌兩下，向側邊甩開",
+"{hand}由頭側劃弧落到腰側，身體跟著轉向",
+"{hand}指向左上方再指向右上方，節奏俐落分明",
+"{hand}在肩前畫小圈後猛然停拍，掌心朝鏡頭",
+"{hand}橫掃過身前停在另一側，髖部反方向擺動",
+"{hand}抬起做招手感律動，再下壓到腰前卡點",
+"{hand}在臉側比出槍指手勢輕點兩下後展開"
+],
+body: [
+"髖部左右頂動配合肩部波浪，動作俐落",
+"身體快速轉向約四分之三角度再回正面",
+"胸腔與肩膀做兩段式律動，重音時停頓",
+"上半身左右畫弧，頭部隨方向甩動小幅",
+"原地踏步配合膝蓋律動，身體保持彈性",
+"肩膀前後滾動一圈，髖部左右擺動"
+],
+climax: [
+"{hand}高舉畫大弧落下，身體半轉後正面定格",
+"{hand}連續指向鏡頭四個卡點，最後比出愛心",
+"{hand}在頭上方展開再快速收回胸前，眨眼定格",
+"{hand}向側邊甩出波浪，髖部頂動配合重音停拍",
+"{hand}由低到高連續推掌，身體律動幅度放大",
+"{hand}在臉前交叉後向側邊展開，視線鎖定鏡頭"
+],
+endings: [
+"{hand}指向鏡頭停一拍，再收回身側微笑",
+"{hand}在胸前做收尾卡點，身體回到起始角度",
+"{hand}抬到肩側比出勝利手勢後自然放下",
+"{hand}輕點臉頰，頭回正看鏡頭定格",
+"{hand}由側邊畫弧回到腰前，髖部停在中心"
+],
+accents: [
+"每個重音手勢停頓一瞬，眼神不離鏡頭",
+"前兩拍俐落卡點，後兩拍放鬆律動",
+"點頭與手勢同拍，停拍時眨眼",
+"左右換邊時下巴輕抬，回到正面微笑對嘴",
+"副歌感段落嘴巴張開，收尾閉唇甜笑"
+]
+},
+elegant: {
+openings: [
+"{hand}輕扶裙擺微微屈膝感律動，頭優雅微傾",
+"{hand}緩緩抬到胸前掌心朝內，視線溫柔看鏡頭",
+"{hand}向側邊展開如邀舞姿勢，身體微轉",
+"{hand}指尖輕觸肩側再向外展開，笑容含蓄",
+"{hand}在腰前畫小弧，裙擺隨身體輕晃",
+"{hand}抬到臉側輕撫髮絲感動作後放下"
+],
+arms: [
+"{hand}由胸前向側邊緩緩展開，掌心向上翻轉",
+"{hand}在身前畫優雅大弧，停在腰側輕扶裙擺",
+"{hand}抬到肩高向外展開，再如落花般收回",
+"{hand}指尖帶動手臂畫圓，身體跟著緩慢轉向",
+"{hand}由低處抬到胸前，掌心朝鏡頭輕推",
+"{hand}向側上方伸展後垂落，衣袖與裙擺自然晃動",
+"{hand}在腰前左右輕擺，如隨旋律划水般流暢",
+"{hand}輕提裙擺一側小幅提起再放下，配合側步"
+],
+body: [
+"身體緩慢轉向約四分之三角度，裙擺展開",
+"髖部左右柔和擺動，肩頸保持優雅挺直",
+"上半身畫小弧傾斜，頭部隨方向輕轉",
+"原地小幅滑步感移動，始終回到畫面中心",
+"肩膀緩慢起伏，呼吸感配合旋律律動",
+"身體微向一側傾斜再回正，如行禮般優雅"
+],
+climax: [
+"{hand}高舉向側上方展開，身體半轉後回眸微笑",
+"{hand}畫出完整大弧帶動裙擺綻放，停拍看鏡頭",
+"{hand}由胸前向鏡頭伸出如邀請，再緩緩收回",
+"{hand}輕提裙擺做小幅旋轉感律動後回到正面",
+"{hand}在頭側展開掌心，身體傾斜成優美弧線",
+"{hand}連續畫兩個小圓，衣袖與髮絲隨之飄動"
+],
+endings: [
+"{hand}輕扶裙擺微微低頭，再抬眼微笑看鏡頭",
+"{hand}回到腰前自然交疊感停頓，姿態端莊",
+"{hand}向側邊展開後緩緩垂回身側",
+"{hand}在胸前輕按一拍，身體回到起始角度",
+"{hand}指尖輕點肩側，頭回正優雅定格"
+],
+accents: [
+"三拍感律動：展開、停頓、收回各佔一拍",
+"視線先隨手勢移動，最後回到鏡頭",
+"轉向時閉唇微笑，回到正面張嘴對嘴",
+"每個樂句結尾輕點頭，動作不急促",
+"手勢到最高點時停頓一拍再落下"
+]
+},
+groove: {
+openings: [
+"{hand}在身側隨節拍自然擺動，肩膀放鬆左右晃",
+"{hand}抬到胸前掌心向下輕壓兩拍，頭微歪",
+"{hand}向側邊攤開，身體跟著懶洋洋傾斜",
+"{hand}指尖輕點空氣中的節拍，微笑看鏡頭",
+"{hand}在腰前左右滑動，髖部跟著搖擺",
+"{hand}輕撫髮絲後落回身側，肩膀持續律動"
+],
+arms: [
+"{hand}由身側畫弧抬到肩側，再隨節拍落下",
+"{hand}在胸前左右推掌，身體反方向輕晃",
+"{hand}向側邊伸展後收回腰前，掌心翻轉一次",
+"{hand}在肩前做波浪律動，指尖最後輕點",
+"{hand}低處左右擺動如撥水，髖部同步搖晃",
+"{hand}抬到臉側輕揮，再滑落到腰側停拍",
+"{hand}在身前畫橫向小弧，頭跟著左右傾",
+"{hand}掌心朝外輕推鏡頭方向，再放鬆收回"
+],
+body: [
+"髖部左右慢搖，肩膀反方向放鬆律動",
+"身體重心左右交替，膝蓋微彎跟著節拍",
+"上半身畫小弧搖擺，頭部慵懶輕點",
+"肩膀前後滾動，胸腔隨節拍起伏",
+"身體轉向約四分之三角度再慢慢回正面",
+"原地輕踏配合髖部畫圓小幅律動"
+],
+climax: [
+"{hand}向側上方展開畫大弧，身體搖擺幅度放大",
+"{hand}在胸前連續推掌卡點，髖部左右頂動",
+"{hand}高舉後緩緩落下，頭跟著畫弧看鏡頭",
+"{hand}指向側邊再指向鏡頭，眨眼微笑停拍",
+"{hand}在肩側快速搖晃，肩膀與髖部同步律動",
+"{hand}由腰前展開到頭側，身體傾斜成放鬆弧線"
+],
+endings: [
+"{hand}自然垂回身側，肩膀最後輕晃兩下",
+"{hand}在腰前停頓一拍，身體回到中心微笑",
+"{hand}輕揮一下向鏡頭，頭回正定格",
+"{hand}落回裙側輕扶裙擺，髖部停在中心",
+"{hand}在胸前輕按一拍，再放鬆放下"
+],
+accents: [
+"弱拍放鬆搖擺，重音時手勢輕停",
+"視線慵懶看鏡頭，停拍時眨眼",
+"頭部左右傾斜跟隨髖部方向",
+"嘴巴隨旋律自然開合，不誇張對嘴",
+"每四拍換一次重心方向"
+]
+},
+soft: {
+openings: [
+"{hand}輕輕抬到胸前，頭微歪溫柔看鏡頭",
+"{hand}在臉側輕托下巴感動作，眨眼微笑",
+"{hand}掌心朝內停在心口，身體輕輕晃動",
+"{hand}向鏡頭小幅揮手，肩膀放鬆律動",
+"{hand}指尖輕觸臉頰，視線柔和看鏡頭",
+"{hand}在腰前交疊感停頓，頭隨節拍輕點"
+],
+arms: [
+"{hand}由胸前緩緩向側邊展開，再收回心口",
+"{hand}在肩前畫小圓，指尖最後輕點下巴",
+"{hand}抬到臉側輕擺兩下，落回腰前",
+"{hand}掌心朝鏡頭輕推，再慢慢拉回胸前",
+"{hand}在身前左右輕擺，如隨旋律呼吸",
+"{hand}由身側抬到頭側輕撫髮絲感動作後放下",
+"{hand}在腰前畫小弧，身體跟著左右輕晃",
+"{hand}向側邊攤開掌心，停拍微笑對嘴"
+],
+body: [
+"上半身左右輕晃，肩膀放鬆起伏",
+"身體微向一側傾斜，頭跟著輕歪",
+"髖部小幅左右擺動，動作克制溫柔",
+"肩膀一左一右緩慢律動，視線看鏡頭",
+"身體轉向約四分之三角度再慢慢回正面",
+"原地輕踏兩拍，膝蓋微彎保持柔軟感"
+],
+climax: [
+"{hand}抬到臉側比出小愛心，停拍甜笑眨眼",
+"{hand}向鏡頭伸出掌心，再收回胸口輕按",
+"{hand}在頭側展開畫小弧，身體傾斜看鏡頭",
+"{hand}連續輕點臉頰與下巴，配合點頭對嘴",
+"{hand}由低到高緩緩展開，笑容隨樂句放大",
+"{hand}在胸前畫完整小圓，最後指向鏡頭停拍"
+],
+endings: [
+"{hand}回到胸前輕按一拍，自然垂回身側",
+"{hand}輕托臉頰一瞬，頭回正微笑定格",
+"{hand}在腰前停頓，身體回到起始角度",
+"{hand}向鏡頭輕揮一下，肩膀放鬆落下",
+"{hand}落回裙側輕扶裙擺，視線看鏡頭"
+],
+accents: [
+"樂句開始輕點頭，結尾閉唇微笑",
+"手勢移動慢、停頓清楚，表情溫柔",
+"視線偶爾看向手勢，再回到鏡頭",
+"每兩拍換一次頭部傾斜方向",
+"對嘴幅度小而自然，像輕聲歌唱"
+]
+},
+classical: {
+openings: [
+"{hand}緩緩抬到肩高掌心朝外，姿態挺拔看鏡頭",
+"{hand}在胸前畫小弧展開，頭優雅微傾",
+"{hand}向側邊伸展如舞台開場，身體微轉",
+"{hand}指尖輕點肩側再向外展開，笑容明亮",
+"{hand}輕扶裙擺微微屈膝感律動，視線看鏡頭",
+"{hand}由腰前抬到臉側，掌心翻轉停拍"
+],
+arms: [
+"{hand}由胸前向側上方展開，畫出流暢大弧",
+"{hand}在身前連續畫兩個小圓，身體跟著轉向",
+"{hand}抬到頭側掌心朝外，再緩緩落到腰側",
+"{hand}向鏡頭伸出如邀舞，收回時指尖輕點胸口",
+"{hand}在腰前左右展開收回，裙擺隨之晃動",
+"{hand}指尖帶動手臂畫波浪，停在肩側定格",
+"{hand}輕提裙擺一側配合小幅側步，再放下裙擺",
+"{hand}由低處升到高處掌心翻轉，頭隨手勢轉動"
+],
+body: [
+"身體緩慢半轉後回眸，裙擺展開成弧",
+"髖部與肩膀優雅左右律動，姿態挺直",
+"上半身畫大弧傾斜，頭部隨方向輕轉",
+"原地小幅滑步感移動，始終回到中心",
+"肩頸線條伸展，身體隨樂句起伏",
+"身體轉向約四分之三角度，視線回望鏡頭"
+],
+climax: [
+"{hand}高舉畫完整大弧，身體半轉後正面定格微笑",
+"{hand}向側上方展開帶動裙擺綻放，停拍看鏡頭",
+"{hand}在頭上方畫圓落下，如舞台謝幕前高潮",
+"{hand}由胸前向鏡頭伸出，身體傾斜成優美線條",
+"{hand}輕提裙擺做旋轉感律動，髮絲與裙紗飄動",
+"{hand}連續展開收回三次，幅度逐次放大後停拍"
+],
+endings: [
+"{hand}輕扶裙擺微微行禮感低頭，再抬眼微笑",
+"{hand}回到胸前掌心朝內，身體回到起始角度",
+"{hand}向側邊展開後緩緩垂回身側定格",
+"{hand}在腰前交疊感停頓，姿態端莊看鏡頭",
+"{hand}指尖輕點肩側，頭回正優雅微笑"
+],
+accents: [
+"樂句高點手勢停頓，低點緩緩收回",
+"視線隨手勢移動，收尾回到鏡頭",
+"轉向時裙擺展開，回到正面張嘴對嘴",
+"每個樂句結尾輕點頭，動作連貫不斷",
+"手勢最高點配合笑容放大"
+]
+}
+};
+
+const MUSIC_CHOREO_PROFILES = {
+"Cute": { family: "cute", label: "可愛流行手勢舞", name: "星光比心", signature: "{hand}在臉側連續比出小愛心並左右歪頭，甜笑對嘴", tempo: "輕快兩拍卡點" },
+"Romantic": { family: "elegant", label: "宮廷圓舞曲舞", name: "玫瑰華爾茲", signature: "{hand}輕提裙擺配合三拍子小幅滑步，身體半轉後回眸", tempo: "三拍子滑步律動" },
+"Tropical": { family: "groove", label: "夏日海風搖擺舞", name: "海浪搖擺", signature: "{hand}如撥開海浪般向側邊畫弧，髖部跟著左右慢搖", tempo: "陽光海風律動" },
+"K-Pop": { family: "idol", label: "女團卡點舞", name: "舞台波浪", signature: "{hand}做俐落手臂波浪並指向鏡頭，眼神鎖定定格", tempo: "重低音精準卡點" },
+"J-Pop": { family: "idol", label: "青春元氣舞", name: "陽光衝刺", signature: "{hand}向上指天再收回胸前，配合原地踏步與燦爛笑容", tempo: "疾走青春節拍" },
+"Bossa": { family: "groove", label: "慵懶爵士搖擺舞", name: "午後微風", signature: "{hand}在腰前左右滑動，肩膀慵懶左右晃動", tempo: "慵懶爵士搖擺" },
+"Bubblegum": { family: "cute", label: "泡泡糖甜心舞", name: "泡泡貓爪", signature: "{hand}握成貓爪在胸前彈跳感擺動，嘟嘴眨眼", tempo: "俏皮跳躍節拍" },
+"Kawaii": { family: "cute", label: "萌系電音卡點舞", name: "像素愛心", signature: "{hand}在胸前快速點拍比心，停拍時掌心朝鏡頭張開", tempo: "萌系重拍卡點" },
+"Cinematic": { family: "classical", label: "電影感抒情舞", name: "星河回眸", signature: "{hand}緩緩向側上方展開，身體半轉回眸如電影畫面", tempo: "弦樂推進律動" },
+"Traditional": { family: "elegant", label: "古風袖擺舞", name: "水袖流雲", signature: "{hand}帶動衣袖向側邊柔和甩開再收回，轉身回眸含蓄微笑", tempo: "笛箏韻律律動" },
+"French": { family: "elegant", label: "法式浪漫舞", name: "巴黎微醺", signature: "{hand}輕撫髮絲後向側邊展開，身體微傾露出微醺笑意", tempo: "浪漫手風琴節拍" },
+"Acoustic": { family: "soft", label: "木吉他治癒舞", name: "海邊輕唱", signature: "{hand}在胸前輕按後向鏡頭伸出，如輕聲歌唱般溫柔對嘴", tempo: "溫暖原聲節奏" },
+"Music": { family: "classical", label: "八音盒童話舞", name: "八音盒旋轉", signature: "{hand}在頭側畫小圓，身體小幅旋轉感律動如八音盒人偶", tempo: "清脆八音盒旋律" },
+"City": { family: "groove", label: "霓虹復古舞", name: "霓虹夜行", signature: "{hand}指向側邊再滑回胸前，髖部左右律動帶復古感", tempo: "復古都會律動" },
+"Lo-Fi": { family: "soft", label: "軟萌慵懶舞", name: "午後棉花糖", signature: "{hand}輕托臉頰左右輕晃，閉唇微笑放鬆律動", tempo: "柔和午後節拍" },
+"R&B": { family: "groove", label: "甜美節奏藍調舞", name: "蜜糖眼神", signature: "{hand}由肩側滑落到腰前，胸肩柔和律動眼神看鏡頭", tempo: "絲滑鼓點律動" },
+"Disney": { family: "classical", label: "童話公主舞", name: "童話屈膝禮", signature: "{hand}輕提裙擺做公主屈膝禮感律動，抬眼燦爛微笑", tempo: "歡快童話旋律" },
+"Synthwave": { family: "groove", label: "夕陽復古電音舞", name: "粉紫夕陽", signature: "{hand}向側上方展開如擁抱夕陽，身體左右慢搖", tempo: "復古合成器節拍" },
+"Ukulele": { family: "groove", label: "烏克麗麗陽光舞", name: "夏威夷微風", signature: "{hand}在胸前做撥弦感小幅律動，肩膀輕快左右晃", tempo: "活潑四弦琴節拍" },
+"Bedroom": { family: "soft", label: "臥室軟妹舞", name: "貼耳輕唱", signature: "{hand}捧臉感停在臉側，身體貼近鏡頭方向小幅前傾微笑", tempo: "貼耳輕電子節奏" },
+"Eurobeat": { family: "idol", label: "高速二次元舞", name: "疾風卡點", signature: "{hand}快速連續指向左右上方，腳步原地輕踏配合高能量節拍", tempo: "高速能量卡點" },
+"Ballad": { family: "soft", label: "鋼琴抒情舞", name: "月光鋼琴", signature: "{hand}如彈奏鋼琴般在身前輕點，視線深情看鏡頭", tempo: "深情鋼琴伴奏" },
+"Classical": { family: "classical", label: "芭蕾優雅舞", name: "天鵝展翅", signature: "{hand}向側上方展開成芭蕾弧線，踮腳小幅旋轉感律動", tempo: "古典交響節奏" },
+"EDM": { family: "idol", label: "派對電音舞", name: "煙火派對", signature: "{hand}高舉向空中展開再落下卡點，身體律動幅度放大", tempo: "派對高潮節拍" }
+};
+
+function buildMusicChoreography(musicText, musicIndex){
+const text = musicText || "";
+const prefix = text.split(" ")[0];
+const profile = MUSIC_CHOREO_PROFILES[prefix] || MUSIC_CHOREO_PROFILES["Cute"];
+const family = CHOREO_FAMILIES[profile.family];
+const seedIndex = Math.max(0, MUSIC_SEEDS.findIndex(seed => seed.split(" ")[0] === prefix));
+const safeIndex = Number.isInteger(musicIndex) && musicIndex >= 0 ? musicIndex : seedIndex;
+const variation = Math.floor(safeIndex / MUSIC_SEEDS.length);
+const number = String(safeIndex + 1).padStart(3, "0");
+const modifierMatch = text.match(/・([^）]+)）/);
+const modifier = modifierMatch ? modifierMatch[1] : "專屬氛圍";
+const pick = (pool, a, b) => pool[((a + b) % pool.length + pool.length) % pool.length];
+const opening = pick(family.openings, variation, seedIndex);
+const arm1 = pick(family.arms, variation * 3, seedIndex);
+let arm2 = pick(family.arms, variation * 7 + 2, seedIndex * 3);
+if(arm2 === arm1) arm2 = family.arms[(family.arms.indexOf(arm2) + 1) % family.arms.length];
+const body = pick(family.body, variation * 5, seedIndex * 2);
+const climax = pick(family.climax, variation * 11, seedIndex);
+const ending = pick(family.endings, variation * 3, seedIndex);
+const accent = pick(family.accents, variation * 2, seedIndex);
+const direction = pick(CHOREO_DIRECTIONS, variation * 5, seedIndex);
+const footwork = pick(CHOREO_FOOTWORK, variation * 3, seedIndex * 5);
+const name = profile.name + "・" + direction + "舞 #" + number;
+const phases = [
+"從底圖實際姿勢自然啟動，" + opening + "；" + accent + "，微笑看鏡頭對嘴",
+arm1 + "，動作方向為" + direction + "；" + body,
+"招牌動作：" + profile.signature + "；下半身配合" + footwork,
+arm2 + "；回到正面看鏡頭微笑對嘴，頭部隨節拍左右輕傾",
+"高潮段：" + climax + "；以「" + modifier + "」的氛圍放大表情與律動幅度，但不走位、不超出畫面",
+ending + "，回到接近底圖起始的姿勢微笑看鏡頭，方便循環播放"
+];
+const summary = "第 " + number + " 首音樂專屬舞步「" + name + "」（" + profile.label + "，" + profile.tempo + "）："
++ opening + " → " + arm1 + " → " + profile.signature + " → " + climax + " → " + ending;
+return { number, name, label: profile.label, tempo: profile.tempo, modifier, phases, summary };
+}
+
+function getCurrentMusicChoreography(){
+const musicEl = $("musicType");
+return buildMusicChoreography(musicEl ? musicEl.value : "", musicEl ? musicEl.selectedIndex : 0);
+}
+
+function updateMusicDancePreview(){
+const preview = $("musicDancePreview");
+if(!preview) return;
+const mode = $("danceSourceMode") ? $("danceSourceMode").value : "music";
+if(mode !== "music"){
+preview.style.display = "none";
+return;
+}
+const choreo = getCurrentMusicChoreography();
+preview.style.display = "block";
+preview.textContent = "🎼 第 " + choreo.number + " 首專屬舞步「" + choreo.name + "」｜" + choreo.label + "｜" + choreo.tempo
++ "：" + choreo.phases.map(phase => phase.replaceAll("{hand}", "主手勢手")).join("；");
+}
+
+
 const OPTIONS_DB = {
   "gender": buildUnique305(GENDER_SEEDS, MODIFIERS_GENERAL, (seed, mod, n) => `${seed}（#${n}・${mod}）`),
   "faceShape": buildUnique305(FACE_SEEDS, MODIFIERS_GENERAL, (seed, mod, n) => `${seed}（#${n}・${mod}）`),
@@ -1860,21 +2289,32 @@ function filterScenes(){
 
 function getSelectedDanceText(){
   const mode = $("danceSourceMode").value;
+  if(mode === "music") return getCurrentMusicChoreography().summary;
   return cleanPromptTag(mode === "douyin" ? $("douyinDanceSelect").value : $("dance").value);
 }
 
 function updateDanceModeUI(){
   const mode = $("danceSourceMode").value;
-  if(mode === "douyin"){
+  if(mode === "music"){
+    $("dance").disabled = true;
+    $("douyinDanceSelect").disabled = true;
+  }else if(mode === "douyin"){
     $("dance").disabled = true;
     $("douyinDanceSelect").disabled = false;
   }else{
     $("dance").disabled = false;
     $("douyinDanceSelect").disabled = true;
   }
+  updateMusicDancePreview();
 }
 
 function syncDanceWithMusic(){
+  if($("danceSourceMode").value === "music"){
+    const choreo = getCurrentMusicChoreography();
+    $("musicSyncHint").textContent = "已編排第 " + choreo.number + " 首專屬舞步";
+    updateMusicDancePreview();
+    return;
+  }
   if(!$("syncMusicDance").checked){
     $("musicSyncHint").textContent = "手動選舞中";
     return;
@@ -1950,56 +2390,197 @@ function buildImageOnlyPrompt(){
   return lines.join("\n");
 }
 
+function formatSecond(value){
+return Number.isInteger(value)? String(value): String(value).replace(/\.0$/, "");
+}
+
+function getTimelineBounds(seconds){
+const boundsMap = {
+10: [0, 2, 4, 5.5, 7.5, 9.5, 10],
+15: [0, 2.5, 5, 7.5, 10.5, 14, 15],
+20: [0, 3, 7, 10, 14, 19, 20],
+30: [0, 4, 9, 14, 20, 28, 30]
+};
+return boundsMap[seconds] || boundsMap[10];
+}
+
+function detectLockedHand(text){
+const source = text || "";
+const rightLocked = /右手[^。；\n]{0,24}(提著|提|拿著|拿|持著|持|握著|握|抱著|抱|撐著|撐|扶著)/.test(source);
+const leftLocked = /左手[^。；\n]{0,24}(提著|提|拿著|拿|持著|持|握著|握|抱著|抱|撐著|撐|扶著)/.test(source);
+if(rightLocked &&!leftLocked) return { lockedHand: "右手", mainHand: "左手"};
+if(leftLocked &&!rightLocked) return { lockedHand: "左手", mainHand: "右手"};
+return { lockedHand: "", mainHand: ""};
+}
+
+function buildDanceTimeline(seconds, danceText, lockedHand, mainHand, choreo, pose){
+const hand = mainHand || "雙手";
+const lockedNote = lockedHand? `，${lockedHand}維持底圖中的持物姿勢、只隨身體小幅擺動`: "";
+let phases;
+
+if(choreo && Array.isArray(choreo.phases)){
+const seatedPose = /坐|躺|臥|跪|蹲|鞦韆|鋼琴|長椅/.test(pose || "");
+phases = choreo.phases.map((phase, idx) => {
+let text = phase.replaceAll("{hand}", hand);
+if(seatedPose){
+text = text.replace(/下半身配合[^；。]+/, "保持底圖原有姿勢不站起，只以上半身、肩膀與髖部小幅律動代替腳步");
+if(idx === 0) text += "，全程保持底圖原有坐姿／姿勢，不站起、不離開原位置";
+}
+if(idx === 0 && lockedNote) text += lockedNote;
+return text;
+});
+}else if(/坐姿|長椅|沙灘抱膝|鞦韆|鋼琴/.test(danceText)){
+phases = [
+`保持底圖原有坐姿自然啟動，${hand}在胸前做小幅手勢，頭微歪並微笑對嘴${lockedNote}`,
+`執行核心動作的第一組：${danceText}；上半身隨節拍左右輕晃，視線回到鏡頭`,
+`${hand}收回身前再向側邊輕擺，配合點頭與肩部律動，不站起、不離開原位置`,
+`${hand}回到胸前張開手掌或比出核心手勢，正面看鏡頭微笑對嘴，表情隨重音變化`,
+`上半身與頭部左右傾斜律動，${hand}在畫面內做最後一組卡點手勢，裙擺與髮絲自然晃動`,
+`${hand}自然回到接近起始的位置，恢復底圖坐姿與微笑，方便循環播放`
+];
+}else if(/貓爪|小貓|愛心|比心|手指|指尖|拍手|兔耳|飛吻/.test(danceText)){
+phases = [
+`正面保持底圖起始姿勢，${hand}抬至胸前至臉側做貓爪／愛心手勢小幅上下擺，頭微歪，張嘴微笑對嘴${lockedNote}`,
+`${hand}在腰前橫擺、手掌打開再收回，身體轉向一側約四分之三角度，髖部左右擺，閉唇微笑`,
+`${hand}握拳成貓爪或完成核心手勢，抬至肩側再放回腰前，偶爾歪頭看鏡頭${lockedNote}`,
+`${hand}回到胸前，掌心朝鏡頭張開、食指向上，配合點頭與左右晃肩，臉正對鏡頭微笑對嘴`,
+`${hand}向側邊張開、食指上指或手掌外翻，身體與髖部左右擺，頭部左右傾，張嘴笑，手保持在畫面內`,
+`${hand}回到胸前手勢再自然垂回身側，回到接近起始的姿勢微笑看鏡頭，方便循環播放`
+];
+}else if(/水袖|古典|漢服|袖擺/.test(danceText)){
+phases = [
+`從底圖姿勢緩緩抬起${hand}，衣袖自然垂落，頭微傾並看向鏡頭${lockedNote}`,
+`執行核心動作的第一組：${danceText}；身體只轉向約四分之三角度，步伐留在原地`,
+`${hand}由身前向側邊柔和展開再收回，配合髖部與肩部小幅律動，裙擺和髮飾自然晃動`,
+`正面看鏡頭微笑對嘴，${hand}在胸前完成一組精準卡點手勢，頭部隨節拍輕點`,
+`向另一側重複袖擺與手勢變化，動作幅度保持克制，不快速完整轉圈、不走出畫面`,
+`${hand}與衣袖自然落回接近起始的位置，恢復底圖姿勢微笑看鏡頭，方便循環播放`
+];
+}else if(/華爾茲|轉圈|旋轉|提裙|芭蕾|屈膝|公主轉裙/.test(danceText)){
+phases = [
+`保持底圖起始姿勢，${hand}輕扶裙擺或自然置於身側，微笑看鏡頭並隨節拍輕晃${lockedNote}`,
+`執行核心動作的輕量版：${danceText}；只做緩慢四分之一至半轉，避免快速完整轉圈造成變臉`,
+`回到正面，髖部與肩部左右律動，${hand}在腰前至胸前做優雅手勢，裙擺隨之晃動`,
+`正面微笑對嘴並輕點頭，${hand}向側邊展開再收回，視線保持與鏡頭互動`,
+`向另一側做一次小幅側步與半轉變化，頭部左右傾，動作不走位、不跳出畫面`,
+`回到接近起始的姿勢，${hand}自然垂回身側或輕扶裙擺，微笑定格方便循環播放`
+];
+}else if(/K-Pop|波浪|扭腰|女團|科目三|搖花手|十字步/.test(danceText)){
+phases = [
+`正面保持底圖起始姿勢，肩膀隨節拍左右輕晃，${hand}在胸前做第一個卡點手勢，微笑對嘴${lockedNote}`,
+`執行核心動作的第一組：${danceText}；髖部與手臂波浪保持原地小幅，不走位`,
+`${hand}由腰前橫擺至肩側再收回，身體轉向約四分之三角度後回到正面，頭部隨重音輕點`,
+`${hand}在胸前張掌或指向鏡頭，配合左右晃肩與點頭，臉正對鏡頭微笑對嘴`,
+`向另一側鏡像重複核心律動，髖部左右擺、頭部左右傾，手保持在畫面內`,
+`${hand}回到胸前完成收尾手勢，再自然垂回身側，恢復接近起始的姿勢方便循環播放`
+];
+}else{
+phases = [
+`從底圖實際姿勢自然啟動，${hand}做小幅開場手勢，頭微歪並微笑看鏡頭對嘴${lockedNote}`,
+`執行核心舞步的第一組：${danceText}；動作原地小幅，身體最多轉向約四分之三角度`,
+`將核心動作左右鏡像變化一次，${hand}由腰前移至胸前或肩側，髖部與肩部隨節拍律動`,
+`回到正面，${hand}掌心朝鏡頭張開或完成核心手勢，配合點頭、晃肩與微笑對嘴`,
+`做最後一組卡點變化，身體與髖部左右擺，頭部左右傾，動作不走位、不超出畫面`,
+`${hand}自然回到接近起始的位置，恢復底圖姿勢微笑看鏡頭，方便循環播放`
+];
+}
+
+const bounds = getTimelineBounds(seconds);
+const repeatNote = seconds >= 30? "（每段內以兩拍為一小循環左右鏡像重複，不新增其他動作）": "";
+return phases.map((phase, idx) =>
+`${formatSecond(bounds[idx])}–${formatSecond(bounds[idx + 1])} 秒：${phase}${idx > 0 && idx < phases.length - 1? repeatNote: ""}。`
+).join("\n");
+}
+
 function buildSingleImageVideoPrompt(){
-  const gender = cleanPromptTag($("gender").value);
-  const hair = cleanPromptTag($("hairStyle").value);
-  const outfit = cleanPromptTag($("outfit").value);
-  const pose = cleanPromptTag($("pose").value);
-  const musicType = cleanPromptTag($("musicType").value);
-  const beat = cleanPromptTag($("beat").value);
-  const song = $("song").value.trim();
-  const duration = $("videoDuration").value;
-  const mode = $("danceSourceMode").value;
-  const danceText = getSelectedDanceText();
-  const dancePower = cleanPromptTag($("dancePower").value);
-  const scene = cleanPromptTag($("scene").value);
-  const camera = cleanPromptTag($("camera").value);
-  const ratio = cleanPromptTag($("ratio").value);
-  const custom = $("custom").value.trim();
+const gender = cleanPromptTag($("gender").value);
+const face = cleanPromptTag($("faceShape").value);
+const hair = cleanPromptTag($("hairStyle").value);
+const outfit = cleanPromptTag($("outfit").value);
+const pose = cleanPromptTag($("pose").value);
+const musicType = cleanPromptTag($("musicType").value);
+const beat = cleanPromptTag($("beat").value);
+const song = $("song").value.trim();
+const duration = $("videoDuration").value;
+const seconds = parseInt(duration, 10) || 10;
+const mode = $("danceSourceMode").value;
+const danceText = getSelectedDanceText();
+const dancePower = cleanPromptTag($("dancePower").value);
+const artStyle = cleanPromptTag($("artStyle").value);
+const scene = cleanPromptTag($("scene").value);
+const camera = cleanPromptTag($("camera").value);
+const ratio = cleanPromptTag($("ratio").value);
+const custom = $("custom").value.trim();
+const promptFormat = $("promptFormat")? $("promptFormat").value: "timeline";
+const videoCameraMode = $("videoCameraMode")? $("videoCameraMode").value: "fixed";
+const baseLock = $("baseLock")? $("baseLock").value.trim(): "";
 
-  const prefix = musicType.split(" ")[0];
-  const syncRule = MUSIC_DANCE_SYNC[prefix];
-  const syncNote = syncRule ? syncRule.beatHint : "舞步與音樂節拍高度契合";
+const prefix = musicType.split(" ")[0];
+const syncRule = MUSIC_DANCE_SYNC[prefix];
+const syncNote = syncRule? syncRule.beatHint: "舞步與音樂節拍高度契合";
 
-  const checkedDetails = Array.from(document.querySelectorAll('#videoChecks input[type="checkbox"]:checked'))
-    .map(cb => cb.value);
+const checkedDetails = Array.from(document.querySelectorAll('#videoChecks input[type="checkbox"]:checked'))
+.map(cb => cb.value);
 
-  const lines = [
-    `【單張圖轉短影音指令｜僅使用 1 張參考底圖驅動生成短影音】`,
-    `底圖一致性規則：嚴格以提供的「1 張角色圖片」為唯一外觀基準，完整保留同一位主角的臉孔五官、髮型頭飾、服裝穿搭與背景場景，全程不可換人、不可變臉或突然換裝。`,
-    `短影音規格：時長 ${duration}｜畫面比例 ${ratio}`,
-    `底圖起始姿勢：從「${pose}」自然銜接啟動動作`,
-    `音樂與節拍設定：曲風「${musicType}」｜節奏「${beat}」${song ? `｜指定歌曲/關鍵字：「${song}」` : ""}`,
-    `樂舞同步規則：依音樂風格與節拍演出對應舞步（${syncNote}），所有肢體擺動、轉身、比心與表情變化皆隨音樂節拍與重音卡點。`,
-    `舞步資料庫模式：${mode === "douyin" ? "抖音舞專屬卡點舞庫" : "原本經典姿勢與舞蹈庫"}`,
-    `核心舞步與動作：${danceText}（強度：${dancePower}）`,
-    `鏡頭角度、運鏡與動態視角：${camera}`,
-    `主角與場景參考：${gender}；${hair}；${outfit}；場景為${scene}。`
-  ];
+if(promptFormat === "classic"){
+const classicLines = [
+`單張圖轉短影音指令｜僅使用 1 張參考底圖驅動生成短影音`,
+`底圖一致性規則：嚴格以提供的「1 張角色圖片」為唯一外觀基準，完整保留同一位主角的臉孔五官、髮型頭飾、服裝穿搭與背景場景，全程不可換人、不可變臉或突然換裝。`,
+`短影音規格：時長 ${duration}｜畫面比例 ${ratio}`,
+`底圖起始姿勢：從「${pose}」自然銜接啟動動作`,
+`音樂與節拍設定：曲風「${musicType}」｜節奏「${beat}」${song? `｜指定歌曲/關鍵字：「${song}」`: ""}`,
+`樂舞同步規則：依音樂風格與節拍演出對應舞步（${syncNote}），所有肢體擺動、轉身、比心與表情變化皆隨音樂節拍與重音卡點。`,
+`舞步資料庫模式：${mode === "douyin"? "抖音舞專屬卡點舞庫": "原本經典姿勢與舞蹈庫"}`,
+`核心舞步與動作：${danceText.replaceAll("{hand}", "主手勢手")}（強度：${dancePower}）`,
+`鏡頭角度、運鏡與動態視角：${camera}`,
+`主角與場景參考：${gender}；${hair}；${outfit}；場景為${scene}。`
+];
+if(baseLock) classicLines.push(`底圖專屬鎖定細節：${baseLock}`);
+if(checkedDetails.length > 0) classicLines.push(`動態與表情細節：${checkedDetails.join("；")}`);
+if(custom) classicLines.push(`補充動態說明：${custom}`);
+classicLines.push(`影片流暢度：動作連貫自然不瞬移，布料與髮絲物理擺動真實，無多餘雜物或肢體變形。`);
+return classicLines.join("\n");
+}
 
-  if(checkedDetails.length > 0){
-    lines.push(`動態與表情細節：${checkedDetails.join("；")}`);
-  }
+const { lockedHand, mainHand} = detectLockedHand(`${baseLock} ${custom}`);
+const cameraSpec = videoCameraMode === "fixed"
+? "固定鏡頭一鏡到底，無剪接、無跳切、無推拉搖移"
+: `${camera}；全程一鏡到底，無剪接、無跳切，運鏡平穩且不改變人物比例`;
+const lockDetail = baseLock
+? `必須完整保留底圖專屬細節：${baseLock}`
+: "完整保留底圖中實際可見的臉孔五官、髮型髮色與頭飾、服裝剪裁與紋理、手持道具、背景場景及美術風格";
+const auxDetail = baseLock
+? "上方下拉選項若與底圖衝突一律忽略。"
+: `輔助辨識（若與底圖衝突一律以底圖為準）：${hair}；${outfit}；場景為${scene}；美術風格為${artStyle}。`;
+const handRule = lockedHand
+? `${lockedHand}全程維持底圖中的持物姿勢不放下，以${mainHand}為主要手勢手，${lockedHand}只隨身體小幅擺動；`
+: "";
 
-  if(custom){
-    lines.push(`補充動態說明：${custom}`);
-  }
+const lines = [
+`單張圖轉短影音指令｜僅使用 1 張參考底圖驅動生成短影音`,
+`底圖一致性規則：嚴格以提供的「1 張角色圖片」為唯一外觀基準，底圖實際可見內容為最高優先。${lockDetail}。${auxDetail}全程不可換人、不可變臉、不可換髮型或換裝，只有兩隻手；不新增底圖沒有的尾巴、貓耳、翅膀、人物或道具。底圖原有浮水印文字不要出現在影片中，畫面不含任何文字、字幕、浮水印或平台介面。`,
+`短影音規格：時長 ${duration}｜畫面比例 ${ratio}｜${cameraSpec}`,
+`底圖起始姿勢：從底圖實際姿勢自然啟動——${pose}；若此姿勢描述與底圖衝突，以底圖實際姿勢為準，不要跳切到其他起始姿勢。`,
+`音樂與節拍設定：曲風「${musicType}」｜節奏「${beat}」${song? `｜指定歌曲/關鍵字：「${song}」`: ""}`,
+`樂舞同步規則：${syncNote}。手勢、髖部擺動與頭部傾斜隨音樂節拍卡點，嘴巴自然開合對嘴；動作以原地小幅為優先，不走位、不跳躍、不快速完整轉圈，優先保住臉、髮型與服裝一致。${handRule}裙擺、緞帶、衣袖與髮絲隨身體及環境微風自然晃動。整體強度：${dancePower}。`,
+`核心舞步：${danceText.replaceAll("{hand}", mainHand || "雙手")}（${mode === "music"? "305 首音樂專屬編舞": mode === "douyin"? "抖音舞專屬卡點舞庫": "原本經典姿勢與舞蹈庫"}）`,
+`動作時間軸：\n${buildDanceTimeline(seconds, danceText, lockedHand, mainHand, mode === "music" ? getCurrentMusicChoreography() : null, pose)}`
+];
 
-  lines.push(`影片流暢度：動作連貫自然不瞬移，布料與髮絲物理擺動真實，無多餘雜物或肢體變形。`);
-  return lines.join("\n");
+if(checkedDetails.length > 0){
+lines.push(`動態與表情細節：${checkedDetails.join("；")}`);
+}
+
+if(custom){
+lines.push(`補充動態說明：${custom}`);
+}
+
+lines.push(`畫質要求：單人完整主體，五官清晰，手指數量與形狀自然，服裝紋理與背景結構穩定不閃爍、不變形，明亮柔和光線，高解析度；美術風格全程與底圖一致、不切換成其他風格。動作連貫自然不瞬移，畫面不含任何文字、字幕、浮水印或平台介面。`);
+return lines.join("\n");
 }
 
 function buildPrompt(){
+  updateMusicDancePreview();
   $("prompt").value = currentTab === "img" ? buildImageOnlyPrompt() : buildSingleImageVideoPrompt();
 }
 
@@ -2147,7 +2728,7 @@ function randomizeAll(){
     syncDanceWithMusic();
   }else if($("danceSourceMode").value === "douyin"){
     pickRandom("douyinDanceSelect");
-  }else{
+  }else if($("danceSourceMode").value === "classic"){
     pickRandom("dance");
   }
   buildPrompt();
@@ -2184,6 +2765,9 @@ function collectSettings(){
     dancePower: $("dancePower").value,
     camera: $("camera").value,
     ratio: $("ratio").value,
+    promptFormat: $("promptFormat").value,
+    videoCameraMode: $("videoCameraMode").value,
+    baseLock: $("baseLock").value,
     custom: $("custom").value,
     checks
   };
@@ -2216,13 +2800,16 @@ function applySettings(data){
   setVal("artStyle", data.artStyle);
   setVal("videoDuration", data.videoDuration);
   if(typeof data.syncMusicDance === "boolean") $("syncMusicDance").checked = data.syncMusicDance;
-  setVal("danceSourceMode", data.danceSourceMode || "classic");
+  setVal("danceSourceMode", data.danceSourceMode || "music");
   updateDanceModeUI();
   setVal("dance", data.dance);
   setVal("douyinDanceSelect", data.douyinDanceSelect);
   setVal("dancePower", data.dancePower);
   setVal("camera", data.camera);
   setVal("ratio", data.ratio);
+  setVal("promptFormat", data.promptFormat || "timeline");
+  setVal("videoCameraMode", data.videoCameraMode || "fixed");
+  setVal("baseLock", data.baseLock || "");
   setVal("custom", data.custom);
 
   if(Array.isArray(data.checks)){
@@ -2259,7 +2846,7 @@ function init(){
   $("lblOutfit").textContent = `5. 百變穿搭主題 (共 ${OPTIONS_DB.outfit.length} 款完全獨立服裝)`;
   $("lblPose").textContent = `6. 人物拍照姿勢與肢體動作 (共 ${OPTIONS_DB.pose.length} 款完全獨立姿勢)`;
   $("lblScene").textContent = `多元場景地點 (共 ${OPTIONS_DB.scene.length} 款完全獨立場景)`;
-  $("lblMusic").textContent = `萌系曲風與音樂 (${OPTIONS_DB.musicType.length}項)`;
+  $("lblMusic").textContent = `萌系曲風與音樂 (${OPTIONS_DB.musicType.length}首，每首專屬舞步)`;
   $("classicDanceLabel").textContent = `原本經典姿勢與舞蹈 (${OPTIONS_DB.dance.length}項)`;
   $("douyinDanceLabel").textContent = `抖音舞專屬舞步庫 (${DOUYIN_DANCES.length}項)`;
   $("lblCamera").textContent = `鏡頭視角與運鏡 (${OPTIONS_DB.camera.length}項)`;
@@ -2281,7 +2868,8 @@ function init(){
   const watchedIds = [
     "gender", "faceShape", "hairStyle", "bodyType", "outfit", "pose", "scene",
     "beat", "song", "artStyle", "videoDuration",
-    "dance", "douyinDanceSelect", "dancePower", "camera", "ratio", "custom"
+    "dance", "douyinDanceSelect", "dancePower", "camera", "ratio", "custom",
+    "promptFormat", "videoCameraMode", "baseLock"
   ];
   watchedIds.forEach(id => {
     const el = $(id);
