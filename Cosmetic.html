@@ -1,293 +1,1439 @@
-<!DOCTYPE html>
-<html lang="zh-TW">
+<!doctype html>
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>化妝品管家 Pro</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        :root { 
-            --accent: #E19898; 
-            --bg: #FDFBFB; 
-            --danger: #FF6B6B; 
-            --panel-bg: #FFFFFF;
-        }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>化妝品管家 Pro</title>
+<style>
+:root{
+  --accent:#b44a5f; --accent-strong:#9c3a4f; --accent-soft:#fbe9ec;
+  --bg:#fdf6f7; --panel:#ffffff; --panel-2:#fff9fa;
+  --ink:#3d2c31; --muted:#7d656c; --line:#f0dde1;
+  --red:#c62f3b; --red-bg:#fdecec; --orange:#c25e10; --orange-bg:#fdf0e2;
+  --yellow:#8a6d00; --yellow-bg:#fdf6da; --green:#2e7d4f; --green-bg:#e7f4ec;
+  --shadow:0 8px 28px rgba(160,80,95,.10); --radius:18px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --accent:#e58a9b; --accent-strong:#f0a3b2; --accent-soft:#3a232b;
+    --bg:#1c1417; --panel:#291d21; --panel-2:#2f2126;
+    --ink:#f3e6e9; --muted:#c2a7ae; --line:#46323a;
+    --red:#ff8f98; --red-bg:#3d2026; --orange:#f2b27d; --orange-bg:#3a2a1c;
+    --yellow:#ecd27a; --yellow-bg:#38311c; --green:#8fd3ab; --green-bg:#1e3328;
+    --shadow:0 8px 28px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei","Noto Sans TC","Segoe UI",sans-serif;
+  line-height:1.55;
+  padding:16px 14px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+}
+.wrap{max-width:1240px;margin:0 auto}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button,select,input:not([type=checkbox]):not([type=radio]):not([type=file]){min-height:42px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
-        * { box-sizing: border-box; }
+/* ---------- 橫幅與工具列 ---------- */
+.banner{display:none;border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;background:var(--orange-bg);border:1px solid var(--orange);color:var(--ink)}
+.banner.show{display:block}
+.banner strong{color:var(--orange)}
+.banner p{margin:4px 0 10px;font-size:.92rem}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.toolbar .spacer{flex:1}
+.btn{
+  display:inline-flex;align-items:center;gap:6px;justify-content:center;
+  border:1px solid var(--line);background:var(--panel);color:var(--ink);
+  padding:9px 14px;border-radius:999px;font-size:.92rem;font-weight:600;min-height:42px;
+}
+.btn:hover{border-color:var(--accent)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.btn-primary{color:#2a1218}}
+.btn-primary:hover{background:var(--accent-strong)}
+.btn-small{padding:6px 11px;min-height:38px;font-size:.86rem}
+.btn-danger{color:var(--red)}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
 
-        body { 
-            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif; 
-            background: var(--bg); 
-            color: #444; 
-            margin: 0; 
-            padding: 15px; 
-            display: flex;
-            justify-content: center;
-            min-height: 100vh;
-        }
+/* ---------- 統計 ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;margin-bottom:16px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px;box-shadow:var(--shadow)}
+.stat .num{font-size:1.55rem;font-weight:800;line-height:1.15;color:var(--accent-strong)}
+.stat .lbl{font-size:.84rem;color:var(--muted)}
+.stat.warn .num{color:var(--orange)} .stat.bad .num{color:var(--red)}
 
-        .wrapper { 
-            width: 100%;
-            max-width: 900px; 
-            display: grid; 
-            grid-template-columns: 320px 1fr; 
-            gap: 20px; 
-        }
+/* ---------- 版面 ---------- */
+.layout{display:grid;grid-template-columns:392px 1fr;gap:18px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+@media (min-width:901px){.form-panel{position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}}
+h1{font-size:1.3rem;margin:0 0 4px}
+h2{font-size:1.08rem;margin:0 0 12px}
+.sub{color:var(--muted);font-size:.9rem;margin:0 0 14px}
+details.form-panel>summary{font-size:1.08rem;font-weight:700;cursor:pointer;min-height:42px;display:flex;align-items:center;list-style:none}
+details.form-panel>summary::-webkit-details-marker{display:none}
+details.form-panel>summary::after{content:"▾";margin-left:auto;color:var(--accent)}
+details.form-panel:not([open])>summary::after{content:"▸"}
 
-        @media (max-width: 850px) { 
-            .wrapper { 
-                grid-template-columns: 1fr; 
-                max-width: 480px;
-            }
-        }
-        
-        .panel { 
-            background: var(--panel-bg); 
-            padding: 20px; 
-            border-radius: 20px; 
-            box-shadow: 0 10px 30px rgba(0,0,0,0.05); 
-            height: fit-content;
-            width: 100%; 
-        }
+/* ---------- 表單 ---------- */
+fieldset{border:1px solid var(--line);border-radius:14px;padding:12px 12px 4px;margin:0 0 14px;background:var(--panel-2);min-width:0}
+.layout>*{min-width:0}
+.field{min-width:0}
+legend{font-weight:700;font-size:.92rem;padding:0 6px;color:var(--accent-strong)}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:.86rem;font-weight:600;margin-bottom:5px}
+.field .hint{font-size:.8rem;color:var(--muted);margin-top:4px}
+input[type=text],input[type=number],input[type=date],select,textarea{
+  width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);font-size:16px;
+}
+textarea{resize:vertical;min-height:64px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:420px){.grid2{grid-template-columns:1fr 1fr;gap:8px}}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:6px 12px;
+  border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:.88rem;cursor:pointer;
+}
+.chip:has(input:checked){background:var(--accent-soft);border-color:var(--accent);font-weight:700}
+.chip input{width:17px;height:17px;accent-color:var(--accent);margin:0}
+button.chip{font-weight:600}
+.photo-box{
+  border:2px dashed var(--line);border-radius:14px;min-height:118px;background:var(--panel);
+  display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;text-align:center;color:var(--muted);padding:8px;width:100%;
+}
+.photo-box img{width:100%;height:150px;object-fit:cover;border-radius:10px;display:block}
+.preview{background:var(--accent-soft);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:.92rem}
+.preview .big{font-size:1.12rem;font-weight:800;color:var(--accent-strong)}
+.preview ul{margin:6px 0 0;padding-left:18px}
+.warn-text{color:var(--red);font-weight:700}
+input[type=range]{width:100%;accent-color:var(--accent);min-height:36px}
+.form-actions{display:flex;gap:8px;flex-wrap:wrap}
+.form-actions .btn-primary{flex:1}
 
-        h2 { border-left: 5px solid var(--accent); padding-left: 12px; font-size: 1.2rem; margin: 0 0 20px 0; }
+/* ---------- 列表 ---------- */
+.list-tools{display:grid;grid-template-columns:1fr 150px 170px;gap:8px;margin-bottom:12px}
+@media (max-width:640px){.list-tools{grid-template-columns:1fr 1fr}.list-tools .search{grid-column:1/-1}}
+.catbars{margin:4px 0 16px}
+.catbar{display:grid;grid-template-columns:118px 1fr 34px;gap:9px;align-items:center;font-size:.86rem;margin-bottom:6px}
+.catbar .track{height:10px;border-radius:99px;background:var(--accent-soft);overflow:hidden}
+.catbar .fill{height:100%;background:var(--accent);border-radius:99px}
+.catbar .n{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.card{
+  display:flex;gap:13px;background:var(--panel-2);border:1px solid var(--line);
+  border-radius:16px;padding:13px;margin-bottom:11px;
+}
+.card.done{opacity:.62}
+.thumb{width:72px;height:72px;border-radius:13px;object-fit:cover;flex:0 0 auto;background:var(--accent-soft)}
+.thumb-fallback{display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;color:var(--accent-strong)}
+.card-main{flex:1;min-width:0}
+.card-top{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.card-name{font-weight:800;font-size:1.02rem;overflow-wrap:anywhere}
+.badge{font-size:.76rem;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent-strong);white-space:nowrap}
+.badge.st-unopened{background:var(--yellow-bg);color:var(--yellow)}
+.badge.st-inuse{background:var(--green-bg);color:var(--green)}
+.badge.st-finished,.badge.st-discarded{background:var(--line);color:var(--muted)}
+.remain{margin-left:auto;font-weight:800;white-space:nowrap}
+.remain.red{color:var(--red)} .remain.orange{color:var(--orange)} .remain.yellow{color:var(--yellow)} .remain.green{color:var(--green)}
+.meta{font-size:.86rem;color:var(--muted);overflow-wrap:anywhere}
+.meta b{color:var(--ink);font-weight:600}
+.progress{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 6px}
+.progress>div{height:100%;border-radius:99px}
+.progress .red{background:var(--red)} .progress .orange{background:var(--orange)}
+.progress .yellow{background:#d9b62a} .progress .green{background:var(--green)}
+.card-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.empty{text-align:center;color:var(--muted);padding:34px 14px;border:2px dashed var(--line);border-radius:16px}
+.empty .btn{margin:6px 4px 0}
 
-        .form-group { display: flex; flex-direction: column; gap: 12px; }
-        input, select { 
-            width: 100%; 
-            padding: 12px; 
-            border: 1px solid #eee; 
-            border-radius: 10px; 
-            font-size: 16px;
-            outline: none;
-            -webkit-appearance: none;
-        }
-        input:focus { border-color: var(--accent); }
+/* ---------- 說明 / Modal / Toast ---------- */
+.help{margin-top:16px}
+.help summary{font-weight:700;cursor:pointer;min-height:42px;display:flex;align-items:center}
+.help ol,.help ul{margin:6px 0;padding-left:20px;font-size:.92rem}
+.help p{font-size:.92rem}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(30,10,15,.55);z-index:50;align-items:center;justify-content:center;padding:18px}
+.modal-bg.show{display:flex}
+.modal{background:var(--panel);border-radius:18px;padding:20px;max-width:440px;width:100%;box-shadow:var(--shadow)}
+.modal h3{margin:0 0 8px;font-size:1.08rem}
+.modal p{margin:0 0 16px;font-size:.94rem;white-space:pre-line}
+.modal-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.toast{
+  position:fixed;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;pointer-events:none;
+  bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:999px;font-size:.92rem;font-weight:600;
+  z-index:60;transition:opacity .25s,transform .25s;max-width:min(92vw,520px);text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-        .search-bar { 
-            border: 2px solid var(--accent); 
-            margin-bottom: 20px; 
-            background: #fff;
-        }
-        
-        .btn-main { background: var(--accent); color: white; border: none; padding: 15px; border-radius: 12px; cursor: pointer; font-weight: bold; font-size: 16px; }
-        .btn-row { display: flex; gap: 8px; margin-top: 5px; }
-        .btn-sub { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ddd; background: white; cursor: pointer; font-size: 12px; }
-
-        #imgPreview { 
-            width: 100%; 
-            height: 140px; 
-            border: 2px dashed #eee; 
-            border-radius: 12px; 
-            display: flex; 
-            align-items: center; 
-            justify-content: center; 
-            overflow: hidden; 
-            cursor: pointer; 
-            background: #fafafa;
-        }
-        #imgPreview img { width: 100%; height: 100%; object-fit: cover; }
-
-        .item-card { 
-            display: flex; 
-            gap: 12px; 
-            background: white; 
-            padding: 12px; 
-            border-radius: 15px; 
-            margin-bottom: 12px; 
-            border: 1px solid #f2f2f2; 
-            align-items: center;
-        }
-        .item-thumb { width: 55px; height: 55px; border-radius: 10px; object-fit: cover; flex-shrink: 0; background: #eee; }
-        .item-info { flex-grow: 1; min-width: 0; }
-        .item-name { font-weight: bold; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-        
-        .progress-bg { height: 6px; background: #f0f0f0; border-radius: 10px; margin: 6px 0; overflow: hidden; }
-        .progress-fill { height: 100%; border-radius: 10px; transition: width 0.6s ease; }
-        
-        .delete-btn { border: none; background: none; cursor: pointer; font-size: 18px; color: #ddd; padding: 5px; }
-    </style>
+#btnExitPrint{display:none;position:fixed;right:16px;z-index:55;box-shadow:var(--shadow);
+  bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+body.printing .toolbar,body.printing .banner,body.printing .form-panel,
+body.printing .list-tools,body.printing .card-actions,body.printing .help{display:none!important}
+body.printing .layout{grid-template-columns:1fr}
+body.printing #btnExitPrint{display:inline-flex}
+@media print{
+  body{background:#fff;padding:0}
+  .toolbar,.banner,.form-panel,.list-tools,.card-actions,.help,.toast,.modal-bg,#btnExitPrint{display:none!important}
+  .layout{grid-template-columns:1fr}
+  .panel,.stat,.card{box-shadow:none;break-inside:avoid}
+}
+</style>
 </head>
 <body>
+<div class="wrap">
 
-<div class="wrapper">
-    <div class="panel">
-        <h2>✨ 新增產品</h2>
-        <div class="form-group">
-            <input type="text" id="pName" placeholder="產品名稱">
-            <select id="pType">
-                <option value="180" data-label="精華液">精華/化妝水 (6個月)</option>
-                <option value="365" data-label="乳霜">乳霜/面霜 (12個月)</option>
-                <option value="180" data-label="彩妝">睫毛膏/眼線 (6個月)</option>
-                <option value="730" data-label="粉狀">眼影/蜜粉 (24個月)</option>
-                <option value="1095" data-label="香氛">香水 (36個月)</option>
-            </select>
-            <input type="date" id="pDate">
-            <div id="imgPreview" onclick="document.getElementById('pImg').click()">📸 上傳/拍照</div>
-            <input type="file" id="pImg" hidden accept="image/*">
-            
-            <button class="btn-main" onclick="addItem()">加入清單</button>
-            
-            <div class="btn-row">
-                <button class="btn-sub" onclick="requestNotification()">🔔 提醒</button>
-                <button class="btn-sub" onclick="exportData()">💾 備份</button>
-                <button class="btn-sub" onclick="document.getElementById('importFile').click()">📂 還原</button>
+  <div class="banner" id="banner" role="alert"></div>
+
+  <div class="toolbar" aria-label="主要功能">
+    <button class="btn btn-primary" id="btnIcsAll" type="button">匯出日曆提醒 (.ics)</button>
+    <button class="btn" id="btnDownloadHtml" type="button">下載 HTML 版（離線用）</button>
+    <span class="spacer"></span>
+    <button class="btn btn-small" id="btnNotify" type="button">開啟瀏覽器通知</button>
+    <button class="btn btn-small" id="btnBackup" type="button">JSON 備份</button>
+    <button class="btn btn-small" id="btnImport" type="button">匯入 / 還原</button>
+    <button class="btn btn-small" id="btnCsv" type="button">CSV 匯出</button>
+    <button class="btn btn-small" id="btnPrint" type="button">列印清單</button>
+    <input type="file" id="importFile" accept=".json,application/json" hidden>
+  </div>
+
+  <section class="stats" id="stats" aria-label="統計"></section>
+
+  <div class="layout">
+    <!-- ============ 表單 ============ -->
+    <details class="panel form-panel" id="formPanel" open>
+      <summary id="formTitle">新增產品</summary>
+      <p class="sub">有效到期日會自動取「包裝標示到期日」與「開封日 + PAO」較早的那個。</p>
+      <form id="itemForm" novalidate>
+        <fieldset>
+          <legend>產品資訊</legend>
+          <div class="field">
+            <label for="fName">產品名稱 *</label>
+            <input type="text" id="fName" placeholder="例：小棕瓶精華" autocomplete="off">
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="fBrand">品牌</label><input type="text" id="fBrand" autocomplete="off"></div>
+            <div class="field"><label for="fShade">色號 / 規格</label><input type="text" id="fShade" placeholder="例：#21 / 30ml" autocomplete="off"></div>
+          </div>
+          <div class="field">
+            <label for="fCategory">類別</label>
+            <select id="fCategory"></select>
+            <div class="hint">選類別會自動帶入常見 PAO 與未開封保存期，數字可改；預設僅供參考，以包裝上的 6M / 12M / 24M 標示為準。</div>
+          </div>
+          <div class="field" id="customCatWrap" hidden>
+            <label for="fCustomCategory">自訂類別名稱</label>
+            <input type="text" id="fCustomCategory" placeholder="例：假睫毛膠" autocomplete="off">
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="fPrice">價格 NT$（單件）</label><input type="number" id="fPrice" min="0" step="1" inputmode="numeric" placeholder="0"></div>
+            <div class="field"><label for="fQty">數量（囤貨）</label><input type="number" id="fQty" min="1" step="1" inputmode="numeric" value="1"></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="fChannel">購買通路</label><input type="text" id="fChannel" placeholder="例：專櫃 / 蝦皮" autocomplete="off"></div>
+            <div class="field"><label for="fLocation">存放位置</label><input type="text" id="fLocation" placeholder="例：梳妝台左抽屜" autocomplete="off"></div>
+          </div>
+          <div class="field"><label for="fBatch">批號</label><input type="text" id="fBatch" autocomplete="off"></div>
+          <div class="field">
+            <label for="fRemaining">剩餘量：<output id="remainingOut" for="fRemaining">100%</output></label>
+            <input type="range" id="fRemaining" min="0" max="100" step="5" value="100">
+          </div>
+          <div class="field">
+            <label>照片</label>
+            <button type="button" class="photo-box" id="photoBox">點此上傳 / 拍照</button>
+            <input type="file" id="fPhoto" accept="image/*" hidden>
+            <div class="hint" id="photoHint">照片會壓縮後存在這台裝置的瀏覽器裡。</div>
+            <button type="button" class="btn btn-small btn-danger" id="btnRemovePhoto" hidden>移除照片</button>
+          </div>
+          <div class="field"><label for="fNotes">備註</label><textarea id="fNotes" placeholder="例：週年慶買一送一、開封後放冰箱"></textarea></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>日期與到期</legend>
+          <div class="grid2">
+            <div class="field"><label for="fPurchase">購買日期</label><input type="date" id="fPurchase"></div>
+            <div class="field"><label for="fPackage">包裝標示到期日</label><input type="date" id="fPackage"></div>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label for="fOpen">開封日期</label><input type="date" id="fOpen">
+              <div class="hint">未開封就留空。</div>
             </div>
-            <input type="file" id="importFile" hidden accept=".json" onchange="importData(this)">
-        </div>
-        
-        <div style="margin-top: 30px;">
-            <h2>📊 類別統計</h2>
-            <canvas id="typeChart"></canvas>
-        </div>
-    </div>
+            <div class="field">
+              <label for="fStatus">狀態</label>
+              <select id="fStatus">
+                <option value="unopened">未開封（囤貨）</option>
+                <option value="inuse">使用中</option>
+                <option value="finished">已用完</option>
+                <option value="discarded">已丟棄</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <label for="fPao">PAO 開封後期限（月）</label>
+              <input type="number" id="fPao" min="0" step="1" inputmode="numeric" value="12">
+              <div class="hint">包裝上罐子圖示的 6M / 12M / 24M；填 0 表示不適用。</div>
+            </div>
+            <div class="field">
+              <label for="fUnopened">未開封保存期（月）</label>
+              <input type="number" id="fUnopened" min="0" step="1" inputmode="numeric" value="36">
+              <div class="hint">沒標示到期日時，用購買日 + 這個月數估算。</div>
+            </div>
+          </div>
+          <div class="field">
+            <label>PAO 快捷</label>
+            <div class="chips" id="paoChips">
+              <button type="button" class="chip" data-pao="0">不適用</button>
+              <button type="button" class="chip" data-pao="3">3M</button>
+              <button type="button" class="chip" data-pao="6">6M</button>
+              <button type="button" class="chip" data-pao="12">12M</button>
+              <button type="button" class="chip" data-pao="18">18M</button>
+              <button type="button" class="chip" data-pao="24">24M</button>
+              <button type="button" class="chip" data-pao="36">36M</button>
+            </div>
+          </div>
+          <div class="field">
+            <label>到期提醒（可複選）</label>
+            <div class="chips" id="reminderChips"></div>
+            <div class="hint">匯出 .ics 後，手機行事曆會在這些時間點提醒。</div>
+          </div>
+        </fieldset>
 
-    <div class="panel">
-        <h2>💄 我的化妝桌</h2>
-        <input type="text" id="searchInput" class="search-bar" placeholder="🔍 搜尋名稱或類別..." onkeyup="render()">
-        <div id="itemList"></div>
-    </div>
+        <div class="preview" id="preview" aria-live="polite"></div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" id="btnSubmit">加入清單</button>
+          <button type="button" class="btn" id="btnCancelEdit" hidden>取消編輯</button>
+          <button type="button" class="btn" id="btnResetForm">清空表單</button>
+        </div>
+      </form>
+    </details>
+
+    <!-- ============ 列表 ============ -->
+    <section class="panel" aria-label="產品清單">
+      <h1>我的化妝桌</h1>
+      <p class="sub" id="listSub"></p>
+      <div class="list-tools">
+        <input type="text" id="searchInput" class="search" placeholder="搜尋名稱 / 品牌 / 類別 / 色號 / 通路 / 位置 / 批號 / 備註" aria-label="搜尋">
+        <select id="filterSelect" aria-label="篩選">
+          <option value="active">進行中</option>
+          <option value="unopened">未開封</option>
+          <option value="inuse">使用中</option>
+          <option value="d30">30 天內到期</option>
+          <option value="d90">90 天內到期</option>
+          <option value="expired">已過期</option>
+          <option value="done">已用完 / 丟棄</option>
+          <option value="all">全部</option>
+        </select>
+        <select id="sortSelect" aria-label="排序">
+          <option value="expiry">到期近 → 遠</option>
+          <option value="purchase">購買新 → 舊</option>
+          <option value="name">名稱</option>
+          <option value="price">價格高 → 低</option>
+          <option value="remaining">剩餘量少 → 多</option>
+        </select>
+      </div>
+      <div class="catbars" id="catBars"></div>
+      <div id="itemList"></div>
+
+      <details class="help">
+        <summary>怎麼用：下載離線版 + 日曆提醒</summary>
+        <ol>
+          <li><b>下載 HTML 版</b>：按上方「下載 HTML 版（離線用）」，把檔案存到手機或電腦，之後直接用瀏覽器開啟即可，完全離線、不用網路。資料存在該裝置瀏覽器的 localStorage，換裝置前請先用「JSON 備份」帶走資料，再在新裝置「匯入 / 還原」。</li>
+          <li><b>日曆提醒（最可靠）</b>：按「匯出日曆提醒 (.ics)」，把檔案匯入手機行事曆（Google 日曆：設定 → 匯入；Apple 行事曆：直接點開檔案加入；Android 多數行事曆 App 點開 .ics 即可匯入）。每件產品會建立到期日早上 9:00 的事件，並依你勾選的提前天數響鈴，沒開這個頁面也會提醒。新增或修改產品後，記得重新匯出一次 .ics。</li>
+          <li><b>瀏覽器通知</b>：只在你打開這個頁面時檢查，同一提醒同一天只發一次。它是輔助，準時提醒請靠 .ics。</li>
+          <li><b>到期日怎麼算</b>：有效到期日 = 包裝標示到期日 與（開封日 + PAO）取較早者；未開封又沒標示到期日的囤貨，用購買日 + 未開封保存期估算（會標明「估算」）。PAO 預設僅供參考，以你手上包裝的 6M / 12M / 24M 為準。</li>
+        </ol>
+      </details>
+    </section>
+  </div>
 </div>
 
+<div class="modal-bg" id="modalBg">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle"></h3>
+    <p id="modalBody"></p>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+<button type="button" class="btn btn-primary" id="btnExitPrint">結束列印預覽</button>
+<div class="toast" id="toast" role="status"></div>
 <script>
-    let items = JSON.parse(localStorage.getItem('cosmetic_final_v1')) || [];
-    let currentImgBase64 = "";
-    let myChart = null;
+"use strict";
+/* ================= 資料與常數 ================= */
+var STORAGE_KEY = "cosmetic_pro_v2";
+var OLD_STORAGE_KEY = "cosmetic_final_v1";
+var NOTIFIED_KEY = "cosmetic_pro_v2_notified";
+var REMINDER_OPTIONS = [90, 60, 30, 14, 7, 3, 1, 0];
+var DEFAULT_REMINDERS = [30, 7, 1];
+var STATUS_LABEL = { unopened: "未開封", inuse: "使用中", finished: "已用完", discarded: "已丟棄" };
 
-    document.getElementById('pDate').valueAsDate = new Date();
+/* 類別：[名稱, PAO 預設(月), 未開封保存期預設(月)]，預設僅供參考 */
+var CATEGORIES = [
+  { group: "保養", items: [
+    ["卸妝", 12, 36], ["洗面乳", 12, 36], ["化妝水 / 噴霧", 12, 36],
+    ["精華液 / 安瓶", 12, 36], ["乳液 / 乳霜", 12, 36], ["眼霜", 6, 36],
+    ["防曬", 12, 36], ["面膜", 6, 24], ["去角質 / 酸類", 12, 24],
+    ["護唇", 12, 36], ["身體乳 / 護手霜", 12, 36]
+  ]},
+  { group: "彩妝", items: [
+    ["粉底液 / 氣墊 / BB", 12, 36], ["遮瑕", 12, 36],
+    ["蜜粉 / 粉餅 / 眼影（粉狀）", 24, 60], ["腮紅 / 修容 / 打亮", 24, 60],
+    ["眼線", 6, 36], ["睫毛膏", 3, 24], ["眉筆 / 眉粉", 24, 60],
+    ["染眉膏", 6, 24], ["口紅", 24, 48], ["唇釉 / 唇蜜", 12, 36],
+    ["指甲油", 24, 60], ["香水", 36, 60]
+  ]},
+  { group: "頭髮 / 工具 / 其他", items: [
+    ["洗髮 / 護髮", 12, 36], ["髮油 / 造型", 12, 36],
+    ["粉撲 / 美妝蛋", 3, 24], ["化妝刷", 24, 60],
+    ["隱形眼鏡藥水", 3, 36], ["隱形眼鏡（未開封）", 0, 48],
+    ["自訂類別", 12, 36]
+  ]}
+];
+var CATEGORY_DEFAULTS = {};
+CATEGORIES.forEach(function (g) {
+  g.items.forEach(function (it) { CATEGORY_DEFAULTS[it[0]] = { pao: it[1], unopened: it[2] }; });
+});
 
-    document.getElementById('pImg').addEventListener('change', function(e) {
-        const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function(event) {
-            const img = new Image();
-            img.onload = function() {
-                const canvas = document.createElement('canvas');
-                const MAX_WIDTH = 300;
-                const scale = MAX_WIDTH / img.width;
-                canvas.width = MAX_WIDTH;
-                canvas.height = img.height * scale;
-                canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-                currentImgBase64 = canvas.toDataURL('image/jpeg', 0.7);
-                document.getElementById('imgPreview').innerHTML = `<img src="${currentImgBase64}">`;
-            };
-            img.src = event.target.result;
-        };
-        reader.readAsDataURL(file);
+var items = [];
+var editingId = null;
+var currentPhoto = "";
+
+/* ================= 工具 ================= */
+function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function money(n) { return "NT$ " + Math.round(Number(n) || 0).toLocaleString("zh-TW"); }
+
+/* 日期：一律用本地日期字串 YYYY-MM-DD，避免時區誤差 */
+function parseDate(s) {
+  if (!s) return null;
+  var p = String(s).split("-");
+  if (p.length !== 3) return null;
+  var d = new Date(+p[0], +p[1] - 1, +p[2]);
+  return isNaN(d.getTime()) ? null : d;
+}
+function toISODate(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function todayStr() { return toISODate(new Date()); }
+function fmtDate(s) { return s ? String(s).replace(/-/g, "/") : "—"; }
+/* 月份加法處理月底：1/31 + 1 個月 = 2/28（或 2/29） */
+function addMonths(dateStr, months) {
+  var d = parseDate(dateStr);
+  if (!d) return "";
+  var day = d.getDate();
+  var target = new Date(d.getFullYear(), d.getMonth() + months, 1);
+  var lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  target.setDate(Math.min(day, lastDay));
+  return toISODate(target);
+}
+function addDays(dateStr, days) {
+  var d = parseDate(dateStr);
+  if (!d) return "";
+  d.setDate(d.getDate() + days);
+  return toISODate(d);
+}
+function diffDays(fromStr, toStr) {
+  var a = parseDate(fromStr), b = parseDate(toStr);
+  if (!a || !b) return null;
+  var ua = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+  var ub = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+  return Math.round((ub - ua) / 86400000);
+}
+
+/* ================= 到期邏輯 ================= */
+/* 有效到期日 = 包裝標示到期日 與（開封日 + PAO）取較早者；
+   未開封且無包裝到期日 → 購買日 + 未開封保存期估算 */
+function effectiveExpiry(it) {
+  var candidates = [];
+  if (it.packageExpiry) {
+    candidates.push({ date: it.packageExpiry, rule: "包裝標示到期日", estimated: false });
+  }
+  if (it.openDate && Number(it.paoMonths) > 0) {
+    candidates.push({
+      date: addMonths(it.openDate, Number(it.paoMonths)),
+      rule: "開封日 + PAO " + it.paoMonths + " 個月", estimated: false
     });
+  }
+  if (candidates.length) {
+    candidates.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    return candidates[0];
+  }
+  if (it.purchaseDate && Number(it.unopenedMonths) > 0 && it.status === "unopened") {
+    return {
+      date: addMonths(it.purchaseDate, Number(it.unopenedMonths)),
+      rule: "購買日 + 未開封保存期 " + it.unopenedMonths + " 個月（估算）", estimated: true
+    };
+  }
+  if (it.purchaseDate && Number(it.paoMonths) > 0) {
+    return {
+      date: addMonths(it.purchaseDate, Number(it.paoMonths)),
+      rule: "購買日 + PAO " + it.paoMonths + " 個月（估算，未填開封日）", estimated: true
+    };
+  }
+  if (it.purchaseDate && Number(it.unopenedMonths) > 0) {
+    return {
+      date: addMonths(it.purchaseDate, Number(it.unopenedMonths)),
+      rule: "購買日 + 未開封保存期 " + it.unopenedMonths + " 個月（估算）", estimated: true
+    };
+  }
+  return { date: "", rule: "未設定到期資訊", estimated: false };
+}
+function isActive(it) { return it.status === "unopened" || it.status === "inuse"; }
+function remainDays(it) {
+  var eff = effectiveExpiry(it);
+  if (!eff.date) return null;
+  return diffDays(todayStr(), eff.date);
+}
+function levelOf(remain) {
+  if (remain === null) return "green";
+  if (remain < 0) return "red";
+  if (remain <= 30) return "orange";
+  if (remain <= 90) return "yellow";
+  return "green";
+}
+function displayCategory(it) {
+  if (it.category === "自訂類別" && it.customCategory) return it.customCategory;
+  return it.category || "未分類";
+}
+function normalizeItem(raw) {
+  raw = raw || {};
+  var cat = CATEGORY_DEFAULTS[raw.category] ? raw.category : (raw.category || "自訂類別");
+  var def = CATEGORY_DEFAULTS[cat] || { pao: 12, unopened: 36 };
+  return {
+    id: raw.id != null ? String(raw.id) : uid(),
+    name: String(raw.name || "").trim(),
+    brand: String(raw.brand || ""),
+    category: cat,
+    customCategory: String(raw.customCategory || (CATEGORY_DEFAULTS[raw.category] ? "" : (raw.category || ""))),
+    shade: String(raw.shade || ""),
+    price: Math.max(0, Number(raw.price) || 0),
+    qty: Math.max(1, Math.round(Number(raw.qty) || 1)),
+    channel: String(raw.channel || ""),
+    location: String(raw.location || ""),
+    batch: String(raw.batch || ""),
+    remaining: Math.min(100, Math.max(0, Number(raw.remaining == null ? 100 : raw.remaining))),
+    notes: String(raw.notes || ""),
+    image: (typeof raw.image === "string" && raw.image.indexOf("data:image/") === 0) ? raw.image : "",
+    purchaseDate: raw.purchaseDate || "",
+    packageExpiry: raw.packageExpiry || "",
+    openDate: raw.openDate || "",
+    status: STATUS_LABEL[raw.status] ? raw.status : (raw.openDate ? "inuse" : "unopened"),
+    paoMonths: raw.paoMonths == null ? def.pao : Math.max(0, Number(raw.paoMonths) || 0),
+    unopenedMonths: raw.unopenedMonths == null ? def.unopened : Math.max(0, Number(raw.unopenedMonths) || 0),
+    reminders: Array.isArray(raw.reminders)
+      ? raw.reminders.map(Number).filter(function (d) { return REMINDER_OPTIONS.indexOf(d) >= 0; })
+      : DEFAULT_REMINDERS.slice(),
+    createdAt: raw.createdAt || new Date().toISOString(),
+    updatedAt: raw.updatedAt || new Date().toISOString()
+  };
+}
 
-    function addItem() {
-        const name = document.getElementById('pName').value.trim();
-        const select = document.getElementById('pType');
-        if (!name) return alert("請輸入名稱");
+/* 舊版格式（陣列：name/label/period 天數/openDate/image）→ 新版 */
+var OLD_LABEL_MAP = {
+  "精華液": "精華液 / 安瓶", "乳霜": "乳液 / 乳霜",
+  "粉狀": "蜜粉 / 粉餅 / 眼影（粉狀）", "香氛": "香水"
+};
+function convertOldItem(old) {
+  var label = String(old.label || "");
+  var category = OLD_LABEL_MAP[label] || "自訂類別";
+  var pao = Math.max(1, Math.round((Number(old.period) || 365) / 30.44));
+  return normalizeItem({
+    id: old.id,
+    name: old.name || "未命名產品",
+    category: category,
+    customCategory: category === "自訂類別" ? (label || "彩妝") : "",
+    purchaseDate: old.openDate || "",
+    openDate: old.openDate || "",
+    status: "inuse",
+    paoMonths: pao,
+    image: old.image || "",
+    reminders: DEFAULT_REMINDERS.slice()
+  });
+}
 
-        items.push({
-            id: Date.now(),
-            name,
-            period: parseInt(select.value),
-            label: select.options[select.selectedIndex].getAttribute('data-label'),
-            openDate: document.getElementById('pDate').value,
-            image: currentImgBase64
-        });
-
-        document.getElementById('pName').value = "";
-        document.getElementById('imgPreview').innerHTML = "📸 上傳/拍照";
-        currentImgBase64 = "";
-        saveAndRender();
+/* ================= 儲存 ================= */
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, items: items }));
+    return true;
+  } catch (e) {
+    toast("儲存空間不足：請先 JSON 備份，並刪除部分照片或舊產品。");
+    return false;
+  }
+}
+function load() {
+  var migrated = 0;
+  try {
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      var data = JSON.parse(raw);
+      var arr = Array.isArray(data) ? data : (data.items || []);
+      items = arr.map(normalizeItem).filter(function (i) { return i.name; });
+      return migrated;
     }
+    var oldRaw = localStorage.getItem(OLD_STORAGE_KEY);
+    if (oldRaw) {
+      var oldArr = JSON.parse(oldRaw);
+      if (Array.isArray(oldArr) && oldArr.length) {
+        items = oldArr.map(convertOldItem);
+        migrated = items.length;
+        save();
+      }
+    }
+  } catch (e) { items = []; }
+  return migrated;
+}
 
-    function deleteItem(id) {
-        if(confirm("確定刪除？")) {
-            items = items.filter(i => i.id !== id);
-            saveAndRender();
+/* ================= Toast / Modal ================= */
+var toastTimer = null;
+function toast(msg) {
+  var t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { t.classList.remove("show"); }, 3400);
+}
+/* 按鈕陣列 [{label, value, primary, danger}]，回傳 Promise<value> */
+function showModal(title, body, buttons) {
+  return new Promise(function (resolve) {
+    $("modalTitle").textContent = title;
+    $("modalBody").textContent = body;
+    var box = $("modalActions");
+    box.innerHTML = "";
+    buttons.forEach(function (b) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn" + (b.primary ? " btn-primary" : "") + (b.danger ? " btn-danger" : "");
+      btn.textContent = b.label;
+      btn.addEventListener("click", function () {
+        $("modalBg").classList.remove("show");
+        resolve(b.value);
+      });
+      box.appendChild(btn);
+    });
+    $("modalBg").classList.add("show");
+    var first = box.querySelector(".btn-primary") || box.querySelector(".btn");
+    if (first) first.focus();
+  });
+}
+function confirmModal(title, body, okLabel) {
+  return showModal(title, body, [
+    { label: "取消", value: false },
+    { label: okLabel || "確定", value: true, primary: true }
+  ]);
+}
+</script>
+<script>
+"use strict";
+/* ================= 表單 ================= */
+function buildCategoryOptions() {
+  var sel = $("fCategory");
+  sel.innerHTML = "";
+  CATEGORIES.forEach(function (g) {
+    var og = document.createElement("optgroup");
+    og.label = g.group;
+    g.items.forEach(function (it) {
+      var o = document.createElement("option");
+      o.value = it[0];
+      o.textContent = it[0] + "（PAO " + (it[1] === 0 ? "不適用" : it[1] + "M") + "）";
+      og.appendChild(o);
+    });
+    sel.appendChild(og);
+  });
+  sel.value = "精華液 / 安瓶";
+}
+function buildReminderChips() {
+  var box = $("reminderChips");
+  box.innerHTML = "";
+  REMINDER_OPTIONS.forEach(function (d) {
+    var label = document.createElement("label");
+    label.className = "chip";
+    var cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.value = d;
+    cb.checked = DEFAULT_REMINDERS.indexOf(d) >= 0;
+    cb.addEventListener("change", updatePreview);
+    label.appendChild(cb);
+    label.appendChild(document.createTextNode(d === 0 ? "到期當天" : "提前 " + d + " 天"));
+    box.appendChild(label);
+  });
+}
+function selectedReminders() {
+  return Array.prototype.slice.call($("reminderChips").querySelectorAll("input:checked"))
+    .map(function (cb) { return Number(cb.value); })
+    .sort(function (a, b) { return b - a; });
+}
+function setReminders(list) {
+  Array.prototype.forEach.call($("reminderChips").querySelectorAll("input"), function (cb) {
+    cb.checked = list.indexOf(Number(cb.value)) >= 0;
+  });
+}
+function applyCategoryDefaults() {
+  var def = CATEGORY_DEFAULTS[$("fCategory").value];
+  if (def) { $("fPao").value = def.pao; $("fUnopened").value = def.unopened; }
+  $("customCatWrap").hidden = $("fCategory").value !== "自訂類別";
+}
+function formItem() {
+  return normalizeItem({
+    id: editingId || uid(),
+    name: $("fName").value.trim(),
+    brand: $("fBrand").value.trim(),
+    category: $("fCategory").value,
+    customCategory: $("fCustomCategory").value.trim(),
+    shade: $("fShade").value.trim(),
+    price: $("fPrice").value,
+    qty: $("fQty").value,
+    channel: $("fChannel").value.trim(),
+    location: $("fLocation").value.trim(),
+    batch: $("fBatch").value.trim(),
+    remaining: $("fRemaining").value,
+    notes: $("fNotes").value.trim(),
+    image: currentPhoto,
+    purchaseDate: $("fPurchase").value,
+    packageExpiry: $("fPackage").value,
+    openDate: $("fOpen").value,
+    status: $("fStatus").value,
+    paoMonths: $("fPao").value === "" ? 0 : $("fPao").value,
+    unopenedMonths: $("fUnopened").value === "" ? 0 : $("fUnopened").value,
+    reminders: selectedReminders()
+  });
+}
+function dateWarnings(it) {
+  var w = [];
+  if (it.openDate && it.purchaseDate && it.openDate < it.purchaseDate) w.push("開封日期早於購買日期");
+  if (it.packageExpiry && it.purchaseDate && it.packageExpiry < it.purchaseDate) w.push("包裝標示到期日早於購買日期");
+  if (it.openDate && it.packageExpiry && it.openDate > it.packageExpiry) w.push("開封日期晚於包裝標示到期日（開封時已過期）");
+  if (it.status === "inuse" && !it.openDate) w.push("狀態是「使用中」但沒填開封日期，到期日只能估算");
+  if (it.status === "unopened" && it.openDate) w.push("已填開封日期，但狀態是「未開封」");
+  return w;
+}
+function reminderLabel(d) { return d === 0 ? "到期當天" : "提前 " + d + " 天"; }
+function updatePreview() {
+  var it = formItem();
+  var eff = effectiveExpiry(it);
+  var box = $("preview");
+  var html = "";
+  if (eff.date) {
+    var remain = diffDays(todayStr(), eff.date);
+    var remainText = remain < 0 ? "已過期 " + Math.abs(remain) + " 天"
+      : remain === 0 ? "今天到期" : "還剩 " + remain + " 天";
+    html += "有效到期日 <span class=\"big\">" + esc(fmtDate(eff.date)) + "</span>（" + esc(remainText) + "）<br>";
+    html += "決定規則：" + esc(eff.rule) + (eff.estimated ? "，僅供估算" : "");
+    if (it.reminders.length) {
+      html += "<ul>" + it.reminders.map(function (d) {
+        return "<li>" + esc(reminderLabel(d)) + "提醒：" + esc(fmtDate(addDays(eff.date, -d))) + " 早上 9:00</li>";
+      }).join("") + "</ul>";
+    } else {
+      html += "<br>尚未勾選任何提醒天數。";
+    }
+  } else {
+    html += "填入購買日期、包裝到期日或開封日期後，這裡會即時算出有效到期日與提醒日期。";
+  }
+  var w = dateWarnings(it);
+  if (w.length) html += "<div class=\"warn-text\">注意：" + esc(w.join("；")) + "</div>";
+  box.innerHTML = html;
+}
+function setPhoto(dataUrl) {
+  currentPhoto = dataUrl || "";
+  var box = $("photoBox");
+  if (currentPhoto) {
+    box.innerHTML = "";
+    var img = document.createElement("img");
+    img.src = currentPhoto;
+    img.alt = "產品照片預覽";
+    box.appendChild(img);
+  } else {
+    box.textContent = "點此上傳 / 拍照";
+  }
+  $("btnRemovePhoto").hidden = !currentPhoto;
+}
+function resetForm() {
+  editingId = null;
+  $("itemForm").reset();
+  $("fCategory").value = "精華液 / 安瓶";
+  applyCategoryDefaults();
+  $("fPurchase").value = todayStr();
+  $("fQty").value = 1;
+  $("fRemaining").value = 100;
+  $("remainingOut").textContent = "100%";
+  setReminders(DEFAULT_REMINDERS);
+  setPhoto("");
+  $("formTitle").textContent = "新增產品";
+  $("btnSubmit").textContent = "加入清單";
+  $("btnCancelEdit").hidden = true;
+  updatePreview();
+}
+function fillForm(it) {
+  editingId = it.id;
+  $("fName").value = it.name;
+  $("fBrand").value = it.brand;
+  $("fShade").value = it.shade;
+  $("fCategory").value = CATEGORY_DEFAULTS[it.category] ? it.category : "自訂類別";
+  $("customCatWrap").hidden = $("fCategory").value !== "自訂類別";
+  $("fCustomCategory").value = it.customCategory || "";
+  $("fPrice").value = it.price || "";
+  $("fQty").value = it.qty;
+  $("fChannel").value = it.channel;
+  $("fLocation").value = it.location;
+  $("fBatch").value = it.batch;
+  $("fRemaining").value = it.remaining;
+  $("remainingOut").textContent = it.remaining + "%";
+  $("fNotes").value = it.notes;
+  $("fPurchase").value = it.purchaseDate;
+  $("fPackage").value = it.packageExpiry;
+  $("fOpen").value = it.openDate;
+  $("fStatus").value = it.status;
+  $("fPao").value = it.paoMonths;
+  $("fUnopened").value = it.unopenedMonths;
+  setReminders(it.reminders);
+  setPhoto(it.image);
+  $("formTitle").textContent = "編輯產品";
+  $("btnSubmit").textContent = "儲存修改";
+  $("btnCancelEdit").hidden = false;
+  $("formPanel").open = true;
+  updatePreview();
+  $("formPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+  $("fName").focus();
+}
+
+/* ================= 渲染 ================= */
+function renderStats() {
+  var active = items.filter(isActive);
+  var unopenedQty = 0, inuseQty = 0, activeQty = 0, soonQty = 0, expiredQty = 0;
+  var totalValue = 0, riskValue = 0;
+  active.forEach(function (it) {
+    activeQty += it.qty;
+    if (it.status === "unopened") unopenedQty += it.qty; else inuseQty += it.qty;
+    totalValue += it.price * it.qty;
+    var r = remainDays(it);
+    if (r !== null && r < 0) { expiredQty += it.qty; riskValue += it.price * it.qty; }
+    else if (r !== null && r <= 30) { soonQty += it.qty; riskValue += it.price * it.qty; }
+  });
+  $("stats").innerHTML =
+    stat(activeQty + " 件", "進行中（未開封 " + unopenedQty + " · 使用中 " + inuseQty + "）", "") +
+    stat(soonQty + " 件", "30 天內到期", soonQty ? "warn" : "") +
+    stat(expiredQty + " 件", "已過期", expiredQty ? "bad" : "") +
+    stat(money(totalValue), "進行中總價值", "") +
+    stat(money(riskValue), "30 天內 + 已過期價值", riskValue ? "warn" : "");
+  function stat(num, lbl, cls) {
+    return "<div class=\"stat " + cls + "\"><div class=\"num\">" + esc(num) + "</div><div class=\"lbl\">" + esc(lbl) + "</div></div>";
+  }
+  /* 類別統計長條（進行中前 6 名） */
+  var counts = {};
+  active.forEach(function (it) {
+    var c = displayCategory(it);
+    counts[c] = (counts[c] || 0) + it.qty;
+  });
+  var top = Object.keys(counts).map(function (k) { return [k, counts[k]]; })
+    .sort(function (a, b) { return b[1] - a[1]; }).slice(0, 6);
+  if (!top.length) { $("catBars").innerHTML = ""; return; }
+  var max = top[0][1];
+  $("catBars").innerHTML = top.map(function (pair) {
+    return "<div class=\"catbar\"><span>" + esc(pair[0]) + "</span>" +
+      "<span class=\"track\"><span class=\"fill\" style=\"display:block;width:" + Math.round(pair[1] / max * 100) + "%\"></span></span>" +
+      "<span class=\"n\">" + pair[1] + " 件</span></div>";
+  }).join("");
+}
+function renderBanner() {
+  var expired = [], soon = [];
+  items.filter(isActive).forEach(function (it) {
+    var r = remainDays(it);
+    if (r === null) return;
+    if (r < 0) expired.push(it);
+    else if (r <= 30) soon.push(it);
+  });
+  var banner = $("banner");
+  if (!expired.length && !soon.length) { banner.className = "banner"; banner.innerHTML = ""; return; }
+  var names = expired.concat(soon).slice(0, 4).map(function (it) {
+    var r = remainDays(it);
+    return it.name + (r < 0 ? "（已過期 " + Math.abs(r) + " 天）" : r === 0 ? "（今天到期）" : "（剩 " + r + " 天）");
+  }).join("、");
+  banner.className = "banner show";
+  banner.innerHTML =
+    "<strong>到期提醒：</strong>" +
+    (expired.length ? expired.length + " 件已過期" : "") +
+    (expired.length && soon.length ? "、" : "") +
+    (soon.length ? soon.length + " 件將在 30 天內到期" : "") +
+    "<p>" + esc(names) + (expired.length + soon.length > 4 ? " …等" : "") + "</p>" +
+    "<button type=\"button\" class=\"btn btn-small\" id=\"btnBannerFilter\">只看 30 天內</button> " +
+    "<button type=\"button\" class=\"btn btn-small\" id=\"btnBannerIcs\">匯出日曆提醒 (.ics)</button>";
+  $("btnBannerFilter").addEventListener("click", function () {
+    $("filterSelect").value = "d30";
+    renderList();
+    $("itemList").scrollIntoView({ behavior: "smooth" });
+  });
+  $("btnBannerIcs").addEventListener("click", function () { exportIcs(items.filter(isActive)); });
+}
+function filteredItems() {
+  var q = $("searchInput").value.trim().toLowerCase();
+  var filter = $("filterSelect").value;
+  var list = items.filter(function (it) {
+    var r = remainDays(it);
+    var ok = true;
+    if (filter === "active") ok = isActive(it);
+    else if (filter === "unopened") ok = it.status === "unopened";
+    else if (filter === "inuse") ok = it.status === "inuse";
+    else if (filter === "d30") ok = isActive(it) && r !== null && r >= 0 && r <= 30;
+    else if (filter === "d90") ok = isActive(it) && r !== null && r >= 0 && r <= 90;
+    else if (filter === "expired") ok = isActive(it) && r !== null && r < 0;
+    else if (filter === "done") ok = !isActive(it);
+    if (!ok) return false;
+    if (!q) return true;
+    var hay = [it.name, it.brand, displayCategory(it), it.shade, it.channel, it.location, it.batch, it.notes]
+      .join(" ").toLowerCase();
+    return hay.indexOf(q) >= 0;
+  });
+  var sort = $("sortSelect").value;
+  list.sort(function (a, b) {
+    if (sort === "expiry") {
+      var ea = effectiveExpiry(a).date || "9999-12-31", eb = effectiveExpiry(b).date || "9999-12-31";
+      return ea < eb ? -1 : ea > eb ? 1 : 0;
+    }
+    if (sort === "purchase") return (b.purchaseDate || "") < (a.purchaseDate || "") ? -1 : 1;
+    if (sort === "name") return a.name.localeCompare(b.name, "zh-Hant");
+    if (sort === "price") return b.price * b.qty - a.price * a.qty;
+    if (sort === "remaining") return a.remaining - b.remaining;
+    return 0;
+  });
+  return list;
+}
+function cardHtml(it) {
+  var eff = effectiveExpiry(it);
+  var r = remainDays(it);
+  var level = levelOf(r);
+  var remainText = !eff.date ? "未設定到期"
+    : r < 0 ? "已過期 " + Math.abs(r) + " 天"
+    : r === 0 ? "今天到期" : "剩 " + r + " 天";
+  var start = it.openDate || it.purchaseDate;
+  var pct = 100;
+  if (start && eff.date) {
+    var total = diffDays(start, eff.date);
+    if (total > 0 && r !== null) pct = Math.max(0, Math.min(100, Math.round(r / total * 100)));
+    else if (r !== null && r < 0) pct = 0;
+  }
+  var thumb = it.image
+    ? "<img class=\"thumb\" src=\"" + esc(it.image) + "\" alt=\"" + esc(it.name) + " 照片\">"
+    : "<div class=\"thumb thumb-fallback\" aria-hidden=\"true\">" + esc((it.name || "?").slice(0, 1)) + "</div>";
+  var meta = [];
+  meta.push("<b>" + esc(displayCategory(it)) + "</b>");
+  if (it.brand) meta.push(esc(it.brand));
+  if (it.shade) meta.push(esc(it.shade));
+  if (it.qty > 1) meta.push("× " + it.qty + " 件");
+  if (it.price) meta.push(esc(money(it.price)) + (it.qty > 1 ? "（共 " + esc(money(it.price * it.qty)) + "）" : ""));
+  meta.push("剩餘量 " + it.remaining + "%");
+  var dates = "購買 " + fmtDate(it.purchaseDate) + " · 開封 " + fmtDate(it.openDate) +
+    " · 包裝到期 " + fmtDate(it.packageExpiry) +
+    "<br>有效到期 <b>" + fmtDate(eff.date) + "</b>（" + esc(eff.rule) + "）";
+  var extra = [];
+  if (it.channel) extra.push("通路 " + it.channel);
+  if (it.location) extra.push("位置 " + it.location);
+  if (it.batch) extra.push("批號 " + it.batch);
+  var reminders = it.reminders.length
+    ? "提醒：" + it.reminders.map(reminderLabel).join("、")
+    : "未設定提醒";
+  var actions =
+    "<button type=\"button\" class=\"btn btn-small\" data-action=\"edit\" data-id=\"" + esc(it.id) + "\">編輯</button>" +
+    "<button type=\"button\" class=\"btn btn-small\" data-action=\"duplicate\" data-id=\"" + esc(it.id) + "\">複製囤貨</button>" +
+    (it.status === "unopened"
+      ? "<button type=\"button\" class=\"btn btn-small\" data-action=\"open\" data-id=\"" + esc(it.id) + "\">今天開封</button>" : "") +
+    (isActive(it)
+      ? "<button type=\"button\" class=\"btn btn-small\" data-action=\"ics\" data-id=\"" + esc(it.id) + "\">日曆提醒</button>" +
+        "<button type=\"button\" class=\"btn btn-small\" data-action=\"finish\" data-id=\"" + esc(it.id) + "\">標記用完</button>" +
+        "<button type=\"button\" class=\"btn btn-small\" data-action=\"discard\" data-id=\"" + esc(it.id) + "\">標記丟棄</button>"
+      : "<button type=\"button\" class=\"btn btn-small\" data-action=\"restore\" data-id=\"" + esc(it.id) + "\">恢復使用中</button>") +
+    "<button type=\"button\" class=\"btn btn-small btn-danger\" data-action=\"delete\" data-id=\"" + esc(it.id) + "\">刪除</button>";
+  return "<article class=\"card" + (isActive(it) ? "" : " done") + "\">" + thumb +
+    "<div class=\"card-main\">" +
+      "<div class=\"card-top\"><span class=\"card-name\">" + esc(it.name) + "</span>" +
+      "<span class=\"badge st-" + esc(it.status) + "\">" + esc(STATUS_LABEL[it.status]) + "</span>" +
+      "<span class=\"remain " + level + "\">" + esc(remainText) + "</span></div>" +
+      "<div class=\"meta\">" + meta.join(" · ") + "</div>" +
+      "<div class=\"progress\" aria-hidden=\"true\"><div class=\"" + level + "\" style=\"width:" + pct + "%\"></div></div>" +
+      "<div class=\"meta\">" + dates + "</div>" +
+      (extra.length ? "<div class=\"meta\">" + esc(extra.join(" · ")) + "</div>" : "") +
+      "<div class=\"meta\">" + esc(reminders) + "</div>" +
+      (it.notes ? "<div class=\"meta\">備註：" + esc(it.notes) + "</div>" : "") +
+      "<div class=\"card-actions\">" + actions + "</div>" +
+    "</div></article>";
+}
+function renderList() {
+  var list = filteredItems();
+  $("listSub").textContent = items.length
+    ? "共 " + items.length + " 筆紀錄，目前顯示 " + list.length + " 筆。資料存在這台裝置的瀏覽器裡。"
+    : "還沒有任何產品，先新增一件，或載入範例看看效果。";
+  if (!items.length) {
+    $("itemList").innerHTML =
+      "<div class=\"empty\"><p>化妝桌還是空的。</p>" +
+      "<button type=\"button\" class=\"btn btn-primary\" id=\"btnSamples\">載入 3 件範例</button>" +
+      "<button type=\"button\" class=\"btn\" id=\"btnEmptyImport\">匯入舊版 / 備份 JSON</button></div>";
+    $("btnSamples").addEventListener("click", loadSamples);
+    $("btnEmptyImport").addEventListener("click", function () { $("importFile").click(); });
+    return;
+  }
+  if (!list.length) {
+    $("itemList").innerHTML = "<div class=\"empty\"><p>這個篩選 / 搜尋條件下沒有產品。</p></div>";
+    return;
+  }
+  $("itemList").innerHTML = list.map(cardHtml).join("");
+}
+function render() { renderStats(); renderBanner(); renderList(); }
+</script>
+<script>
+"use strict";
+/* ================= 下載工具 ================= */
+function downloadBlob(blob, filename) {
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+}
+function stamp() { return todayStr().replace(/-/g, ""); }
+
+/* ================= ICS 日曆提醒 ================= */
+function icsEscape(s) {
+  return String(s == null ? "" : s)
+    .replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,")
+    .replace(/\r\n/g, "\\n").replace(/\n/g, "\\n").replace(/\r/g, "\\n");
+}
+/* RFC 5545：每行不超過 75 octets，續行以空白開頭 */
+function icsFold(line) {
+  var out = [], cur = "", bytes = 0;
+  for (var i = 0; i < line.length; i++) {
+    var ch = line[i];
+    var code = line.charCodeAt(i);
+    var len = code < 0x80 ? 1 : code < 0x800 ? 2 : 3;
+    if (bytes + len > 73 && cur) { out.push(cur); cur = " " + ch; bytes = 1 + len; }
+    else { cur += ch; bytes += len; }
+  }
+  out.push(cur);
+  return out.join("\r\n");
+}
+function buildIcs(list) {
+  var now = new Date();
+  var dtstamp = now.getUTCFullYear() +
+    String(now.getUTCMonth() + 1).padStart(2, "0") + String(now.getUTCDate()).padStart(2, "0") +
+    "T" + String(now.getUTCHours()).padStart(2, "0") + String(now.getUTCMinutes()).padStart(2, "0") +
+    String(now.getUTCSeconds()).padStart(2, "0") + "Z";
+  var lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0",
+    "PRODID:-//Cosmetic Manager Pro//ZH-TW//EN",
+    "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "X-WR-CALNAME:化妝品到期提醒"
+  ];
+  var count = 0;
+  list.forEach(function (it) {
+    if (!isActive(it)) return;
+    var eff = effectiveExpiry(it);
+    if (!eff.date) return;
+    count++;
+    var ymd = eff.date.replace(/-/g, "");
+    var desc = [
+      "類別：" + displayCategory(it),
+      "狀態：" + STATUS_LABEL[it.status],
+      "購買日期：" + fmtDate(it.purchaseDate),
+      "開封日期：" + fmtDate(it.openDate),
+      "包裝標示到期日：" + fmtDate(it.packageExpiry),
+      "有效到期日：" + fmtDate(eff.date) + "（" + eff.rule + "）"
+    ];
+    if (it.brand) desc.unshift("品牌：" + it.brand);
+    if (it.shade) desc.push("色號 / 規格：" + it.shade);
+    if (it.qty > 1) desc.push("數量：" + it.qty + " 件");
+    if (it.location) desc.push("存放位置：" + it.location);
+    if (it.notes) desc.push("備註：" + it.notes);
+    lines.push("BEGIN:VEVENT");
+    lines.push("UID:" + it.id + "-" + ymd + "@cosmetic-manager-pro");
+    lines.push("DTSTAMP:" + dtstamp);
+    lines.push("DTSTART:" + ymd + "T090000");
+    lines.push("DTEND:" + ymd + "T093000");
+    lines.push("SUMMARY:" + icsEscape("化妝品到期：" + (it.brand ? it.brand + " " : "") + it.name));
+    lines.push("DESCRIPTION:" + icsEscape(desc.join("\n")));
+    if (it.location) lines.push("LOCATION:" + icsEscape(it.location));
+    var reminders = it.reminders.length ? it.reminders : [0];
+    reminders.forEach(function (d) {
+      lines.push("BEGIN:VALARM");
+      lines.push("ACTION:DISPLAY");
+      lines.push("DESCRIPTION:" + icsEscape(
+        (d === 0 ? "今天到期：" : "還有 " + d + " 天到期：") + it.name + "（" + fmtDate(eff.date) + "）"));
+      lines.push(d === 0 ? "TRIGGER;RELATED=START:PT0S" : "TRIGGER;RELATED=START:-P" + d + "D");
+      lines.push("END:VALARM");
+    });
+    lines.push("END:VEVENT");
+  });
+  lines.push("END:VCALENDAR");
+  return { text: lines.map(icsFold).join("\r\n") + "\r\n", count: count };
+}
+function exportIcs(list) {
+  var result = buildIcs(list);
+  if (!result.count) {
+    toast("沒有可匯出的產品：需要進行中且有到期日的產品。");
+    return;
+  }
+  downloadBlob(new Blob([result.text], { type: "text/calendar;charset=utf-8" }),
+    "化妝品到期提醒_" + stamp() + ".ics");
+  toast("已匯出 " + result.count + " 件的日曆提醒，把 .ics 匯入手機行事曆即可準時響鈴。");
+}
+
+/* ================= 備份 / 匯入 / CSV / 下載 HTML ================= */
+function exportJson() {
+  var payload = { app: "cosmetic-manager-pro", version: 2, exportedAt: new Date().toISOString(), items: items };
+  downloadBlob(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }),
+    "化妝品備份_" + stamp() + ".json");
+  toast("JSON 備份已下載。");
+}
+function parseImport(text) {
+  var data = JSON.parse(text);
+  if (Array.isArray(data)) {
+    /* 舊版格式 */
+    return data.map(function (old) {
+      return (old && (old.period != null || old.label != null) && old.category == null)
+        ? convertOldItem(old) : normalizeItem(old);
+    }).filter(function (i) { return i.name; });
+  }
+  if (data && Array.isArray(data.items)) {
+    return data.items.map(normalizeItem).filter(function (i) { return i.name; });
+  }
+  throw new Error("格式不符");
+}
+function handleImportFile(file) {
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    var incoming;
+    try { incoming = parseImport(String(reader.result)); }
+    catch (e) { toast("匯入失敗：這不是有效的備份 JSON。"); return; }
+    if (!incoming.length) { toast("檔案裡沒有可匯入的產品。"); return; }
+    showModal("匯入 " + incoming.length + " 件產品",
+      "「取代」會清掉目前 " + items.length + " 筆紀錄，換成檔案裡的資料；「合併」會把檔案裡的產品加進現有清單。",
+      [
+        { label: "取消", value: "cancel" },
+        { label: "合併加入", value: "merge" },
+        { label: "取代全部", value: "replace", primary: true }
+      ]).then(function (choice) {
+        if (choice === "cancel") return;
+        if (choice === "replace") {
+          items = incoming;
+        } else {
+          var existing = {};
+          items.forEach(function (i) { existing[i.id] = true; });
+          incoming.forEach(function (i) {
+            if (existing[i.id]) i.id = uid();
+            items.push(i);
+          });
         }
-    }
-
-    function saveAndRender() {
-        localStorage.setItem('cosmetic_final_v1', JSON.stringify(items));
+        if (save()) toast("匯入完成，目前共 " + items.length + " 筆。");
         render();
+      });
+  };
+  reader.readAsText(file);
+}
+function csvCell(v) {
+  var s = String(v == null ? "" : v);
+  return /[",\n]/.test(s) ? "\"" + s.replace(/"/g, "\"\"") + "\"" : s;
+}
+function exportCsv() {
+  if (!items.length) { toast("目前沒有產品可匯出。"); return; }
+  var head = ["名稱", "品牌", "類別", "色號/規格", "狀態", "價格NT$", "數量", "購買日期", "開封日期",
+    "包裝標示到期日", "有效到期日", "到期決定規則", "剩餘天數", "PAO(月)", "未開封保存期(月)",
+    "提醒", "剩餘量%", "購買通路", "存放位置", "批號", "備註"];
+  var rows = items.map(function (it) {
+    var eff = effectiveExpiry(it);
+    var r = remainDays(it);
+    return [it.name, it.brand, displayCategory(it), it.shade, STATUS_LABEL[it.status], it.price, it.qty,
+      it.purchaseDate, it.openDate, it.packageExpiry, eff.date, eff.rule, r === null ? "" : r,
+      it.paoMonths, it.unopenedMonths, it.reminders.map(reminderLabel).join("、"), it.remaining,
+      it.channel, it.location, it.batch, it.notes].map(csvCell).join(",");
+  });
+  downloadBlob(new Blob(["\uFEFF" + head.map(csvCell).join(",") + "\r\n" + rows.join("\r\n")],
+    { type: "text/csv;charset=utf-8" }), "化妝品清單_" + stamp() + ".csv");
+  toast("CSV 已下載，可用 Excel 開啟。");
+}
+function downloadHtml() {
+  /* 下載一份乾淨的單檔版本（不含目前畫面上的個人資料），離線開啟即可用 */
+  var clone = document.documentElement.cloneNode(true);
+  ["stats", "catBars", "itemList", "banner", "preview", "listSub"].forEach(function (id) {
+    var el = clone.querySelector("#" + id);
+    if (el) { el.innerHTML = ""; el.removeAttribute("class"); if (id === "banner") el.className = "banner"; }
+  });
+  var toastEl = clone.querySelector("#toast");
+  if (toastEl) { toastEl.textContent = ""; toastEl.className = "toast"; }
+  var modal = clone.querySelector("#modalBg");
+  if (modal) modal.className = "modal-bg";
+  clone.querySelectorAll("input, textarea, select").forEach(function (el) {
+    if (el.type === "checkbox" || el.type === "radio") el.removeAttribute("checked");
+    else if (el.tagName !== "SELECT") el.removeAttribute("value");
+  });
+  var html = "<!doctype html>\n" + clone.outerHTML;
+  downloadBlob(new Blob([html], { type: "text/html;charset=utf-8" }), "化妝品管家Pro.html");
+  toast("HTML 版已下載：存到手機後用瀏覽器開啟即可離線使用。");
+}
+
+/* ================= 瀏覽器通知（開頁時檢查） ================= */
+function checkNotifications() {
+  try {
+    if (!("Notification" in window) || Notification.permission !== "granted") return;
+    var today = todayStr();
+    var record = { date: today, keys: [] };
+    try {
+      var saved = JSON.parse(localStorage.getItem(NOTIFIED_KEY) || "null");
+      if (saved && saved.date === today && Array.isArray(saved.keys)) record = saved;
+    } catch (e) {}
+    var fired = false;
+    items.filter(isActive).forEach(function (it) {
+      var r = remainDays(it);
+      if (r === null) return;
+      var due = null;
+      if (r < 0) due = "overdue";
+      else if (it.reminders.indexOf(r) >= 0) due = "d" + r;
+      if (!due) return;
+      var key = it.id + ":" + due;
+      if (record.keys.indexOf(key) >= 0) return;
+      record.keys.push(key);
+      fired = true;
+      var eff = effectiveExpiry(it);
+      new Notification("化妝品到期提醒", {
+        body: it.name + (r < 0 ? " 已過期 " + Math.abs(r) + " 天" : r === 0 ? " 今天到期" : " 還剩 " + r + " 天") +
+          "（有效到期 " + fmtDate(eff.date) + "）",
+        tag: key
+      });
+    });
+    if (fired) {
+      try { localStorage.setItem(NOTIFIED_KEY, JSON.stringify(record)); } catch (e) {}
     }
+  } catch (e) { /* 沙盒環境不支援通知時靜默略過 */ }
+}
 
-    function render() {
-        const list = document.getElementById('itemList');
-        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
-        list.innerHTML = "";
-        const stats = {};
+/* ================= 範例 ================= */
+function loadSamples() {
+  var today = todayStr();
+  var samples = [
+    normalizeItem({
+      name: "捲翹睫毛膏（範例）", brand: "範例品牌", category: "睫毛膏", shade: "黑色",
+      price: 380, qty: 1, channel: "藥妝店", location: "梳妝台", remaining: 35,
+      purchaseDate: addDays(today, -82), openDate: addDays(addMonths(today, -3), 5),
+      status: "inuse", paoMonths: 3, unopenedMonths: 24, reminders: [30, 7, 1],
+      notes: "睫毛膏 PAO 只有 3 個月，快到期了。"
+    }),
+    normalizeItem({
+      name: "保濕精華液（範例）", brand: "範例品牌", category: "精華液 / 安瓶", shade: "30ml",
+      price: 1280, qty: 2, channel: "週年慶專櫃", location: "櫃子囤貨區", remaining: 100,
+      purchaseDate: addDays(today, -20), packageExpiry: addMonths(today, 18),
+      status: "unopened", paoMonths: 12, unopenedMonths: 36, reminders: [90, 30, 7],
+      notes: "囤貨 2 瓶，還沒開封。"
+    }),
+    normalizeItem({
+      name: "清爽防曬乳（範例）", brand: "範例品牌", category: "防曬", shade: "SPF50+ / 50ml",
+      price: 650, qty: 1, channel: "官網", location: "包包裡", remaining: 20,
+      purchaseDate: addDays(today, -200), openDate: addDays(today, -180),
+      packageExpiry: addDays(today, 18),
+      status: "inuse", paoMonths: 12, unopenedMonths: 36, reminders: [30, 14, 7, 1],
+      notes: "包裝到期日比 PAO 早，系統會抓較早的那個。"
+    })
+  ];
+  items = samples.concat(items);
+  if (save()) toast("已載入 3 件範例，可以編輯或刪除。");
+  render();
+}
 
-        const sorted = [...items].sort((a, b) => {
-            const remain = (i) => i.period - Math.floor((new Date() - new Date(i.openDate)) / 86400000);
-            return remain(a) - remain(b);
+/* ================= 事件 ================= */
+function findItem(id) {
+  for (var i = 0; i < items.length; i++) if (items[i].id === id) return items[i];
+  return null;
+}
+function init() {
+  buildCategoryOptions();
+  buildReminderChips();
+  var migrated = load();
+  resetForm();
+  if (window.innerWidth <= 900) $("formPanel").open = false;
+  render();
+  if (migrated) toast("已自動遷移舊版 " + migrated + " 件產品到新版。");
+  checkNotifications();
+
+  $("fCategory").addEventListener("change", function () { applyCategoryDefaults(); updatePreview(); });
+  ["fName", "fPurchase", "fPackage", "fOpen", "fPao", "fUnopened"].forEach(function (id) {
+    $(id).addEventListener("input", updatePreview);
+    $(id).addEventListener("change", updatePreview);
+  });
+  $("fStatus").addEventListener("change", updatePreview);
+  $("fOpen").addEventListener("change", function () {
+    if ($("fOpen").value && $("fStatus").value === "unopened") $("fStatus").value = "inuse";
+    updatePreview();
+  });
+  $("paoChips").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-pao]");
+    if (!btn) return;
+    $("fPao").value = btn.getAttribute("data-pao");
+    updatePreview();
+  });
+  $("fRemaining").addEventListener("input", function () {
+    $("remainingOut").textContent = $("fRemaining").value + "%";
+  });
+  $("photoBox").addEventListener("click", function () { $("fPhoto").click(); });
+  $("btnRemovePhoto").addEventListener("click", function () { setPhoto(""); $("fPhoto").value = ""; });
+  $("fPhoto").addEventListener("change", function () {
+    var file = $("fPhoto").files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var MAX = 480;
+        var scale = Math.min(1, MAX / Math.max(img.width, img.height));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        setPhoto(canvas.toDataURL("image/jpeg", 0.72));
+        toast("照片已加入（已壓縮）。");
+      };
+      img.onerror = function () { toast("這張圖片讀取失敗，請換一張。"); };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  $("itemForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var it = formItem();
+    if (!it.name) { toast("請輸入產品名稱。"); $("fName").focus(); return; }
+    if (!it.purchaseDate && !it.packageExpiry && !it.openDate) {
+      toast("至少填一個日期（購買 / 包裝到期 / 開封），才能算到期日。");
+      $("fPurchase").focus();
+      return;
+    }
+    var warnings = dateWarnings(it);
+    var proceed = warnings.length
+      ? confirmModal("日期看起來怪怪的", warnings.join("\n") + "\n\n確定還是要儲存嗎？", "還是儲存")
+      : Promise.resolve(true);
+    proceed.then(function (ok) {
+      if (!ok) return;
+      it.updatedAt = new Date().toISOString();
+      if (editingId) {
+        var idx = items.findIndex(function (x) { return x.id === editingId; });
+        if (idx >= 0) { it.createdAt = items[idx].createdAt; items[idx] = it; }
+        else items.unshift(it);
+        toast("已儲存修改：" + it.name);
+      } else {
+        items.unshift(it);
+        toast("已加入清單：" + it.name);
+      }
+      save();
+      resetForm();
+      if (window.innerWidth <= 900) $("formPanel").open = false;
+      render();
+      checkNotifications();
+    });
+  });
+  $("btnCancelEdit").addEventListener("click", resetForm);
+  $("btnResetForm").addEventListener("click", resetForm);
+
+  $("searchInput").addEventListener("input", renderList);
+  $("filterSelect").addEventListener("change", renderList);
+  $("sortSelect").addEventListener("change", renderList);
+
+  $("itemList").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-action]");
+    if (!btn) return;
+    var it = findItem(btn.getAttribute("data-id"));
+    if (!it) return;
+    var action = btn.getAttribute("data-action");
+    if (action === "edit") fillForm(it);
+    else if (action === "duplicate") {
+      var copy = normalizeItem(JSON.parse(JSON.stringify(it)));
+      copy.id = uid();
+      copy.status = "unopened";
+      copy.openDate = "";
+      copy.purchaseDate = todayStr();
+      copy.qty = 1;
+      copy.remaining = 100;
+      copy.createdAt = new Date().toISOString();
+      items.unshift(copy);
+      save(); render();
+      toast("已複製囤貨：" + copy.name + "（未開封，購買日改為今天）");
+    }
+    else if (action === "open") {
+      it.openDate = todayStr();
+      it.status = "inuse";
+      it.updatedAt = new Date().toISOString();
+      save(); render();
+      var eff = effectiveExpiry(it);
+      toast(it.name + " 今天開封，有效到期 " + fmtDate(eff.date) + "。記得重新匯出 .ics 更新提醒。");
+    }
+    else if (action === "ics") exportIcs([it]);
+    else if (action === "finish" || action === "discard") {
+      it.status = action === "finish" ? "finished" : "discarded";
+      it.updatedAt = new Date().toISOString();
+      save(); render();
+      toast(it.name + " 已標記為" + STATUS_LABEL[it.status] + "。");
+    }
+    else if (action === "restore") {
+      it.status = it.openDate ? "inuse" : "unopened";
+      it.updatedAt = new Date().toISOString();
+      save(); render();
+      toast(it.name + " 已恢復為" + STATUS_LABEL[it.status] + "。");
+    }
+    else if (action === "delete") {
+      confirmModal("刪除產品", "確定刪除「" + it.name + "」嗎？刪除後無法復原（除非你有 JSON 備份）。", "刪除")
+        .then(function (ok) {
+          if (!ok) return;
+          items = items.filter(function (x) { return x.id !== it.id; });
+          if (editingId === it.id) resetForm();
+          save(); render();
+          toast("已刪除：" + it.name);
         });
-
-        sorted.forEach(item => {
-            if (!item.name.toLowerCase().includes(searchTerm) && !item.label.toLowerCase().includes(searchTerm)) return;
-            stats[item.label] = (stats[item.label] || 0) + 1;
-            
-            const remain = item.period - Math.floor((new Date() - new Date(item.openDate)) / 86400000);
-            const percent = Math.max(0, Math.min(100, (remain / item.period) * 100));
-            const color = remain < 30 ? 'var(--danger)' : 'var(--accent)';
-
-            list.innerHTML += `
-                <div class="item-card">
-                    <img class="item-thumb" src="${item.image || 'https://via.placeholder.com/60?text=None'}">
-                    <div class="item-info">
-                        <span class="item-name">${item.name}</span>
-                        <div class="progress-bg"><div class="progress-fill" style="width:${percent}%; background:${color}"></div></div>
-                        <div style="display:flex; justify-content:space-between; font-size:11px; color:#888;">
-                            <span>${item.label}</span>
-                            <span>${remain > 0 ? remain + ' 天' : '已過期'}</span>
-                        </div>
-                    </div>
-                    <button class="delete-btn" onclick="deleteItem(${item.id})">🗑️</button>
-                </div>
-            `;
-        });
-        updateChart(stats);
     }
+  });
 
-    function updateChart(stats) {
-        const ctx = document.getElementById('typeChart').getContext('2d');
-        if (myChart) myChart.destroy();
-        if (Object.keys(stats).length === 0) return;
-        myChart = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: Object.keys(stats),
-                datasets: [{ data: Object.values(stats), backgroundColor: ['#E19898', '#9A7E7E', '#D4E2D4', '#FFD8CC', '#A8E6CF'], borderWidth: 0 }]
-            },
-            options: { plugins: { legend: { position: 'bottom', labels: { boxWidth: 12 } } }, cutout: '75%' }
-        });
+  $("btnIcsAll").addEventListener("click", function () { exportIcs(items.filter(isActive)); });
+  $("btnDownloadHtml").addEventListener("click", downloadHtml);
+  $("btnBackup").addEventListener("click", exportJson);
+  $("btnCsv").addEventListener("click", exportCsv);
+  $("btnPrint").addEventListener("click", function () {
+    document.body.classList.add("printing");
+    toast("已切換成列印版面（隱藏表單與按鈕），請用瀏覽器的列印功能印出。");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+  $("btnExitPrint").addEventListener("click", function () {
+    document.body.classList.remove("printing");
+  });
+  $("btnImport").addEventListener("click", function () { $("importFile").click(); });
+  $("importFile").addEventListener("change", function () {
+    handleImportFile($("importFile").files[0]);
+    $("importFile").value = "";
+  });
+  $("btnNotify").addEventListener("click", function () {
+    if (!("Notification" in window)) {
+      toast("這個瀏覽器不支援通知，請改用匯出 .ics 日曆提醒。");
+      return;
     }
-
-    // --- 修改後的匯出功能 ---
-    function exportData() {
-        const now = new Date();
-        const year = now.getFullYear();
-        const month = String(now.getMonth() + 1).padStart(2, '0');
-        const day = String(now.getDate()).padStart(2, '0');
-        const fileName = `化妝品_${year}${month}${day}.json`;
-
-        const blob = new Blob([JSON.stringify(items)], {type: 'application/json'});
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = fileName;
-        a.click();
-        URL.revokeObjectURL(a.href);
-    }
-
-    function importData(input) {
-        const reader = new FileReader();
-        reader.onload = e => { items = JSON.parse(e.target.result); saveAndRender(); };
-        reader.readAsText(input.files[0]);
-    }
-
-    function requestNotification() {
-        if (!("Notification" in window)) return alert("不支持通知");
-        Notification.requestPermission().then(p => { if(p==='granted') alert("提醒已開啟"); });
-    }
-
-    render();
+    Notification.requestPermission().then(function (p) {
+      if (p === "granted") {
+        toast("瀏覽器通知已開啟（開頁時檢查；準時提醒請匯出 .ics）。");
+        checkNotifications();
+      } else {
+        toast("通知未開啟。沒關係，匯出 .ics 到手機行事曆一樣會準時提醒。");
+      }
+    }).catch(function () {
+      toast("通知無法開啟，請改用匯出 .ics 日曆提醒。");
+    });
+  });
+  $("modalBg").addEventListener("click", function (e) {
+    if (e.target === $("modalBg")) $("modalBg").classList.remove("show");
+  });
+}
+document.addEventListener("DOMContentLoaded", init);
 </script>
 </body>
 </html>
