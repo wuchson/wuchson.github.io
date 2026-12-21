@@ -1,2104 +1,1691 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>生理期小管家</title>
-    <style>
-        :root {
-            --bg-gradient: linear-gradient(135deg, #fff0f5 0%, #f7effc 50%, #fff4ee 100%);
-            --card-bg: #ffffff;
-            --primary-pink: #ff6e93;
-            --primary-pink-light: #ffe3eb;
-            --primary-pink-dark: #d64066;
-            --peach: #ff946e;
-            --peach-light: #ffece4;
-            --mint: #3ab585;
-            --mint-light: #e0f7ee;
-            --lavender: #966bc7;
-            --lavender-light: #f1e9fb;
-            --text-main: #453a41;
-            --text-sub: #82717b;
-            --border-color: #f2dae2;
-            --shadow: 0 8px 24px rgba(255, 110, 147, 0.12);
-        }
-
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
-        }
-
-        html, body {
-            width: 100%;
-            max-width: 100%;
-            overflow-x: hidden;
-        }
-
-        body {
-            background: var(--bg-gradient);
-            color: var(--text-main);
-            min-height: 100vh;
-            padding: 16px 12px 60px;
-        }
-
-        .container {
-            width: 100%;
-            max-width: 1020px;
-            margin: 0 auto;
-        }
-
-        .lock-screen {
-            position: fixed;
-            inset: 0;
-            background: linear-gradient(135deg, #ffe6ef 0%, #f3e6fb 100%);
-            z-index: 2000;
-            display: none;
-            align-items: center;
-            justify-content: center;
-            padding: 20px;
-        }
-
-        .lock-card {
-            background: #ffffff;
-            border-radius: 28px;
-            padding: 28px 22px;
-            width: 100%;
-            max-width: 340px;
-            text-align: center;
-            box-shadow: 0 18px 40px rgba(214, 64, 102, 0.18);
-            border: 1px solid #f7dce5;
-        }
-
-        .lock-card h2 {
-            color: var(--primary-pink-dark);
-            font-size: 1.3rem;
-            margin-bottom: 6px;
-        }
-
-        .lock-card p {
-            color: var(--text-sub);
-            font-size: 0.85rem;
-            margin-bottom: 18px;
-        }
-
-        .pin-dots {
-            display: flex;
-            justify-content: center;
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-
-        .pin-dot {
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            border: 2px solid var(--primary-pink);
-            background: transparent;
-        }
-
-        .pin-dot.filled {
-            background: var(--primary-pink);
-        }
-
-        .pin-keypad {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 10px;
-        }
-
-        .pin-key {
-            padding: 13px 0;
-            border-radius: 16px;
-            border: 1px solid var(--border-color);
-            background: #fff9fb;
-            font-size: 1.15rem;
-            font-weight: 700;
-            color: var(--text-main);
-            cursor: pointer;
-        }
-
-        .lock-msg {
-            color: #d64066;
-            font-size: 0.8rem;
-            min-height: 20px;
-            margin-top: 10px;
-        }
-
-        header {
-            text-align: center;
-            margin-bottom: 16px;
-        }
-
-        header h1 {
-            font-size: 1.55rem;
-            color: var(--primary-pink-dark);
-            letter-spacing: 0.5px;
-        }
-
-        header p {
-            color: var(--text-sub);
-            font-size: 0.86rem;
-            margin-top: 4px;
-        }
-
-        .top-actions {
-            display: flex;
-            justify-content: center;
-            gap: 7px;
-            margin-top: 12px;
-            flex-wrap: wrap;
-        }
-
-        .btn-pill {
-            border: 1px solid var(--border-color);
-            padding: 7px 13px;
-            border-radius: 999px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-            background: #ffffff;
-            color: var(--text-main);
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-        }
-
-        .btn-pink {
-            background: linear-gradient(135deg, #ff85a2, #ff5c85);
-            color: #ffffff;
-            border: none;
-        }
-
-        .btn-lavender {
-            background: var(--lavender-light);
-            color: #633c94;
-            border-color: #decbf5;
-        }
-
-        .alert-banner {
-            background: #fff6ed;
-            border: 1px solid #ffd4b8;
-            border-left: 5px solid #ff8c5a;
-            color: #8f4722;
-            padding: 11px 14px;
-            border-radius: 16px;
-            font-size: 0.84rem;
-            line-height: 1.5;
-            margin-bottom: 16px;
-            display: none;
-        }
-
-        .main-nav {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 8px;
-            background: rgba(255, 255, 255, 0.85);
-            padding: 6px;
-            border-radius: 18px;
-            border: 1px solid var(--border-color);
-            margin-bottom: 16px;
-        }
-
-        .main-tab {
-            border: none;
-            background: transparent;
-            padding: 10px 6px;
-            border-radius: 13px;
-            font-size: 0.86rem;
-            font-weight: 700;
-            color: var(--text-sub);
-            cursor: pointer;
-        }
-
-        .main-tab.active {
-            background: linear-gradient(135deg, #ff7e9d, #ff5c85);
-            color: #ffffff;
-            box-shadow: 0 4px 12px rgba(255, 92, 133, 0.25);
-        }
-
-        .view-section {
-            display: none;
-        }
-
-        .view-section.active {
-            display: block;
-        }
-
-        .dashboard-grid {
-            display: grid;
-            grid-template-columns: 1.05fr 1.4fr;
-            gap: 16px;
-            margin-bottom: 16px;
-        }
-
-        @media (max-width: 768px) {
-            .dashboard-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .card {
-            width: 100%;
-            min-width: 0;
-            background: var(--card-bg);
-            border-radius: 22px;
-            padding: 18px;
-            box-shadow: var(--shadow);
-            border: 1px solid #fae8ee;
-            margin-bottom: 16px;
-        }
-
-        .dashboard-grid .card,
-        .main-workspace .card {
-            margin-bottom: 0;
-        }
-
-        .cycle-hero {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            text-align: center;
-        }
-
-        .status-circle {
-            width: 182px;
-            height: 182px;
-            border-radius: 50%;
-            background: linear-gradient(145deg, #ffffff, #fff2f6);
-            border: 6px solid var(--primary-pink);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            margin-bottom: 12px;
-            padding: 10px;
-        }
-
-        .status-circle.phase-period { border-color: #ff5c85; }
-        .status-circle.phase-ovulation { border-color: #ff946e; }
-        .status-circle.phase-safe { border-color: #3ab585; }
-        .status-circle.phase-pms { border-color: #966bc7; }
-
-        .cycle-day-pill {
-            font-size: 0.72rem;
-            font-weight: 700;
-            color: #6b4299;
-            background: var(--lavender-light);
-            padding: 2px 9px;
-            border-radius: 999px;
-            margin-bottom: 4px;
-        }
-
-        .status-label {
-            font-size: 0.8rem;
-            color: var(--text-sub);
-            font-weight: 600;
-        }
-
-        .status-days {
-            font-size: 1.95rem;
-            font-weight: 700;
-            color: var(--primary-pink-dark);
-            line-height: 1.15;
-            margin: 3px 0;
-        }
-
-        .status-badge {
-            padding: 4px 10px;
-            border-radius: 999px;
-            font-size: 0.74rem;
-            font-weight: 700;
-            background: var(--primary-pink-light);
-            color: var(--primary-pink-dark);
-        }
-
-        .progress-wrap {
-            width: 100%;
-            margin-bottom: 12px;
-        }
-
-        .progress-labels {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.72rem;
-            color: var(--text-sub);
-            margin-bottom: 4px;
-        }
-
-        .progress-track {
-            width: 100%;
-            height: 8px;
-            background: #f5e6ec;
-            border-radius: 999px;
-            overflow: hidden;
-        }
-
-        .progress-fill {
-            height: 100%;
-            width: 0%;
-            background: linear-gradient(90deg, #ff7597, #ff9a76, #966bc7);
-            border-radius: 999px;
-        }
-
-        .quick-metrics {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 8px;
-            width: 100%;
-        }
-
-        .metric-box {
-            background: #fff9fb;
-            border-radius: 14px;
-            padding: 9px 4px;
-            border: 1px solid var(--border-color);
-        }
-
-        .metric-box span {
-            display: block;
-            font-size: 0.7rem;
-            color: var(--text-sub);
-        }
-
-        .metric-box strong {
-            font-size: 0.88rem;
-            color: var(--text-main);
-        }
-
-        .care-header {
-            margin-bottom: 12px;
-            border-bottom: 2px dashed var(--border-color);
-            padding-bottom: 10px;
-        }
-
-        .care-title {
-            font-size: 1.04rem;
-            font-weight: 700;
-            color: var(--primary-pink-dark);
-        }
-
-        .phase-tabs {
-            display: flex;
-            gap: 6px;
-            margin-bottom: 12px;
-            flex-wrap: wrap;
-        }
-
-        .phase-tab {
-            padding: 6px 11px;
-            border-radius: 12px;
-            font-size: 0.78rem;
-            font-weight: 600;
-            cursor: pointer;
-            border: 1px solid var(--border-color);
-            background: #f8f3f6;
-            color: var(--text-sub);
-        }
-
-        .phase-tab.active {
-            background: var(--primary-pink);
-            color: #ffffff;
-            border-color: var(--primary-pink);
-        }
-
-        .care-list {
-            list-style: none;
-            display: flex;
-            flex-direction: column;
-            gap: 9px;
-        }
-
-        .care-list li {
-            background: #fffafc;
-            padding: 10px 12px;
-            border-radius: 14px;
-            font-size: 0.86rem;
-            line-height: 1.5;
-            border-left: 4px solid var(--primary-pink);
-        }
-
-        .care-list li strong {
-            color: var(--primary-pink-dark);
-        }
-
-        .main-workspace {
-            display: grid;
-            grid-template-columns: 1.35fr 1fr;
-            gap: 16px;
-        }
-
-        @media (max-width: 820px) {
-            .main-workspace {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        .calendar-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 12px;
-            flex-wrap: wrap;
-        }
-
-        .calendar-title {
-            color: var(--primary-pink-dark);
-            font-size: 1.04rem;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .calendar-nav {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-shrink: 0;
-        }
-
-        .nav-btn {
-            width: 30px;
-            height: 30px;
-            border-radius: 50%;
-            border: 1px solid var(--border-color);
-            background: #ffffff;
-            cursor: pointer;
-            color: var(--primary-pink-dark);
-            font-weight: bold;
-            font-size: 1rem;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .month-label {
-            min-width: 84px;
-            text-align: center;
-            font-size: 0.94rem;
-            font-weight: 700;
-            white-space: nowrap;
-        }
-
-        .calendar-legend {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px 12px;
-            font-size: 0.75rem;
-            margin-bottom: 12px;
-            padding: 8px 10px;
-            background: #fff9fb;
-            border-radius: 12px;
-        }
-
-        .legend-item {
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            white-space: nowrap;
-        }
-
-        .dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            display: inline-block;
-            flex-shrink: 0;
-        }
-
-        .weekdays {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
-            text-align: center;
-            font-weight: 700;
-            font-size: 0.8rem;
-            color: var(--text-sub);
-            margin-bottom: 6px;
-        }
-
-        .days-grid {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
-            gap: 4px;
-        }
-
-        .day-cell {
-            min-height: 48px;
-            border-radius: 12px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            font-size: 0.86rem;
-            font-weight: 600;
-            background: #ffffff;
-            border: 1px solid #f5eaee;
-            padding: 2px;
-            min-width: 0;
-        }
-
-        .day-cell.empty {
-            background: transparent;
-            border: none;
-            cursor: default;
-        }
-
-        .day-cell.period-actual {
-            background: linear-gradient(135deg, #ff7597, #ff527b);
-            color: #ffffff;
-            border: none;
-        }
-
-        .day-cell.period-predicted {
-            background: var(--primary-pink-light);
-            color: var(--primary-pink-dark);
-            border: 1.5px dashed var(--primary-pink);
-        }
-
-        .day-cell.fertile-window {
-            background: var(--peach-light);
-            color: #d96236;
-        }
-
-        .day-cell.ovulation-day {
-            background: var(--peach);
-            color: #ffffff;
-            font-weight: 700;
-        }
-
-        .day-cell.safe-day {
-            background: var(--mint-light);
-            color: #257d5b;
-        }
-
-        .day-cell.selected {
-            outline: 2.5px solid var(--lavender);
-            outline-offset: -1px;
-        }
-
-        .today-tag {
-            font-size: 0.56rem;
-            line-height: 1.1;
-            background: var(--lavender);
-            color: #ffffff;
-            padding: 1px 4px;
-            border-radius: 6px;
-            margin-bottom: 1px;
-        }
-
-        .day-icons {
-            font-size: 0.6rem;
-            line-height: 1;
-            margin-top: 1px;
-            white-space: nowrap;
-        }
-
-        .log-panel h3 {
-            font-size: 1.04rem;
-            color: var(--primary-pink-dark);
-            margin-bottom: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .form-group {
-            margin-bottom: 13px;
-        }
-
-        .form-group label {
-            display: block;
-            font-size: 0.82rem;
-            font-weight: 700;
-            margin-bottom: 6px;
-            color: var(--text-main);
-        }
-
-        .toggle-period-btn {
-            width: 100%;
-            padding: 11px;
-            border-radius: 15px;
-            border: 2px solid var(--primary-pink);
-            background: #ffffff;
-            color: var(--primary-pink-dark);
-            font-weight: 700;
-            font-size: 0.9rem;
-            cursor: pointer;
-        }
-
-        .toggle-period-btn.active {
-            background: var(--primary-pink);
-            color: #ffffff;
-        }
-
-        .chip-group {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-
-        .chip {
-            padding: 5px 10px;
-            border-radius: 20px;
-            font-size: 0.76rem;
-            background: #f8f3f6;
-            border: 1px solid var(--border-color);
-            cursor: pointer;
-        }
-
-        .chip.selected {
-            background: var(--lavender-light);
-            border-color: var(--lavender);
-            color: #6b4299;
-            font-weight: 700;
-        }
-
-        .bbt-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .bbt-input {
-            width: 130px;
-            padding: 8px 12px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
-            font-size: 0.9rem;
-            outline: none;
-        }
-
-        .bbt-hint {
-            font-size: 0.75rem;
-            color: var(--text-sub);
-        }
-
-        textarea {
-            width: 100%;
-            border-radius: 14px;
-            border: 1px solid var(--border-color);
-            padding: 10px 12px;
-            font-size: 0.86rem;
-            resize: vertical;
-            min-height: 64px;
-            outline: none;
-        }
-
-        .stats-summary-grid {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
-            gap: 10px;
-            margin-bottom: 16px;
-        }
-
-        @media (max-width: 680px) {
-            .stats-summary-grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-
-        .stat-tile {
-            background: #fff9fb;
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 12px 10px;
-            text-align: center;
-        }
-
-        .stat-tile span {
-            display: block;
-            font-size: 0.75rem;
-            color: var(--text-sub);
-            margin-bottom: 4px;
-        }
-
-        .stat-tile strong {
-            font-size: 1.15rem;
-            color: var(--primary-pink-dark);
-        }
-
-        .chart-box {
-            width: 100%;
-            overflow-x: auto;
-            background: #fffcfd;
-            border: 1px solid var(--border-color);
-            border-radius: 16px;
-            padding: 12px;
-        }
-
-        .symptom-bars {
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .bar-row {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 0.82rem;
-        }
-
-        .bar-name {
-            width: 82px;
-            flex-shrink: 0;
-            font-weight: 600;
-        }
-
-        .bar-track {
-            flex: 1;
-            height: 12px;
-            background: #f5eaee;
-            border-radius: 999px;
-            overflow: hidden;
-        }
-
-        .bar-fill {
-            height: 100%;
-            background: linear-gradient(90deg, #ff7597, #966bc7);
-            border-radius: 999px;
-        }
-
-        .bar-count {
-            width: 42px;
-            text-align: right;
-            color: var(--text-sub);
-            font-weight: 600;
-        }
-
-        .history-table-wrap {
-            width: 100%;
-            overflow-x: auto;
-        }
-
-        table.history-table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.84rem;
-        }
-
-        table.history-table th,
-        table.history-table td {
-            padding: 10px 8px;
-            border-bottom: 1px solid #f5e6ec;
-            text-align: left;
-            white-space: nowrap;
-        }
-
-        table.history-table th {
-            color: var(--primary-pink-dark);
-            background: #fff7fa;
-            font-weight: 700;
-        }
-
-        .tag-regular {
-            background: var(--mint-light);
-            color: #257d5b;
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 0.74rem;
-            font-weight: 700;
-        }
-
-        .tag-shift {
-            background: var(--peach-light);
-            color: #c9582e;
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 0.74rem;
-            font-weight: 700;
-        }
-
-        .modal-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(74, 63, 70, 0.45);
-            display: none;
-            align-items: center;
-            justify-content: center;
-            z-index: 1500;
-            padding: 15px;
-        }
-
-        .modal-box {
-            background: #ffffff;
-            border-radius: 24px;
-            padding: 22px;
-            width: 100%;
-            max-width: 420px;
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-
-        .modal-box h3 {
-            color: var(--primary-pink-dark);
-            margin-bottom: 14px;
-        }
-
-        .input-row {
-            margin-bottom: 14px;
-        }
-
-        .input-row label {
-            display: block;
-            font-size: 0.84rem;
-            font-weight: 700;
-            margin-bottom: 5px;
-        }
-
-        .input-row input,
-        .input-row select {
-            width: 100%;
-            padding: 10px 12px;
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
-            font-size: 0.92rem;
-            background: #ffffff;
-        }
-
-        .privacy-blur .blur-target {
-            filter: blur(6px);
-            user-select: none;
-        }
-
-        .disclaimer {
-            text-align: center;
-            font-size: 0.75rem;
-            color: var(--text-sub);
-            margin-top: 20px;
-            padding: 0 8px;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>生理期小管家 Pro</title>
+<style>
+:root{
+  --bg:#fdf3f6; --bg2:#f7eefb; --card:#ffffff; --ink:#43303a; --sub:#7d6672;
+  --primary:#e14b74; --primary-dark:#b92e55; --primary-soft:#ffe3ec;
+  --accent:#8b5cc7; --accent-soft:#efe6fb; --mint:#1f9d74; --mint-soft:#dff5ec;
+  --amber:#b97a12; --amber-soft:#fdf0d7; --line:#f0d7e0; --shadow:0 10px 28px rgba(185,46,85,.10);
+  --fertile:#ffe9d6; --fertile-ink:#9a5a12; --ovul:#ffb26b;
+}
+body[data-theme="lavender"]{--bg:#f4f0fc;--bg2:#fdf1f6;--primary:#7c4fc4;--primary-dark:#5e35a3;--primary-soft:#e9defc;--accent:#d64f7e;--accent-soft:#fbe3ec;--line:#e2d5f5;--shadow:0 10px 28px rgba(94,53,163,.12)}
+body[data-theme="mint"]{--bg:#eef8f3;--bg2:#fdf3f6;--primary:#12805f;--primary-dark:#0b5f45;--primary-soft:#d8f2e6;--accent:#d64f7e;--accent-soft:#fbe3ec;--line:#cfe8dc;--shadow:0 10px 28px rgba(11,95,69,.10)}
+body[data-theme="dark"]{--bg:#19131c;--bg2:#211826;--card:#2a1f30;--ink:#f3e8ef;--sub:#c4a9ba;--primary:#ff7ba2;--primary-dark:#ff9dbb;--primary-soft:#4a2436;--accent:#c39bf0;--accent-soft:#3a2a52;--mint:#4fd1a5;--mint-soft:#173d31;--amber:#f2c14e;--amber-soft:#453612;--line:#45304c;--shadow:0 10px 28px rgba(0,0,0,.4);--fertile:#4a3418;--fertile-ink:#f2c98a;--ovul:#c97a2e}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+html{-webkit-text-size-adjust:100%}
+body{background:linear-gradient(150deg,var(--bg) 0%,var(--bg2) 100%);color:var(--ink);min-height:100vh;padding:14px 12px calc(40px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.wrap{max-width:1080px;margin:0 auto}
+button{cursor:pointer;font:inherit;color:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.topbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.brand h1{font-size:1.35rem;color:var(--primary-dark);letter-spacing:.02em}
+.brand p{font-size:.82rem;color:var(--sub);margin-top:2px}
+.top-actions{display:flex;flex-wrap:wrap;gap:8px}
+.btn{min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:.9rem;font-weight:600;transition:transform .12s,box-shadow .12s}
+.btn:hover{box-shadow:var(--shadow)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+body[data-theme="dark"] .btn-primary{color:#2a1020}
+.btn-accent{background:var(--accent-soft);border-color:transparent;color:var(--accent)}
+.btn-danger{background:#fde8e8;border-color:#f5c2c2;color:#a12b2b}
+body[data-theme="dark"] .btn-danger{background:#4a1f24;border-color:#6e2b33;color:#ffb3b3}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.banner{border-radius:14px;padding:12px 14px;font-size:.9rem;line-height:1.6;margin-bottom:12px;display:none}
+.banner.show{display:block}
+.banner-warn{background:var(--amber-soft);border:1px solid var(--amber);color:var(--ink)}
+.banner-info{background:var(--accent-soft);border:1px solid var(--accent)}
+.banner .btn{margin-left:8px;min-height:36px;padding:4px 12px}
+nav.tabs{display:flex;flex-wrap:wrap;gap:6px;padding:4px;background:var(--card);border:1px solid var(--line);border-radius:22px;margin-bottom:14px}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{flex:1 1 28%;min-height:42px;padding:8px 14px;border:none;border-radius:999px;background:transparent;font-weight:700;font-size:.92rem;color:var(--sub);white-space:nowrap}
+nav.tabs button[aria-selected="true"]{background:var(--primary);color:#fff}
+body[data-theme="dark"] nav.tabs button[aria-selected="true"]{color:#2a1020}
+.view{display:none}
+.view.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h2{font-size:1.05rem;margin-bottom:10px}
+.card h3{font-size:.95rem;margin:14px 0 8px}
+.muted{color:var(--sub);font-size:.87rem;line-height:1.65}
+.hero{background:linear-gradient(140deg,var(--primary-soft),var(--accent-soft));border:1px solid var(--line);border-radius:24px;padding:22px 18px;margin-bottom:14px;text-align:center;box-shadow:var(--shadow)}
+.hero .pill{display:inline-block;background:var(--card);color:var(--primary-dark);font-weight:700;font-size:.82rem;padding:4px 14px;border-radius:999px;margin-bottom:10px}
+.hero .status{font-size:1.65rem;font-weight:800;line-height:1.35;color:var(--primary-dark)}
+.hero .sub{margin-top:6px;color:var(--sub);font-size:.95rem;line-height:1.6}
+.hero .conf{display:inline-block;margin-top:10px;background:var(--card);border:1px dashed var(--primary);color:var(--primary-dark);border-radius:999px;padding:4px 14px;font-size:.84rem;font-weight:700}
+.progress{height:10px;background:var(--card);border-radius:999px;margin:16px auto 6px;max-width:520px;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:999px;transition:width .4s}
+.progress-labels{display:flex;justify-content:space-between;max-width:520px;margin:0 auto;font-size:.75rem;color:var(--sub)}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:16px;text-align:left}
+@media(min-width:720px){.metrics{grid-template-columns:repeat(4,1fr)}}
+.metric{background:var(--card);border-radius:14px;padding:12px}
+.metric span{display:block;font-size:.76rem;color:var(--sub);margin-bottom:4px}
+.metric strong{font-size:.98rem;line-height:1.45}
+.quick{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+.quick .btn{min-height:48px;padding:10px 22px;font-size:1rem}
+.tip{border-radius:16px;padding:14px 16px;background:var(--mint-soft);border:1px solid var(--mint);line-height:1.7;font-size:.95rem;margin-bottom:14px}
+.tip strong{color:var(--mint)}
+.alerts{border-radius:16px;padding:14px 16px;background:var(--amber-soft);border:1px solid var(--amber);line-height:1.7;font-size:.92rem;margin-bottom:14px;display:none}
+.alerts.show{display:block}
+.phase-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.phase-tabs button{min-height:40px;padding:7px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:.88rem;color:var(--sub)}
+.phase-tabs button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.care-list{list-style:none;line-height:1.75;font-size:.93rem}
+.care-list li{padding:8px 0 8px 22px;position:relative;border-bottom:1px dashed var(--line)}
+.care-list li:last-child{border-bottom:none}
+.care-list li::before{content:"";position:absolute;left:4px;top:17px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.grid2{display:grid;gap:14px}
+@media(min-width:860px){.grid2{grid-template-columns:1fr 1fr;align-items:start}}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.cal-head .month{font-size:1.1rem;font-weight:800}
+.nav-btn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:1.2rem;font-weight:700}
+.weekdays,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.weekdays div{text-align:center;font-size:.78rem;color:var(--sub);padding:4px 0;font-weight:700}
+.day{min-height:46px;border:1px solid transparent;border-radius:12px;background:transparent;font-size:.95rem;position:relative;padding:4px 0 10px}
+.day.other{opacity:.32}
+.day.actual{background:var(--primary);color:#fff;font-weight:800}
+body[data-theme="dark"] .day.actual{color:#2a1020}
+.day.pred-window{background:var(--primary-soft);border:1.5px dashed var(--primary);color:var(--primary-dark);font-weight:700}
+.day.fertile{background:var(--fertile);color:var(--fertile-ink)}
+.day.ovulation{background:var(--ovul);color:#fff;font-weight:800}
+.day.today{box-shadow:inset 0 0 0 2px var(--accent)}
+.day.selected{box-shadow:inset 0 0 0 2.5px var(--primary-dark)}
+.day .dot{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:6px;height:6px;border-radius:50%;background:var(--accent)}
+.day.actual .dot{background:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:.8rem;color:var(--sub)}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+.form-group{margin-bottom:16px}
+.form-group>label{display:block;font-weight:700;font-size:.9rem;margin-bottom:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:7px 15px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font-size:.9rem}
+.chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:700}
+body[data-theme="dark"] .chip[aria-pressed="true"]{color:#2a1020}
+input[type="text"],input[type="number"],input[type="password"],input[type="time"],select,textarea{width:100%;min-height:44px;padding:9px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;font-size:.95rem}
+textarea{min-height:76px;resize:vertical;line-height:1.6}
+.inline-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.inline-row input[type="number"]{max-width:150px}
+input[type="range"]{flex:1;min-height:44px;accent-color:var(--primary)}
+.pain-val{font-size:1.3rem;font-weight:800;color:var(--primary-dark);min-width:56px;text-align:center}
+.toggle-period{width:100%;min-height:52px;border-radius:14px;border:2px dashed var(--primary);background:var(--primary-soft);color:var(--primary-dark);font-weight:800;font-size:1rem}
+.toggle-period.on{background:var(--primary);color:#fff;border-style:solid}
+body[data-theme="dark"] .toggle-period.on{color:#2a1020}
+.check-row{display:flex;flex-wrap:wrap;gap:8px}
+.check-row label{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:1.5px solid var(--line);border-radius:999px;background:var(--card);font-size:.92rem;cursor:pointer}
+.check-row input{width:20px;height:20px;accent-color:var(--primary)}
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+@media(min-width:720px){.stats-grid{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--primary-soft);border-radius:14px;padding:14px;text-align:center}
+.stat span{display:block;font-size:.78rem;color:var(--sub);margin-bottom:5px}
+.stat strong{font-size:1.08rem;color:var(--primary-dark)}
+.bars{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:18px;border-bottom:2px solid var(--line)}
+.bar-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px;min-width:0}
+.bar{width:min(38px,80%);background:linear-gradient(180deg,var(--accent),var(--primary));border-radius:8px 8px 0 0;min-height:6px}
+.bar-col b{font-size:.82rem}
+.bar-col span{font-size:.7rem;color:var(--sub);white-space:nowrap}
+.symptom-row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:.92rem}
+.symptom-row:last-child{border-bottom:none}
+.symptom-track{grid-column:1/-1;height:8px;background:var(--primary-soft);border-radius:999px;overflow:hidden}
+.symptom-fill{height:100%;background:var(--primary);border-radius:999px}
+.history-row{display:grid;grid-template-columns:1fr auto;gap:3px 12px;padding:12px 4px;border-bottom:1px solid var(--line);font-size:.93rem}
+.history-row:last-child{border-bottom:none}
+.history-row .meta{color:var(--sub);font-size:.84rem;line-height:1.6}
+.history-row .badge{align-self:start;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.8rem;border-radius:999px;padding:3px 12px;white-space:nowrap}
+.empty{text-align:center;padding:26px 14px;color:var(--sub);line-height:1.8}
+.empty .btn{margin:6px 4px 0}
+.settings-grid{display:grid;gap:14px}
+@media(min-width:720px){.settings-grid{grid-template-columns:1fr 1fr}}
+.settings-grid label{display:block;font-weight:700;font-size:.9rem;margin-bottom:7px}
+.btn-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.reminder-preview{list-style:none;font-size:.9rem;line-height:1.9}
+.reminder-preview li{border-bottom:1px dashed var(--line);padding:5px 0}
+.reminder-preview li:last-child{border-bottom:none}
+.summary-box{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px;font-size:.92rem;line-height:1.8;display:none;margin-top:12px}
+.summary-box.show{display:block}
+.disclaimer{font-size:.8rem;color:var(--sub);line-height:1.7;text-align:center;padding:8px 10px 0}
+body.masked main,body.masked .banner{filter:blur(14px);pointer-events:none;user-select:none}
+.lock{position:fixed;inset:0;z-index:2000;background:linear-gradient(150deg,var(--bg),var(--bg2));display:none;align-items:center;justify-content:center;padding:20px}
+.lock.show{display:flex}
+.lock-card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:28px 22px;width:100%;max-width:340px;text-align:center;box-shadow:var(--shadow)}
+.lock-card h2{color:var(--primary-dark);margin-bottom:6px}
+.lock-card p{color:var(--sub);font-size:.88rem;margin-bottom:16px;line-height:1.6}
+.pin-dots{display:flex;justify-content:center;gap:12px;margin-bottom:18px;min-height:16px}
+.pin-dot{width:15px;height:15px;border-radius:50%;border:2px solid var(--primary)}
+.pin-dot.filled{background:var(--primary)}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.key{min-height:56px;border-radius:16px;border:1px solid var(--line);background:var(--bg);font-size:1.25rem;font-weight:700}
+.key:active{background:var(--primary-soft)}
+.lock-msg{min-height:24px;margin-top:12px;color:var(--primary-dark);font-size:.9rem;font-weight:700}
+.modal{position:fixed;inset:0;z-index:1500;background:rgba(40,15,28,.5);display:none;align-items:center;justify-content:center;padding:18px}
+.modal.show{display:flex}
+.modal-box{background:var(--card);border-radius:22px;padding:24px 20px;width:100%;max-width:460px;box-shadow:var(--shadow)}
+.modal-box h2{font-size:1.1rem;margin-bottom:10px}
+.modal-box p{line-height:1.75;font-size:.94rem;color:var(--sub);white-space:pre-wrap}
+.toast{position:fixed;left:50%;bottom:calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:999px;font-size:.92rem;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:3000;max-width:92vw;text-align:center;line-height:1.5}
+.toast.show{opacity:1;transform:translateX(-50%)}
+#printArea{display:none}
+@media print{
+  body{background:#fff;padding:0}
+  body>*{display:none!important}
+  #printArea{display:block!important;color:#222;font-size:13px;line-height:1.8;padding:24px}
+  #printArea h1{font-size:20px;margin-bottom:4px}
+  #printArea h2{font-size:15px;margin:18px 0 6px;border-bottom:1px solid #ccc;padding-bottom:4px}
+  #printArea table{width:100%;border-collapse:collapse}
+  #printArea th,#printArea td{border:1px solid #bbb;padding:6px 8px;text-align:left;font-size:12px}
+}
+@media(min-width:720px){nav.tabs{flex-wrap:nowrap;border-radius:999px}nav.tabs button{flex:1 1 0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
 </head>
-<body>
-
-<div class="lock-screen" id="lockScreen">
-    <div class="lock-card">
-        <h2>甜心私密守護鎖</h2>
-        <p>請輸入 4 位數密碼解鎖您的健康日記</p>
-        <div class="pin-dots" id="pinDots">
-            <span class="pin-dot"></span>
-            <span class="pin-dot"></span>
-            <span class="pin-dot"></span>
-            <span class="pin-dot"></span>
-        </div>
-        <div class="pin-keypad" id="pinKeypad">
-            <button type="button" class="pin-key" data-num="1">1</button>
-            <button type="button" class="pin-key" data-num="2">2</button>
-            <button type="button" class="pin-key" data-num="3">3</button>
-            <button type="button" class="pin-key" data-num="4">4</button>
-            <button type="button" class="pin-key" data-num="5">5</button>
-            <button type="button" class="pin-key" data-num="6">6</button>
-            <button type="button" class="pin-key" data-num="7">7</button>
-            <button type="button" class="pin-key" data-num="8">8</button>
-            <button type="button" class="pin-key" data-num="9">9</button>
-            <button type="button" class="pin-key" id="pinClearBtn" style="font-size:0.85rem;">清除</button>
-            <button type="button" class="pin-key" data-num="0">0</button>
-            <button type="button" class="pin-key" id="pinDelBtn" style="font-size:0.85rem;">退格</button>
-        </div>
-        <div class="lock-msg" id="lockMsg"></div>
-    </div>
+<body data-theme="rose">
+<div class="lock" id="lockScreen" role="dialog" aria-modal="true" aria-label="密碼鎖">
+  <div class="lock-card">
+    <h2>生理期小管家 Pro</h2>
+    <p>請輸入 PIN 解鎖<br>這是本機介面鎖，不是資料加密。</p>
+    <div class="pin-dots" id="pinDots" aria-hidden="true"></div>
+    <div class="keypad" id="keypad"></div>
+    <div class="lock-msg" id="lockMsg" aria-live="polite"></div>
+  </div>
 </div>
 
-<div class="container" id="appRoot">
-    <header>
-        <h1>生理期小管家</h1>
-        <p>智慧週期演算・基礎體溫曲線・全方位女性健康檔案</p>
-        <div class="top-actions">
-            <button type="button" class="btn-pill btn-pink" id="openSettingsBtn">週期與隱私設定</button>
-            <button type="button" class="btn-pill btn-lavender" id="privacyMaskBtn">隱私遮罩：關</button>
-            <button type="button" class="btn-pill" id="lockNowBtn" style="display:none;">立即上鎖</button>
-            <button type="button" class="btn-pill" id="exportJsonBtn">匯出 JSON</button>
-            <button type="button" class="btn-pill" id="exportCsvBtn">匯出 CSV</button>
-            <button type="button" class="btn-pill" id="importTriggerBtn">匯入還原</button>
-            <input type="file" id="importFile" accept=".json" style="display:none">
-        </div>
-    </header>
-
-    <div class="alert-banner" id="healthAlertBanner"></div>
-
-    <nav class="main-nav">
-        <button type="button" class="main-tab active" data-view="trackerView">月曆與每日手帳</button>
-        <button type="button" class="main-tab" data-view="analyticsView">週期統計與體溫曲線</button>
-        <button type="button" class="main-tab" data-view="historyView">歷史經期檔案</button>
-    </nav>
-
-    <section class="view-section active" id="trackerView">
-        <div class="dashboard-grid">
-            <div class="card cycle-hero">
-                <div class="status-circle" id="statusCircle">
-                    <span class="cycle-day-pill blur-target" id="heroCycleDay">尚未記錄</span>
-                    <span class="status-label" id="heroSubLabel">距離下次經期還有</span>
-                    <div class="status-days blur-target" id="heroMainDays">-- 天</div>
-                    <span class="status-badge blur-target" id="heroPhaseBadge">請點月曆標記經期</span>
-                </div>
-
-                <div class="progress-wrap">
-                    <div class="progress-labels">
-                        <span>經期開始</span>
-                        <span id="progressMidLabel">排卵期</span>
-                        <span id="progressEndLabel">下次經期</span>
-                    </div>
-                    <div class="progress-track">
-                        <div class="progress-fill" id="cycleProgressFill"></div>
-                    </div>
-                </div>
-
-                <div class="quick-metrics">
-                    <div class="metric-box">
-                        <span id="metricCycleTitle">推算週期</span>
-                        <strong class="blur-target" id="metricCycleLen">28 天</strong>
-                    </div>
-                    <div class="metric-box">
-                        <span>預計排卵日</span>
-                        <strong class="blur-target" id="metricOvulation">--/--</strong>
-                    </div>
-                    <div class="metric-box">
-                        <span>下次經期</span>
-                        <strong class="blur-target" id="metricNextPeriod">--/--</strong>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="care-header">
-                    <div class="care-title" id="carePhaseTitle">專屬貼心照護指南</div>
-                </div>
-                <div class="phase-tabs" id="phaseTabs">
-                    <button type="button" class="phase-tab active" data-phase="period">月經期</button>
-                    <button type="button" class="phase-tab" data-phase="follicular">濾泡期（黃金期）</button>
-                    <button type="button" class="phase-tab" data-phase="ovulation">排卵期（危險期）</button>
-                    <button type="button" class="phase-tab" data-phase="luteal">黃體期（經前）</button>
-                </div>
-                <ul class="care-list" id="careList"></ul>
-            </div>
-        </div>
-
-        <div class="main-workspace">
-            <div class="card">
-                <div class="calendar-header">
-                    <div class="calendar-title">專屬月曆總覽</div>
-                    <div class="calendar-nav">
-                        <button type="button" class="nav-btn" id="prevMonthBtn">‹</button>
-                        <span class="month-label" id="currentMonthLabel">2026年 12月</span>
-                        <button type="button" class="nav-btn" id="nextMonthBtn">›</button>
-                    </div>
-                </div>
-
-                <div class="calendar-legend">
-                    <div class="legend-item"><span class="dot" style="background:#ff527b"></span>實際經期</div>
-                    <div class="legend-item"><span class="dot" style="background:#ffb3c6; border:1px dashed #ff527b"></span>預測經期</div>
-                    <div class="legend-item"><span class="dot" style="background:#ff946e"></span>排卵日</div>
-                    <div class="legend-item"><span class="dot" style="background:#ffdac9"></span>危險期</div>
-                    <div class="legend-item"><span class="dot" style="background:#3ab585"></span>安全期</div>
-                </div>
-
-                <div class="weekdays">
-                    <div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div>
-                </div>
-                <div class="days-grid blur-target" id="daysGrid"></div>
-            </div>
-
-            <div class="card log-panel">
-                <h3>
-                    <span>每日手帳記錄</span>
-                    <span id="selectedDateDisplay" style="font-size: 0.82rem; background: var(--primary-pink-light); padding: 3px 10px; border-radius: 12px;">今天</span>
-                </h3>
-
-                <div class="form-group">
-                    <button type="button" class="toggle-period-btn" id="togglePeriodBtn">
-                        標記這天「生理期來了」
-                    </button>
-                </div>
-
-                <div class="form-group">
-                    <label>基礎體溫 BBT（°C）</label>
-                    <div class="bbt-row">
-                        <input type="number" step="0.01" min="35.0" max="40.0" class="bbt-input" id="bbtInput" placeholder="例如 36.45">
-                        <span class="bbt-hint">排卵後通常上升 0.3~0.5°C</span>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label>流量記錄</label>
-                    <div class="chip-group" id="flowChips">
-                        <div class="chip" data-val="點滴">點滴</div>
-                        <div class="chip" data-val="少量">少量</div>
-                        <div class="chip" data-val="適中">適中</div>
-                        <div class="chip" data-val="偏多">偏多</div>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label>分泌物觀察</label>
-                    <div class="chip-group" id="mucusChips">
-                        <div class="chip" data-val="乾燥">乾燥</div>
-                        <div class="chip" data-val="乳白黏稠">乳白黏稠</div>
-                        <div class="chip" data-val="透明蛋清拉絲">透明蛋清拉絲</div>
-                        <div class="chip" data-val="水樣偏多">水樣偏多</div>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label>身體小狀況（可複選）</label>
-                    <div class="chip-group" id="symptomChips">
-                        <div class="chip" data-val="下腹悶痛">下腹悶痛</div>
-                        <div class="chip" data-val="腰痠背痛">腰痠背痛</div>
-                        <div class="chip" data-val="水腫脹氣">水腫脹氣</div>
-                        <div class="chip" data-val="長痘出油">長痘出油</div>
-                        <div class="chip" data-val="嗜睡疲倦">嗜睡疲倦</div>
-                        <div class="chip" data-val="胸部脹痛">胸部脹痛</div>
-                        <div class="chip" data-val="頭痛偏頭痛">頭痛偏頭痛</div>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label>服用與照護（可複選）</label>
-                    <div class="chip-group" id="careActionChips">
-                        <div class="chip" data-val="止痛藥">止痛藥</div>
-                        <div class="chip" data-val="鐵劑/維他命">鐵劑/維他命</div>
-                        <div class="chip" data-val="熱敷腹部">熱敷腹部</div>
-                        <div class="chip" data-val="黑糖薑茶">黑糖薑茶</div>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label>今日心情</label>
-                    <div class="chip-group" id="moodChips">
-                        <div class="chip" data-val="開心">開心</div>
-                        <div class="chip" data-val="平靜">平靜</div>
-                        <div class="chip" data-val="煩躁">煩躁</div>
-                        <div class="chip" data-val="低落">低落想哭</div>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label>甜心小筆記</label>
-                    <textarea id="dailyNote" placeholder="寫下今天的飲食、睡眠或想對自己說的話..."></textarea>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <section class="view-section" id="analyticsView">
-        <div class="card">
-            <div class="care-header">
-                <div class="care-title">週期規律度與核心指標分析</div>
-            </div>
-            <div class="stats-summary-grid blur-target">
-                <div class="stat-tile">
-                    <span>實際平均週期</span>
-                    <strong id="statAvgCycle">-- 天</strong>
-                </div>
-                <div class="stat-tile">
-                    <span>週期波動範圍</span>
-                    <strong id="statCycleRange">-- 天</strong>
-                </div>
-                <div class="stat-tile">
-                    <span>平均行經天數</span>
-                    <strong id="statAvgPeriod">-- 天</strong>
-                </div>
-                <div class="stat-tile">
-                    <span>週期穩定度評估</span>
-                    <strong id="statRegularity">資料累積中</strong>
-                </div>
-            </div>
-            <p id="statNarrative" style="font-size: 0.85rem; color: var(--text-sub); line-height: 1.6;"></p>
-        </div>
-
-        <div class="card">
-            <div class="care-header">
-                <div class="care-title">近期基礎體溫（BBT）變化曲線</div>
-            </div>
-            <div class="chart-box blur-target" id="bbtChartContainer"></div>
-        </div>
-
-        <div class="card">
-            <div class="care-header">
-                <div class="care-title">高頻身體症狀統計排行</div>
-            </div>
-            <div class="symptom-bars blur-target" id="symptomStatsContainer"></div>
-        </div>
-    </section>
-
-    <section class="view-section" id="historyView">
-        <div class="card">
-            <div class="care-header">
-                <div class="care-title">歷史經期完整記錄表</div>
-            </div>
-            <div class="history-table-wrap blur-target" id="historyTableContainer"></div>
-        </div>
-    </section>
-
-    <div class="disclaimer">
-        本系統提供之智慧週期推算、基礎體溫曲線與階段建議僅供個人日常健康管理參考，實際週期受作息、壓力與荷爾蒙波動影響，若有醫療或避孕需求請諮詢專業婦產科醫師。
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <h1>生理期小管家 Pro</h1>
+      <p>資料只存在這台裝置的瀏覽器裡，可離線使用</p>
     </div>
+    <div class="top-actions">
+      <button type="button" class="btn" id="maskBtn" aria-pressed="false">隱私遮罩：關</button>
+      <button type="button" class="btn" id="lockNowBtn" style="display:none">立即上鎖</button>
+    </div>
+  </header>
+
+  <div class="banner banner-info" id="previewBanner">目前是<strong>範例預覽</strong>，不會覆蓋或儲存你的真實資料。<button type="button" class="btn btn-primary" id="exitPreviewBtn">結束預覽，回到我的資料</button></div>
+  <div class="banner banner-warn" id="backupBanner"></div>
+
+  <nav class="tabs" role="tablist" aria-label="主要功能">
+    <button type="button" role="tab" data-view="homeView" aria-selected="true">總覽</button>
+    <button type="button" role="tab" data-view="calView" aria-selected="false">月曆手帳</button>
+    <button type="button" role="tab" data-view="analyticsView" aria-selected="false">分析</button>
+    <button type="button" role="tab" data-view="historyView" aria-selected="false">歷史與就醫</button>
+    <button type="button" role="tab" data-view="toolsView" aria-selected="false">提醒與設定</button>
+  </nav>
+
+  <main id="mainArea">
+  <!-- 總覽 -->
+  <section class="view active" id="homeView">
+    <div class="hero" id="hero"></div>
+    <div class="alerts" id="healthAlerts" role="status"></div>
+    <div class="tip" id="todayTip"></div>
+    <div class="card" id="modeCard"></div>
+    <div class="card">
+      <h2 id="careTitle">階段照護</h2>
+      <div class="phase-tabs" id="phaseTabs" role="group" aria-label="選擇階段"></div>
+      <ul class="care-list" id="careList"></ul>
+    </div>
+  </section>
+
+  <!-- 月曆手帳 -->
+  <section class="view" id="calView">
+    <div class="grid2">
+      <div class="card">
+        <div class="cal-head">
+          <button type="button" class="nav-btn" id="prevMonthBtn" aria-label="上個月">‹</button>
+          <span class="month" id="monthLabel"></span>
+          <button type="button" class="nav-btn" id="nextMonthBtn" aria-label="下個月">›</button>
+        </div>
+        <div class="weekdays"><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
+        <div class="days" id="daysGrid"></div>
+        <div class="legend">
+          <span><i style="background:var(--primary)"></i>實際經期</span>
+          <span><i style="background:var(--primary-soft);border:1.5px dashed var(--primary)"></i>預測區間</span>
+          <span><i style="background:var(--fertile)"></i>受孕機率較高</span>
+          <span><i style="background:var(--ovul)"></i>排卵估計日</span>
+          <span>● 有手帳紀錄</span>
+        </div>
+        <p class="muted" style="margin-top:10px">未標色或標示「相對較低」的日期不代表不會懷孕。排卵與受孕期間皆為估計，<strong>不能作為避孕依據</strong>；有避孕或備孕需求請諮詢婦產科。</p>
+        <div class="btn-row"><button type="button" class="btn" id="goTodayBtn">回到今天</button></div>
+      </div>
+
+      <div class="card" id="logPanel">
+        <h2>每日手帳 <span class="muted" id="selectedDateLabel"></span></h2>
+        <div class="form-group">
+          <button type="button" class="toggle-period" id="togglePeriodBtn" aria-pressed="false"></button>
+        </div>
+        <div class="form-group">
+          <label for="painRange">疼痛程度（0 不痛 ～ 10 非常痛）</label>
+          <div class="inline-row">
+            <input type="range" id="painRange" aria-label="疼痛程度 0 到 10 分" min="0" max="10" step="1" value="0">
+            <span class="pain-val" id="painVal">未記錄</span>
+            <button type="button" class="btn" id="painClearBtn">清除</button>
+          </div>
+        </div>
+        <div class="form-group"><label>流量</label><div class="chips" data-field="flow"></div></div>
+        <div class="form-group"><label>分泌物觀察</label><div class="chips" data-field="mucus"></div></div>
+        <div class="form-group"><label>身體小狀況（可複選）</label><div class="chips" data-field="symptoms" data-multi="1"></div></div>
+        <div class="form-group"><label>心情</label><div class="chips" data-field="mood"></div></div>
+        <div class="form-group"><label>精力</label><div class="chips" data-field="energy"></div></div>
+        <div class="form-group">
+          <label for="sleepInput">睡眠時數</label>
+          <div class="inline-row"><input type="number" id="sleepInput" min="0" max="24" step="0.5" placeholder="例如 7.5"><span class="muted">小時</span></div>
+        </div>
+        <div class="form-group">
+          <label for="bbtInput">基礎體溫 BBT（°C，起床未下床量測）</label>
+          <div class="inline-row"><input type="number" id="bbtInput" min="35" max="40" step="0.01" placeholder="例如 36.45"><span class="muted">排卵後通常上升約 0.3～0.5°C</span></div>
+        </div>
+        <div class="form-group" id="opkGroup"><label>排卵試紙</label><div class="chips" data-field="opk"></div></div>
+        <div class="form-group"><label>服用與照護（可複選）</label><div class="chips" data-field="care" data-multi="1"></div></div>
+        <div class="form-group">
+          <label for="medInput">用藥紀錄</label>
+          <input type="text" id="medInput" maxlength="120" placeholder="例如：止痛藥 1 顆、鐵劑">
+        </div>
+        <div class="form-group" id="intimacyGroup" style="display:none"><label>親密紀錄</label><div class="chips" data-field="intimacy"></div></div>
+        <div class="form-group">
+          <label for="noteInput">小筆記</label>
+          <textarea id="noteInput" maxlength="1000" placeholder="寫下今天的飲食、睡眠，或想對自己說的話…"></textarea>
+        </div>
+        <p class="muted">點選即自動儲存到這台裝置。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 分析 -->
+  <section class="view" id="analyticsView">
+    <div class="card">
+      <h2>週期指標</h2>
+      <div class="stats-grid" id="statsGrid"></div>
+      <p class="muted" id="statsNarrative"></p>
+    </div>
+    <div class="card">
+      <h2>近期週期長度</h2>
+      <div id="cycleChart"></div>
+      <p class="muted" style="margin-top:8px">多數成人週期約 21～35 天；單次超出不一定代表異常，重點是長期趨勢與伴隨症狀。</p>
+    </div>
+    <div class="card">
+      <h2>基礎體溫 BBT（近 30 筆）</h2>
+      <div id="bbtChart"></div>
+      <p class="muted" id="bbtNote" style="margin-top:8px"></p>
+    </div>
+    <div class="card">
+      <h2>症狀排行與最常出現階段</h2>
+      <div id="symptomStats"></div>
+    </div>
+  </section>
+
+  <!-- 歷史與就醫 -->
+  <section class="view" id="historyView">
+    <div class="card">
+      <h2>歷史經期紀錄</h2>
+      <div id="historyList"></div>
+    </div>
+    <div class="card">
+      <h2>就醫摘要</h2>
+      <p class="muted">整理最近週期、流量、疼痛與症狀，看診時可列印、存成 PDF 或複製文字給醫師參考。這是紀錄整理，不是診斷。</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="printSummaryBtn">產生並列印／存 PDF</button>
+        <button type="button" class="btn" id="copySummaryBtn">複製文字摘要</button>
+      </div>
+      <div class="summary-box" id="summaryBox"></div>
+    </div>
+  </section>
+
+  <!-- 提醒與設定 -->
+  <section class="view" id="toolsView">
+    <div class="card">
+      <h2>日曆提醒（匯出 .ics）</h2>
+      <p class="muted">產生未來 6 個預測週期的提醒檔，匯入手機或電腦日曆後，即使沒開啟這個頁面也會提醒。預測會隨新紀錄改變，建議每次經期開始後重新匯出一次。</p>
+      <h3>經期提前提醒（可複選）</h3>
+      <div class="check-row" id="offsetChecks">
+        <label><input type="checkbox" value="7" aria-label="提前 7 天提醒">提前 7 天</label>
+        <label><input type="checkbox" value="3" aria-label="提前 3 天提醒">提前 3 天</label>
+        <label><input type="checkbox" value="1" aria-label="提前 1 天提醒">提前 1 天</label>
+        <label><input type="checkbox" value="0" aria-label="經期當天提醒">當天</label>
+      </div>
+      <h3>其他提醒</h3>
+      <div class="check-row">
+        <label><input type="checkbox" id="remindPms" aria-label="經前一週準備提醒">經前一週準備提醒（與提前 7 天合併）</label>
+        <label><input type="checkbox" id="remindFertile" aria-label="受孕機率較高期間開始提醒">受孕機率較高期間開始</label>
+        <label><input type="checkbox" id="remindOvulation" aria-label="排卵估計日提醒">排卵估計日</label>
+        <label><input type="checkbox" id="remindBbt" aria-label="BBT 每日量測提醒">BBT 每日量測（未來 30 天）</label>
+        <label><input type="checkbox" id="remindDiscreet" aria-label="低調標題模式">低調標題（只顯示「個人提醒」）</label>
+      </div>
+      <div class="settings-grid" style="margin-top:14px">
+        <div><label for="remindTime">提醒時間</label><input type="time" id="remindTime" value="09:00"></div>
+        <div><label for="bbtTime">BBT 量測提醒時間</label><input type="time" id="bbtTime" value="07:00"></div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="exportIcsBtn">匯出日曆提醒 .ics</button>
+      </div>
+      <h3>接下來會匯出的提醒（預覽）</h3>
+      <ul class="reminder-preview" id="reminderPreview"></ul>
+    </div>
+
+    <div class="card">
+      <h2>備份與還原</h2>
+      <p class="muted">JSON 備份不含 PIN。舊版（Menstruationperiod.html）匯出的 JSON 可直接匯入；匯入前會先檢查格式並請你確認，不會默默覆蓋。</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="exportJsonBtn">匯出 JSON 備份</button>
+        <button type="button" class="btn" id="exportCsvBtn">匯出 CSV 手帳</button>
+        <button type="button" class="btn btn-accent" id="importBtn">匯入 JSON（新版／舊版）</button>
+        <input type="file" id="importFile" accept=".json,application/json" style="display:none">
+      </div>
+      <p class="muted" id="backupInfo" style="margin-top:10px"></p>
+    </div>
+
+    <div class="card">
+      <h2>個人設定</h2>
+      <div class="settings-grid">
+        <div><label for="setMode">使用模式</label>
+          <select id="setMode">
+            <option value="general">一般追蹤</option>
+            <option value="ttc">備孕</option>
+            <option value="symptom">症狀觀察</option>
+          </select></div>
+        <div><label for="setCalcMode">週期推算方式</label>
+          <select id="setCalcMode">
+            <option value="smart">智慧推算（近期週期中位數）</option>
+            <option value="manual">固定天數（依下方設定）</option>
+          </select></div>
+        <div><label for="setCycleLen">預設／固定週期天數（21～35 為常見範圍）</label><input type="number" id="setCycleLen" min="18" max="60"></div>
+        <div><label for="setPeriodLen">預設行經天數</label><input type="number" id="setPeriodLen" min="2" max="14"></div>
+        <div><label for="setLutealLen">黃體期長度（回推排卵估計日，預設 14）</label><input type="number" id="setLutealLen" min="10" max="18"></div>
+        <div><label for="setTheme">主題</label>
+          <select id="setTheme">
+            <option value="rose">粉色</option>
+            <option value="lavender">薰衣草</option>
+            <option value="mint">薄荷</option>
+            <option value="dark">深色</option>
+          </select></div>
+        <div><label for="setAutoLock">自動上鎖（需先設定 PIN）</label>
+          <select id="setAutoLock">
+            <option value="0">關閉</option>
+            <option value="1">1 分鐘無操作</option>
+            <option value="5">5 分鐘無操作</option>
+            <option value="15">15 分鐘無操作</option>
+            <option value="30">30 分鐘無操作</option>
+          </select></div>
+        <div><label>手帳欄位</label>
+          <div class="check-row"><label><input type="checkbox" id="setShowIntimacy" aria-label="顯示親密紀錄欄位">顯示親密紀錄欄位</label></div></div>
+      </div>
+      <div class="btn-row"><button type="button" class="btn btn-primary" id="saveSettingsBtn">儲存設定</button></div>
+    </div>
+
+    <div class="card">
+      <h2>隱私與 PIN 鎖</h2>
+      <p class="muted" id="pinStatus"></p>
+      <p class="muted">PIN 只以加鹽雜湊保存在本機、不會出現在備份檔裡。它是防止旁人隨手打開的介面鎖，不是加密；忘記 PIN 時只能清除全部資料重新開始，請務必先匯出備份。</p>
+      <div class="settings-grid" style="margin-top:12px">
+        <div><label for="pinNew">新 PIN（4～8 位數字）</label><input type="password" id="pinNew" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
+        <div><label for="pinConfirm">再次輸入新 PIN</label><input type="password" id="pinConfirm" inputmode="numeric" maxlength="8" autocomplete="new-password"></div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="setPinBtn">設定／變更 PIN</button>
+        <button type="button" class="btn" id="removePinBtn">移除 PIN</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>範例與清除</h2>
+      <p class="muted">範例預覽只在畫面上暫時顯示，不會寫入或覆蓋你的資料。</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn-accent" id="sampleBtn">載入範例預覽</button>
+        <button type="button" class="btn btn-danger" id="clearAllBtn">清除全部資料</button>
+      </div>
+    </div>
+  </section>
+  </main>
+
+  <p class="disclaimer">本工具的預測、階段與照護建議僅供個人日常健康管理參考，不能診斷疾病，也不能作為避孕或備孕的保證。若經期長期不規律、量非常多、疼痛嚴重或有其他不適，請諮詢婦產科醫師。</p>
 </div>
 
-<div class="modal-overlay" id="settingsModal">
-    <div class="modal-box">
-        <h3>個人週期與隱私設定</h3>
-        <div class="input-row">
-            <label>週期推算模式</label>
-            <select id="settingCalcMode">
-                <option value="smart">智慧演算（自動採計近期歷史平均週期）</option>
-                <option value="manual">固定天數（依下方設定的固定週期推算）</option>
-            </select>
-        </div>
-        <div class="input-row">
-            <label>預設 / 固定月經週期天數（通常為 21~35 天）</label>
-            <input type="number" id="settingCycleLen" min="18" max="60" value="28">
-        </div>
-        <div class="input-row">
-            <label>預設每次經期持續天數（通常為 3~7 天）</label>
-            <input type="number" id="settingPeriodLen" min="2" max="14" value="5">
-        </div>
-        <div class="input-row">
-            <label>黃體期長度（預設 14 天，用於回推排卵日）</label>
-            <input type="number" id="settingLutealLen" min="10" max="18" value="14">
-        </div>
-        <hr style="border:none; border-top:1px dashed var(--border-color); margin:14px 0;">
-        <div class="input-row">
-            <label>私密密碼鎖（設定 4 位數字，留空則不啟用密碼鎖）</label>
-            <input type="password" inputmode="numeric" maxlength="4" id="settingPinCode" placeholder="例如 1234（留空關閉）">
-        </div>
-        <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px;">
-            <button type="button" class="btn-pill" id="cancelSettingsBtn">取消</button>
-            <button type="button" class="btn-pill btn-pink" id="saveSettingsBtn">儲存設定</button>
-        </div>
-    </div>
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="modal-box">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmBody"></p>
+    <div class="btn-row" id="confirmBtns" style="justify-content:flex-end"></div>
+  </div>
 </div>
-
+<div class="toast" id="toast" aria-live="polite"></div>
+<div id="printArea"></div>
 <script>
-(function() {
-    var CARE_GUIDES = {
-        period: {
-            title: "月經期：溫暖呵護與休息",
-            items: [
-                "<strong>飲食建議：</strong>多喝溫熱開水、紅豆湯或黑糖薑茶，補充富含鐵質的食物（如菠菜、牛肉、櫻桃），避免冰品與生冷食物。",
-                "<strong>生活作息：</strong>注意腹部與腳底保暖，保持充足睡眠，避免劇烈運動或提重物，可做溫和的骨盆伸展舒緩悶痛。",
-                "<strong>衛生與保養：</strong>衛生棉建議每 2～3 小時更換一次保持乾爽；此時皮膚較敏感，保養以單純保濕為主。"
-            ]
-        },
-        follicular: {
-            title: "濾泡期（安全期）：代謝與顏值巔峰",
-            items: [
-                "<strong>黃金瘦身期：</strong>經期剛結束的 7 天內新陳代謝最快、心情最愉悅，非常適合安排有氧運動或重訓，瘦身效果事半功倍。",
-                "<strong>飲食建議：</strong>可多攝取優質蛋白質（雞胸肉、豆漿、魚類）與高纖維蔬果，幫助身體修復與維持好氣色。",
-                "<strong>肌膚與社交：</strong>雌激素上升讓皮膚水潤有光澤，適合嘗試新的保養品或安排重要約會與工作計畫。"
-            ]
-        },
-        ovulation: {
-            title: "排卵期（危險期）：受孕高峰與清爽保養",
-            items: [
-                "<strong>安全與衛生提醒：</strong>排卵日前 5 天至後 4 天為危險期，若無懷孕計畫請務必做好安全防護；出現透明蛋清拉絲分泌物屬正常排卵徵兆。",
-                "<strong>飲食建議：</strong>多補充維生素 B 群、維生素 E 與堅果類，減少精緻糖分攝取以穩定荷爾蒙。",
-                "<strong>身體觀察：</strong>基礎體溫在排卵後通常會進入高溫期（上升約 0.3～0.5°C），部分女生會有輕微單側下腹微痛，多喝水並保持透氣即可。"
-            ]
-        },
-        luteal: {
-            title: "黃體期（經前症候群）：消水腫與情緒安撫",
-            items: [
-                "<strong>預防經前症候群：</strong>容易出現水腫、胸部脹痛、冒痘或情緒起伏，請減少鹽分與咖啡因攝取，避免加重水腫與焦慮。",
-                "<strong>飲食建議：</strong>可多吃富含鎂與色胺酸的食物（如香蕉、黑巧克力、燕麥、深綠色蔬菜），幫助穩定神經與改善經前嘴饞。",
-                "<strong>心理調適：</strong>允許自己放慢步調，睡前泡個溫水澡或點香氛蠟燭，給自己多一點溫柔與包容。"
-            ]
-        }
-    };
+"use strict";
+/* 生理期小管家 Pro — 純前端、離線單檔版。資料存 localStorage，不連網。 */
+var STORAGE_KEY = "sweet_period_tracker_pro_v2";
+var OLD_KEYS = ["sweet_period_tracker_pro_v1", "sweet_period_tracker_v2"];
+var memoryStore = {};
+var previewMode = false, previewBackup = null;
+var undoStack = [];
+var viewMonth = new Date(); viewMonth.setDate(1);
+var selectedDate = fmtDate(new Date());
+var activePhase = "period";
+var masked = false, enteredPin = "", lockTimer = null;
 
-    var STORAGE_KEY = "sweet_period_tracker_pro_v1";
-    var LEGACY_KEY = "sweet_period_tracker_v2";
-    var memoryStore = {};
+var CHIP_OPTIONS = {
+  flow: ["無", "點滴", "少量", "適中", "偏多", "量非常多"],
+  mucus: ["乾燥", "乳白黏稠", "透明蛋清拉絲", "水樣偏多"],
+  symptoms: ["下腹悶痛", "腰痠背痛", "水腫脹氣", "長痘出油", "嗜睡疲倦", "胸部脹痛", "頭痛偏頭痛", "頭暈", "噁心", "腹瀉", "便秘", "食慾改變"],
+  mood: ["開心", "平靜", "煩躁", "低落想哭", "焦慮"],
+  energy: ["充沛", "普通", "疲倦", "非常疲倦"],
+  opk: ["未測", "陰性", "弱陽", "強陽"],
+  care: ["止痛藥", "鐵劑／維他命", "熱敷腹部", "黑糖薑茶", "溫和伸展", "提早休息"],
+  intimacy: ["無", "有（有防護）", "有（無防護）"]
+};
+var PHASE_LABELS = { period: "月經期", follicular: "經後階段", fertile: "受孕機率較高期間", luteal: "排卵後階段", premenstrual: "經前階段" };
+var CARE_GUIDES = {
+  period: { title: "月經期：溫暖呵護與休息", items: [
+    "<strong>飲食：</strong>多喝溫水，適量補充含鐵食物（深綠色蔬菜、豆類、紅肉），搭配維生素 C 有助吸收；冰品與生冷食物依個人感受調整即可。",
+    "<strong>作息：</strong>腹部與腳底保暖、睡眠充足；不舒服時以休息為主，溫和伸展或散步可能舒緩悶痛，不必勉強運動。",
+    "<strong>衛生：</strong>衛生棉／棉條依流量勤更換（棉條勿超過 8 小時）；量非常多、需每小時更換或合併頭暈時，建議就醫評估。"] },
+  follicular: { title: "經後階段：逐步恢復節奏", items: [
+    "<strong>活動：</strong>精神通常逐漸恢復，可依體力安排日常運動與重要工作，量力而為。",
+    "<strong>飲食：</strong>均衡攝取蛋白質、蔬果與全穀，幫助身體修復。",
+    "<strong>提醒：</strong>此階段受孕機率相對較低，但排卵時間會變動，不能當作避孕方法。"] },
+  fertile: { title: "受孕機率較高期間（估計）", items: [
+    "<strong>備孕中：</strong>排卵估計日前後是受孕機率較高的日子，可搭配排卵試紙與 BBT 觀察；保持規律作息、補充葉酸（依醫師建議）。",
+    "<strong>無懷孕計畫：</strong>請確實做好防護；本工具的日期是估計，不能用來推算「安全」與否。",
+    "<strong>身體觀察：</strong>透明蛋清狀分泌物、輕微單側下腹感都可能是排卵前後的正常變化；若疼痛劇烈或持續，請就醫。"] },
+  luteal: { title: "排卵後階段：留意體溫與情緒", items: [
+    "<strong>BBT：</strong>排卵後基礎體溫通常上升約 0.3～0.5°C 並維持到下次經期前；單日數值受睡眠、量測時間影響，看趨勢比看單點重要。",
+    "<strong>飲食：</strong>減少過鹹與過量咖啡因，可能有助減輕水腫與焦慮感。",
+    "<strong>情緒：</strong>若情緒或身體不適明顯影響生活，記錄下來，必要時與醫師討論。"] },
+  premenstrual: { title: "經前階段：提前準備、放慢步調", items: [
+    "<strong>準備：</strong>先備好生理用品，行程安排留一點彈性。",
+    "<strong>舒緩：</strong>規律睡眠、溫和運動、熱敷可能有助舒緩脹痛與情緒起伏；止痛藥請依藥品說明或醫師指示使用。",
+    "<strong>觀察：</strong>若經前症狀每月都嚴重影響工作或人際，建議記錄後諮詢婦產科。"] }
+};
 
-    var appData = {
-        settings: {
-            calcMode: "smart",
-            cycleLength: 28,
-            periodLength: 5,
-            lutealLength: 14,
-            pinCode: ""
-        },
-        periodDays: [],
-        logs: {}
-    };
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function fmtDate(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function parseDate(s){ var p = String(s).split("-").map(Number); return new Date(p[0], p[1]-1, p[2]); }
+function addDays(d, n){ var r = new Date(d.getFullYear(), d.getMonth(), d.getDate()); r.setDate(r.getDate()+n); return r; }
+function diffDays(a, b){ return Math.round((new Date(b.getFullYear(),b.getMonth(),b.getDate()) - new Date(a.getFullYear(),a.getMonth(),a.getDate())) / 86400000); }
+function today(){ var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+function shortDate(s){ var d = typeof s === "string" ? parseDate(s) : s; return (d.getMonth()+1) + "/" + d.getDate(); }
+function fullDate(s){ var d = typeof s === "string" ? parseDate(s) : s; return d.getFullYear() + "/" + (d.getMonth()+1) + "/" + d.getDate(); }
+function median(arr){ if(!arr.length) return null; var a = arr.slice().sort(function(x,y){return x-y;}); var m = Math.floor(a.length/2); return a.length % 2 ? a[m] : (a[m-1]+a[m])/2; }
+function clampNum(v, min, max, dflt){ var n = Number(v); if(!isFinite(n)) return dflt; return Math.min(max, Math.max(min, n)); }
+var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+function validDateStr(s){ if(typeof s !== "string" || !DATE_RE.test(s)) return false; var d = parseDate(s); return fmtDate(d) === s; }
+function cleanStr(v, max){ return typeof v === "string" ? v.slice(0, max || 200) : ""; }
+function cleanArr(v, allowed){ if(!Array.isArray(v)) return []; var out = []; v.forEach(function(x){ if(typeof x === "string" && x.length <= 30 && (!allowed || allowed.indexOf(x) >= 0) && out.indexOf(x) < 0) out.push(x); }); return out.slice(0, 20); }
+function cleanChoice(v, allowed){ return allowed.indexOf(v) >= 0 ? v : ""; }
 
-    var currentViewDate = new Date();
-    var selectedDateStr = formatDate(new Date());
-    var activeCarePhase = "period";
-    var privacyMasked = false;
-    var enteredPin = "";
+function defaultSettings(){ return {
+  calcMode:"smart", cycleLength:28, periodLength:5, lutealLength:14,
+  mode:"general", theme:"rose", showIntimacy:false, autoLockMin:0,
+  remindOffsets:[7,3,1,0], remindPms:true, remindFertile:true, remindOvulation:true,
+  remindBbt:false, remindDiscreet:false, remindTime:"09:00", bbtTime:"07:00"
+}; }
+function defaultData(){ return { version:2, settings:defaultSettings(), periodDays:[], periodEnds:[], logs:{}, security:null, meta:{ lastBackupAt:"" } }; }
+var appData = defaultData();
 
-    function formatDate(date) {
-        var y = date.getFullYear();
-        var m = String(date.getMonth() + 1).padStart(2, "0");
-        var d = String(date.getDate()).padStart(2, "0");
-        return y + "-" + m + "-" + d;
+function sanitizeLog(raw){
+  if(!raw || typeof raw !== "object") return null;
+  var log = {};
+  var flow = cleanChoice(raw.flow, CHIP_OPTIONS.flow); if(flow) log.flow = flow;
+  var mucus = cleanChoice(raw.mucus, CHIP_OPTIONS.mucus); if(mucus) log.mucus = mucus;
+  var mood = cleanChoice(raw.mood, CHIP_OPTIONS.mood); if(mood) log.mood = mood;
+  if(mood === "" && raw.mood === "低落") log.mood = "低落想哭";
+  var energy = cleanChoice(raw.energy, CHIP_OPTIONS.energy); if(energy) log.energy = energy;
+  var opk = cleanChoice(raw.opk, CHIP_OPTIONS.opk); if(opk && opk !== "未測") log.opk = opk;
+  var intimacy = cleanChoice(raw.intimacy, CHIP_OPTIONS.intimacy); if(intimacy) log.intimacy = intimacy;
+  var symptoms = cleanArr(raw.symptoms, CHIP_OPTIONS.symptoms); if(symptoms.length) log.symptoms = symptoms;
+  var care = cleanArr(raw.care, null).map(function(c){ return c.replace("鐵劑/維他命","鐵劑／維他命"); }).filter(function(c){ return CHIP_OPTIONS.care.indexOf(c) >= 0; });
+  if(care.length) log.care = care;
+  if(raw.pain !== undefined && raw.pain !== null && raw.pain !== "") log.pain = Math.round(clampNum(raw.pain, 0, 10, 0));
+  if(raw.sleep !== undefined && raw.sleep !== null && raw.sleep !== "") log.sleep = clampNum(raw.sleep, 0, 24, 0);
+  if(raw.bbt !== undefined && raw.bbt !== null && raw.bbt !== ""){ var b = Number(raw.bbt); if(b >= 35 && b <= 40) log.bbt = Math.round(b*100)/100; }
+  var med = cleanStr(raw.medication, 120); if(med) log.medication = med;
+  var note = cleanStr(raw.note, 1000); if(note) log.note = note;
+  return Object.keys(log).length ? log : null;
+}
+/* 清理任何來源（新版／舊版匯入、localStorage）的資料；回傳 {data, legacyPin} 或 null */
+function sanitizeData(raw){
+  if(!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  if(!Array.isArray(raw.periodDays) && !(raw.logs && typeof raw.logs === "object") && !raw.settings) return null;
+  var data = defaultData();
+  var s = (raw.settings && typeof raw.settings === "object") ? raw.settings : {};
+  var d = data.settings;
+  d.calcMode = s.calcMode === "manual" ? "manual" : "smart";
+  d.cycleLength = Math.round(clampNum(s.cycleLength, 18, 60, 28));
+  d.periodLength = Math.round(clampNum(s.periodLength, 2, 14, 5));
+  d.lutealLength = Math.round(clampNum(s.lutealLength, 10, 18, 14));
+  d.mode = ["general","ttc","symptom"].indexOf(s.mode) >= 0 ? s.mode : "general";
+  d.theme = ["rose","lavender","mint","dark"].indexOf(s.theme) >= 0 ? s.theme : "rose";
+  d.showIntimacy = s.showIntimacy === true;
+  d.autoLockMin = [0,1,5,15,30].indexOf(Number(s.autoLockMin)) >= 0 ? Number(s.autoLockMin) : 0;
+  if(Array.isArray(s.remindOffsets)) d.remindOffsets = s.remindOffsets.map(Number).filter(function(n){ return [7,3,1,0].indexOf(n) >= 0; });
+  ["remindPms","remindFertile","remindOvulation","remindBbt","remindDiscreet"].forEach(function(k){ if(typeof s[k] === "boolean") d[k] = s[k]; });
+  if(/^\d{2}:\d{2}$/.test(s.remindTime || "")) d.remindTime = s.remindTime;
+  if(/^\d{2}:\d{2}$/.test(s.bbtTime || "")) d.bbtTime = s.bbtTime;
+  data.periodDays = cleanArr(raw.periodDays, null).filter(validDateStr).sort();
+  data.periodEnds = cleanArr(raw.periodEnds, null).filter(validDateStr).sort();
+  data.logs = {};
+  if(raw.logs && typeof raw.logs === "object"){
+    Object.keys(raw.logs).forEach(function(k){ if(validDateStr(k)){ var l = sanitizeLog(raw.logs[k]); if(l) data.logs[k] = l; } });
+  }
+  if(raw.security && typeof raw.security === "object" && typeof raw.security.salt === "string" && typeof raw.security.hash === "string"){
+    data.security = { salt: raw.security.salt.slice(0,64), hash: raw.security.hash.slice(0,128), algo: raw.security.algo === "sha256" ? "sha256" : "fnv" };
+  }
+  if(raw.meta && validDateStr(String(raw.meta.lastBackupAt || "").slice(0,10))) data.meta.lastBackupAt = String(raw.meta.lastBackupAt).slice(0,10);
+  var legacyPin = (typeof s.pinCode === "string" && /^\d{4,8}$/.test(s.pinCode)) ? s.pinCode : "";
+  return { data: data, legacyPin: legacyPin };
+}
+
+function readStore(key){ try { return window.localStorage.getItem(key); } catch(e){ return memoryStore[key] || null; } }
+function writeStore(key, val){ memoryStore[key] = val; try { window.localStorage.setItem(key, val); } catch(e){} }
+function saveData(){ if(previewMode) return; writeStore(STORAGE_KEY, JSON.stringify(appData)); }
+
+/* ---------- PIN 雜湊（不存明文） ---------- */
+function randomSalt(){
+  var arr = new Uint8Array(16);
+  if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+  else for(var i=0;i<16;i++) arr[i] = Math.floor(Math.random()*256);
+  return Array.prototype.map.call(arr, function(b){ return b.toString(16).padStart(2,"0"); }).join("");
+}
+function fnvHash(str){
+  var h1 = 0x811c9dc5, h2 = 0x01000193;
+  for(var round=0; round<5000; round++){
+    for(var i=0;i<str.length;i++){ h1 ^= str.charCodeAt(i); h1 = Math.imul(h1, 0x01000193); h2 = Math.imul(h2 ^ h1, 0x85ebca6b); }
+    str = h1.toString(16) + ":" + h2.toString(16) + ":" + str.length;
+  }
+  return (h1>>>0).toString(16).padStart(8,"0") + (h2>>>0).toString(16).padStart(8,"0");
+}
+function hashPin(pin, salt){
+  if(window.crypto && crypto.subtle && window.isSecureContext !== false){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + ":" + pin)).then(function(buf){
+      return { hash: Array.prototype.map.call(new Uint8Array(buf), function(b){ return b.toString(16).padStart(2,"0"); }).join(""), algo: "sha256" };
+    }).catch(function(){ return { hash: fnvHash(salt + ":" + pin), algo: "fnv" }; });
+  }
+  return Promise.resolve({ hash: fnvHash(salt + ":" + pin), algo: "fnv" });
+}
+function setPin(pin){
+  var salt = randomSalt();
+  return hashPin(pin, salt).then(function(r){
+    appData.security = { salt: salt, hash: r.hash, algo: r.algo };
+    saveData();
+    return r.algo;
+  });
+}
+function verifyPin(pin){
+  if(!appData.security) return Promise.resolve(true);
+  var sec = appData.security;
+  if(sec.algo === "sha256" && window.crypto && crypto.subtle){
+    return hashPin(pin, sec.salt).then(function(r){ return r.hash === sec.hash; });
+  }
+  return Promise.resolve(fnvHash(sec.salt + ":" + pin) === sec.hash);
+}
+
+/* ---------- 週期計算 ---------- */
+function getEpisodes(){
+  var days = appData.periodDays.slice().sort();
+  if(!days.length) return [];
+  var eps = [], cur = { start: days[0], end: days[0], days: [days[0]] };
+  for(var i=1;i<days.length;i++){
+    if(diffDays(parseDate(days[i-1]), parseDate(days[i])) <= 2){ cur.end = days[i]; cur.days.push(days[i]); }
+    else { eps.push(cur); cur = { start: days[i], end: days[i], days: [days[i]] }; }
+  }
+  eps.push(cur);
+  eps.forEach(function(ep, j){
+    ep.duration = diffDays(parseDate(ep.start), parseDate(ep.end)) + 1;
+    ep.cycleLength = j > 0 ? diffDays(parseDate(eps[j-1].start), parseDate(ep.start)) : null;
+    ep.ended = appData.periodEnds.some(function(e){ return e >= ep.start && diffDays(parseDate(ep.end), parseDate(e)) <= 3; });
+  });
+  return eps;
+}
+function getStats(){
+  var eps = getEpisodes();
+  var cycles = eps.map(function(e){ return e.cycleLength; }).filter(function(c){ return c !== null && c >= 15 && c <= 90; });
+  var recent = cycles.slice(-6);
+  var med = median(recent);
+  var mad = null;
+  if(recent.length >= 2 && med !== null) mad = median(recent.map(function(c){ return Math.abs(c - med); }));
+  var useSmart = appData.settings.calcMode === "smart" && med !== null;
+  var cycleLen = useSmart ? Math.round(med) : appData.settings.cycleLength;
+  var durations = eps.map(function(e){ return e.duration; });
+  var avgDuration = durations.length ? Math.round(durations.reduce(function(a,b){return a+b;},0) / durations.length * 10) / 10 : appData.settings.periodLength;
+  var half;
+  if(cycles.length === 0) half = 5;
+  else if(cycles.length < 3) half = 4;
+  else half = Math.min(7, Math.max(2, Math.round((mad || 0) * 1.5) + 1));
+  var confidence, confLabel;
+  if(cycles.length === 0){ confidence = "none"; confLabel = "尚無週期紀錄，僅依設定估計"; }
+  else if(cycles.length < 3){ confidence = "low"; confLabel = "可信度：低（僅 " + cycles.length + " 個週期，區間較寬）"; }
+  else if(cycles.length >= 6 && (mad || 99) <= 2){ confidence = "high"; confLabel = "可信度：高（" + cycles.length + " 個週期，波動小）"; }
+  else { confidence = "mid"; confLabel = "可信度：中（" + cycles.length + " 個週期）"; }
+  return { episodes: eps, cycles: cycles, recent: recent, medianCycle: med, mad: mad,
+    cycleLen: cycleLen, useSmart: useSmart, avgDuration: avgDuration, half: half,
+    confidence: confidence, confLabel: confLabel,
+    minCycle: cycles.length ? Math.min.apply(null, cycles) : null,
+    maxCycle: cycles.length ? Math.max.apply(null, cycles) : null };
+}
+function getPrediction(){
+  var st = getStats();
+  var t = today(), tStr = fmtDate(t);
+  var p = { stats: st, today: t, todayStr: tStr, status: "none", phase: "period" };
+  if(!st.episodes.length) return p;
+  var last = st.episodes[st.episodes.length - 1];
+  var lastStart = parseDate(last.start);
+  p.lastEpisode = last; p.lastStart = lastStart;
+  p.cycleDay = diffDays(lastStart, t) + 1;
+  p.center = addDays(lastStart, st.cycleLen);
+  p.windowStart = addDays(p.center, -st.half);
+  p.windowEnd = addDays(p.center, st.half);
+  p.ovulation = addDays(p.center, -appData.settings.lutealLength);
+  p.fertileStart = addDays(p.ovulation, -5);
+  p.fertileEnd = addDays(p.ovulation, 1);
+  p.daysToWindow = diffDays(t, p.windowStart);
+  p.daysToCenter = diffDays(t, p.center);
+  p.lateDays = diffDays(p.center, t);
+  var inPeriod = appData.periodDays.indexOf(tStr) >= 0;
+  var endedToday = appData.periodEnds.indexOf(tStr) >= 0;
+  if(inPeriod && !endedToday){
+    p.status = "inPeriod";
+    p.periodDay = diffDays(parseDate(last.start), t) + 1;
+    if(last.start > tStr) p.periodDay = 1;
+    p.phase = "period";
+  } else if(endedToday && diffDays(parseDate(last.end), t) <= 1){
+    p.status = "endedToday"; p.phase = "follicular";
+  } else if(t > p.windowEnd){
+    p.status = "late"; p.phase = "premenstrual";
+  } else if(t >= p.windowStart && t <= p.windowEnd){
+    p.status = "window"; p.phase = "premenstrual";
+  } else if(t >= p.fertileStart && t <= p.fertileEnd){
+    p.status = "before"; p.phase = "fertile";
+  } else if(t > p.ovulation){
+    p.status = "before"; p.phase = diffDays(t, p.center) <= 7 ? "premenstrual" : "luteal";
+  } else {
+    p.status = "before"; p.phase = "follicular";
+  }
+  return p;
+}
+/* 某日的階段（供症狀統計）：以最近一次經期開始為基準粗估 */
+function phaseOfDate(dateStr, eps){
+  var d = parseDate(dateStr);
+  for(var i=0;i<eps.length;i++){
+    if(dateStr >= eps[i].start && dateStr <= eps[i].end) return "period";
+  }
+  var prev = null, next = null;
+  eps.forEach(function(ep){ if(ep.start <= dateStr) prev = ep; if(!next && ep.start > dateStr) next = ep; });
+  if(next && diffDays(d, parseDate(next.start)) <= 7) return "premenstrual";
+  if(prev){
+    var cycleLen = getStats().cycleLen;
+    var ov = addDays(parseDate(prev.start), cycleLen - appData.settings.lutealLength);
+    if(d >= addDays(ov,-5) && d <= addDays(ov,1)) return "fertile";
+    if(d > ov) return diffDays(d, addDays(parseDate(prev.start), cycleLen)) <= 7 ? "premenstrual" : "luteal";
+    return "follicular";
+  }
+  return "follicular";
+}
+function healthAlerts(p){
+  var alerts = [], st = p.stats;
+  if(p.status === "late" && p.lateDays >= 7)
+    alerts.push("本次經期已比預測中心晚 " + p.lateDays + " 天。壓力、作息改變、體重變化都可能影響週期；若有懷孕可能，建議驗孕確認，持續延遲請諮詢婦產科。");
+  var last = st.episodes[st.episodes.length - 1];
+  if(last && last.duration > 7 && diffDays(parseDate(last.end), p.today) <= 14)
+    alerts.push("最近一次行經天數為 " + last.duration + " 天（超過 7 天）。若量仍多或合併頭暈疲倦，建議就醫評估。");
+  var shortC = st.cycles.filter(function(c){ return c < 21; }).length;
+  var longC = st.cycles.filter(function(c){ return c > 35; }).length;
+  if(shortC >= 2) alerts.push("已有 " + shortC + " 次週期短於 21 天，建議記錄並在回診時與醫師討論。");
+  if(longC >= 2) alerts.push("已有 " + longC + " 次週期長於 35 天，建議記錄並在回診時與醫師討論。");
+  var painDays = Object.keys(appData.logs).filter(function(k){ return (appData.logs[k].pain || 0) >= 8; });
+  if(painDays.length >= 3) alerts.push("已有 " + painDays.length + " 天疼痛達 8 分以上。疼痛若影響日常或逐月加重，建議諮詢婦產科。");
+  var heavyDizzy = Object.keys(appData.logs).some(function(k){
+    var l = appData.logs[k];
+    return l.flow === "量非常多" && l.symptoms && (l.symptoms.indexOf("頭暈") >= 0 || l.symptoms.indexOf("嗜睡疲倦") >= 0);
+  });
+  if(heavyDizzy) alerts.push("曾記錄「量非常多」合併頭暈／疲倦，請留意補鐵與休息；若反覆發生或頭暈嚴重，請儘快就醫。");
+  return alerts;
+}
+</script>
+<script>
+"use strict";
+/* ---------- 共用 UI ---------- */
+var toastTimer = null;
+function toast(msg){
+  var el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 3200);
+}
+function confirmDialog(title, body, buttons){
+  return new Promise(function(resolve){
+    $("confirmTitle").textContent = title;
+    $("confirmBody").textContent = body;
+    var box = $("confirmBtns"); box.innerHTML = "";
+    buttons.forEach(function(b){
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "btn" + (b.primary ? " btn-primary" : "") + (b.danger ? " btn-danger" : "");
+      btn.textContent = b.label;
+      btn.addEventListener("click", function(){ $("confirmModal").classList.remove("show"); resolve(b.value); });
+      box.appendChild(btn);
+    });
+    $("confirmModal").classList.add("show");
+    var first = box.querySelector(".btn-primary") || box.querySelector(".btn");
+    if(first) first.focus();
+  });
+}
+function pushUndo(){
+  undoStack.push(JSON.stringify({ periodDays: appData.periodDays, periodEnds: appData.periodEnds, logs: appData.logs }));
+  if(undoStack.length > 20) undoStack.shift();
+}
+function doUndo(){
+  if(!undoStack.length){ toast("沒有可復原的動作"); return; }
+  var s = JSON.parse(undoStack.pop());
+  appData.periodDays = s.periodDays; appData.periodEnds = s.periodEnds; appData.logs = s.logs;
+  saveData(); renderAll(); toast("已復原上一步");
+}
+function downloadFile(name, content, type){
+  var blob = new Blob([content], { type: type });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+}
+
+/* ---------- 總覽 ---------- */
+function renderHero(p){
+  var hero = $("hero"), st = p.stats;
+  if(p.status === "none"){
+    hero.innerHTML =
+      '<span class="pill">歡迎使用</span>' +
+      '<div class="status">先記錄一次經期開始日</div>' +
+      '<p class="sub">記錄後就能推算下次經期的預測區間、排卵估計與提醒。<br>舊版資料可從「提醒與設定」匯入 JSON。</p>' +
+      '<div class="quick"><button type="button" class="btn btn-primary" id="quickStartBtn">今天經期開始</button>' +
+      '<button type="button" class="btn" id="heroSampleBtn">先看範例預覽</button></div>';
+  } else {
+    var statusText, subText;
+    if(p.status === "inPeriod"){ statusText = "經期第 " + p.periodDay + " 天"; subText = "好好休息，記得補充水分與鐵質。結束時按「今天經期結束」即可，不會自動填滿未來天數。"; }
+    else if(p.status === "endedToday"){ statusText = "經期已記錄結束"; subText = "下次預測區間：" + fullDate(p.windowStart) + " ～ " + fullDate(p.windowEnd) + "（中心 " + shortDate(p.center) + "）"; }
+    else if(p.status === "window"){ statusText = "預計這幾天會來"; subText = "預測區間 " + fullDate(p.windowStart) + " ～ " + fullDate(p.windowEnd) + "，先備好生理用品。來了就按「今天經期開始」。"; }
+    else if(p.status === "late"){ statusText = "已比預測晚 " + p.lateDays + " 天"; subText = "原預測區間 " + fullDate(p.windowStart) + " ～ " + fullDate(p.windowEnd) + "。週期本來就會波動，持續延遲或有懷孕可能時請多留意。"; }
+    else { statusText = "距離預測區間還有 " + p.daysToWindow + " 天"; subText = "下次經期預測區間 " + fullDate(p.windowStart) + " ～ " + fullDate(p.windowEnd) + "（中心 " + shortDate(p.center) + "）"; }
+    var pct = Math.min(100, Math.max(2, Math.round(p.cycleDay / st.cycleLen * 100)));
+    hero.innerHTML =
+      '<span class="pill">週期第 ' + Math.max(1, p.cycleDay) + ' 天・' + esc(PHASE_LABELS[p.phase]) + '</span>' +
+      '<div class="status">' + esc(statusText) + '</div>' +
+      '<p class="sub">' + esc(subText) + '</p>' +
+      '<span class="conf">' + esc(st.confLabel) + '</span>' +
+      '<div class="progress" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100" aria-label="本週期進度"><div class="progress-fill" style="width:' + pct + '%"></div></div>' +
+      '<div class="progress-labels"><span>上次開始 ' + shortDate(p.lastStart) + '</span><span>排卵估計 ' + shortDate(p.ovulation) + '</span><span>下次中心 ' + shortDate(p.center) + '</span></div>' +
+      '<div class="metrics">' +
+        '<div class="metric"><span>下次經期預測區間</span><strong>' + shortDate(p.windowStart) + ' ～ ' + shortDate(p.windowEnd) + '</strong></div>' +
+        '<div class="metric"><span>排卵估計日</span><strong>' + fullDate(p.ovulation) + '</strong></div>' +
+        '<div class="metric"><span>受孕機率較高期間（估計）</span><strong>' + shortDate(p.fertileStart) + ' ～ ' + shortDate(p.fertileEnd) + '</strong></div>' +
+        '<div class="metric"><span>' + (st.useSmart ? '週期中位數' : '固定週期設定') + '</span><strong>' + st.cycleLen + ' 天</strong></div>' +
+      '</div>' +
+      '<div class="quick">' +
+        '<button type="button" class="btn btn-primary" id="quickStartBtn">今天經期開始</button>' +
+        '<button type="button" class="btn" id="quickEndBtn">今天經期結束</button>' +
+        '<button type="button" class="btn" id="undoBtn"' + (undoStack.length ? '' : ' disabled') + '>復原上一步</button>' +
+      '</div>';
+  }
+  var qs = $("quickStartBtn"); if(qs) qs.addEventListener("click", quickStart);
+  var qe = $("quickEndBtn"); if(qe) qe.addEventListener("click", quickEnd);
+  var ub = $("undoBtn"); if(ub) ub.addEventListener("click", doUndo);
+  var hs = $("heroSampleBtn"); if(hs) hs.addEventListener("click", loadSamplePreview);
+}
+function quickStart(){
+  var tStr = fmtDate(today());
+  if(appData.periodDays.indexOf(tStr) >= 0){ toast("今天已經標記為經期了"); return; }
+  pushUndo();
+  appData.periodDays.push(tStr); appData.periodDays.sort();
+  appData.periodEnds = appData.periodEnds.filter(function(e){ return e < tStr; });
+  saveData(); selectedDate = tStr; viewMonth = new Date(today().getFullYear(), today().getMonth(), 1);
+  renderAll(); toast("已記錄：今天經期開始（只標記今天，之後每天再確認）");
+}
+function quickEnd(){
+  var tStr = fmtDate(today());
+  var eps = getEpisodes(), last = eps[eps.length - 1];
+  if(!last || diffDays(parseDate(last.end), today()) > 3){ toast("目前沒有進行中的經期可結束"); return; }
+  pushUndo();
+  /* 移除今天之後被標記的未來天數，今天若已標記則保留為最後一天 */
+  appData.periodDays = appData.periodDays.filter(function(d){ return d <= tStr; });
+  if(appData.periodEnds.indexOf(tStr) < 0) appData.periodEnds.push(tStr);
+  appData.periodEnds.sort();
+  saveData(); renderAll(); toast("已記錄：經期於今天結束");
+}
+function renderTip(p){
+  var log = appData.logs[p.todayStr] || {};
+  var tip;
+  if((log.pain || 0) >= 8) tip = "今天疼痛 " + log.pain + " 分，偏高。先休息、熱敷，止痛藥依說明使用；若疼痛劇烈、合併發燒或頭暈，請儘快就醫。";
+  else if(log.flow === "量非常多") tip = "今天量非常多，請勤更換生理用品、補充水分與含鐵食物。若需每小時更換、出現大血塊或頭暈，建議就醫評估。";
+  else if((log.pain || 0) >= 5) tip = "今天疼痛 " + log.pain + " 分。熱敷腹部、溫和伸展、提早休息可能有幫助，行程盡量留彈性。";
+  else if(log.sleep !== undefined && log.sleep < 6) tip = "昨晚睡眠約 " + log.sleep + " 小時，偏少。今天盡量減少咖啡因、提早休息，睡眠不足也可能讓週期與情緒波動。";
+  else if(log.mood === "低落想哭" || log.mood === "焦慮") tip = "今天心情比較低落／焦慮，這在經前與經期都很常見。給自己一點緩衝，散步、曬曬太陽，或和信任的人聊聊。";
+  else if(p.status === "inPeriod") tip = "經期中：保暖、多喝溫水，量多時勤更換。記錄流量與疼痛，之後分析會更準確。";
+  else if(p.phase === "fertile" && appData.settings.mode === "ttc") tip = "處於受孕機率較高期間（估計）。可記錄排卵試紙與 BBT，兩者一起看比單看日期可靠。";
+  else if(p.phase === "premenstrual" || p.status === "window" || p.status === "late") tip = "接近預測區間：先備好生理用品，睡眠與飲食盡量規律。來了記得按「今天經期開始」，預測會更準。";
+  else if(p.status === "none") tip = "先記錄一次經期開始日，系統就能開始推算預測區間與提醒。";
+  else tip = "今天狀態平穩。持續記錄 BBT、分泌物或症狀，累積幾次週期後，預測區間會越來越貼近你的節奏。";
+  $("todayTip").innerHTML = "<strong>今日小提醒</strong><br>" + esc(tip);
+}
+function renderModeCard(p){
+  var mode = appData.settings.mode, html = "";
+  if(mode === "ttc"){
+    html = "<h2>備孕重點</h2><p class='muted'>" +
+      (p.status === "none" ? "記錄經期開始日後，這裡會顯示受孕機率較高期間與排卵估計日。" :
+      "受孕機率較高期間（估計）：" + fullDate(p.fertileStart) + " ～ " + fullDate(p.fertileEnd) + "，排卵估計日 " + fullDate(p.ovulation) + "。建議搭配排卵試紙（強陽後約 24～36 小時排卵）與 BBT 高溫確認；若規律嘗試一段時間未懷孕，可諮詢婦產科。") +
+      "</p>";
+  } else if(mode === "symptom"){
+    var painLogs = Object.keys(appData.logs).filter(function(k){ return appData.logs[k].pain !== undefined; });
+    var avgPain = painLogs.length ? Math.round(painLogs.reduce(function(a,k){ return a + appData.logs[k].pain; },0) / painLogs.length * 10) / 10 : null;
+    html = "<h2>症狀觀察重點</h2><p class='muted'>已記錄疼痛 " + painLogs.length + " 天" +
+      (avgPain !== null ? "，平均 " + avgPain + " 分" : "") +
+      "。到「分析」看症狀最常出現的階段，到「歷史與就醫」可一鍵整理摘要給醫師。</p>";
+  } else {
+    html = "<h2>本週期一覽</h2><p class='muted'>" +
+      (p.status === "none" ? "尚無紀錄。模式可在「提醒與設定」切換為備孕或症狀觀察，首頁重點會跟著調整。" :
+      "上次開始 " + fullDate(p.lastStart) + "，平均行經 " + p.stats.avgDuration + " 天；下次預測區間 " + fullDate(p.windowStart) + " ～ " + fullDate(p.windowEnd) + "。模式可在「提醒與設定」切換。") +
+      "</p>";
+  }
+  $("modeCard").innerHTML = html;
+}
+function renderCare(p){
+  if(!CARE_GUIDES[activePhase]) activePhase = p.phase;
+  var tabs = $("phaseTabs"); tabs.innerHTML = "";
+  Object.keys(PHASE_LABELS).forEach(function(key){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = PHASE_LABELS[key] + (key === p.phase && p.status !== "none" ? "（目前）" : "");
+    b.setAttribute("aria-pressed", key === activePhase ? "true" : "false");
+    b.addEventListener("click", function(){ activePhase = key; renderCare(p); });
+    tabs.appendChild(b);
+  });
+  var guide = CARE_GUIDES[activePhase];
+  $("careTitle").textContent = p.status === "none"
+    ? "階段照護瀏覽（尚無紀錄，無法判斷目前階段）：" + guide.title
+    : "階段照護：" + guide.title;
+  $("careList").innerHTML = guide.items.map(function(i){ return "<li>" + i + "</li>"; }).join("");
+}
+
+/* ---------- 月曆 ---------- */
+function calendarClassMap(p){
+  var map = {};
+  var st = p.stats;
+  if(st.episodes.length){
+    var lastStart = p.lastStart;
+    for(var k=1;k<=6;k++){
+      var center = addDays(lastStart, st.cycleLen * k);
+      var ov = addDays(center, -appData.settings.lutealLength);
+      for(var f=-5; f<=1; f++){
+        var fs = fmtDate(addDays(ov, f));
+        if(!map[fs]) map[fs] = f === 0 ? "ovulation" : "fertile";
+      }
+      for(var w=-st.half; w<=st.half; w++){
+        var ws = fmtDate(addDays(center, w));
+        map[ws] = "pred-window";
+      }
     }
-
-    function parseDate(str) {
-        var parts = str.split("-").map(Number);
-        return new Date(parts[0], parts[1] - 1, parts[2]);
+    /* 本週期受孕期間（k=0 的排卵估計） */
+    for(var f2=-5; f2<=1; f2++){
+      var fs2 = fmtDate(addDays(p.ovulation, f2));
+      if(!map[fs2]) map[fs2] = f2 === 0 ? "ovulation" : "fertile";
     }
+  }
+  appData.periodDays.forEach(function(d){ map[d] = "actual"; });
+  return map;
+}
+function renderCalendar(p){
+  var map = calendarClassMap(p);
+  var y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+  $("monthLabel").textContent = y + " 年 " + (m+1) + " 月";
+  var first = new Date(y, m, 1);
+  var start = addDays(first, -first.getDay());
+  var grid = $("daysGrid"); grid.innerHTML = "";
+  var tStr = fmtDate(today());
+  for(var i=0;i<42;i++){
+    var d = addDays(start, i), ds = fmtDate(d);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "day" + (d.getMonth() !== m ? " other" : "") + (map[ds] ? " " + map[ds] : "") +
+      (ds === tStr ? " today" : "") + (ds === selectedDate ? " selected" : "");
+    btn.textContent = d.getDate();
+    btn.setAttribute("aria-label", fullDate(ds) + (map[ds] === "actual" ? "，實際經期" : map[ds] === "pred-window" ? "，預測區間" : map[ds] === "ovulation" ? "，排卵估計日" : map[ds] === "fertile" ? "，受孕機率較高" : ""));
+    if(appData.logs[ds]){ var dot = document.createElement("span"); dot.className = "dot"; btn.appendChild(dot); }
+    (function(dsCopy){ btn.addEventListener("click", function(){ selectedDate = dsCopy; renderAll(); }); })(ds);
+    grid.appendChild(btn);
+  }
+}
 
-    function addDays(date, days) {
-        var result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-        result.setDate(result.getDate() + days);
-        return result;
-    }
-
-    function diffDays(d1, d2) {
-        var t1 = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate()).getTime();
-        var t2 = new Date(d2.getFullYear(), d2.getMonth(), d2.getDate()).getTime();
-        return Math.round((t2 - t1) / 86400000);
-    }
-
-    function readStorage(key) {
-        try {
-            if (window.localStorage) {
-                return window.localStorage.getItem(key);
-            }
-        } catch (e) {}
-        return memoryStore[key] || null;
-    }
-
-    function writeStorage(key, val) {
-        memoryStore[key] = val;
-        try {
-            if (window.localStorage) {
-                window.localStorage.setItem(key, val);
-            }
-        } catch (e) {}
-    }
-
-    function loadData() {
-        var raw = readStorage(STORAGE_KEY) || readStorage(LEGACY_KEY);
-        if (!raw) return;
-        try {
-            var parsed = JSON.parse(raw);
-            if (parsed) {
-                var s = parsed.settings || {};
-                appData.settings = {
-                    calcMode: (s.calcMode === "manual") ? "manual" : "smart",
-                    cycleLength: Number(s.cycleLength) || 28,
-                    periodLength: Number(s.periodLength) || 5,
-                    lutealLength: Number(s.lutealLength) || 14,
-                    pinCode: typeof s.pinCode === "string" ? s.pinCode : ""
-                };
-                appData.periodDays = Array.isArray(parsed.periodDays) ? parsed.periodDays : [];
-                appData.logs = (parsed.logs && typeof parsed.logs === "object") ? parsed.logs : {};
-            }
-        } catch (e) {}
-    }
-
-    function saveData() {
-        writeStorage(STORAGE_KEY, JSON.stringify(appData));
-    }
-
-    function getPeriodEpisodes() {
-        if (!appData.periodDays.length) return [];
-        var sorted = appData.periodDays.slice().sort();
-        var episodes = [];
-        var current = { start: sorted[0], end: sorted[0], days: [sorted[0]] };
-
-        for (var i = 1; i < sorted.length; i++) {
-            var prev = parseDate(sorted[i - 1]);
-            var curr = parseDate(sorted[i]);
-            if (diffDays(prev, curr) <= 2) {
-                current.end = sorted[i];
-                current.days.push(sorted[i]);
-            } else {
-                episodes.push(current);
-                current = { start: sorted[i], end: sorted[i], days: [sorted[i]] };
-            }
-        }
-        episodes.push(current);
-
-        for (var j = 0; j < episodes.length; j++) {
-            episodes[j].duration = diffDays(parseDate(episodes[j].start), parseDate(episodes[j].end)) + 1;
-            episodes[j].cycleLength = (j > 0)
-                ? diffDays(parseDate(episodes[j - 1].start), parseDate(episodes[j].start))
-                : null;
-        }
-        return episodes;
-    }
-
-    function getCycleStats() {
-        var episodes = getPeriodEpisodes();
-        var validCycles = [];
-        for (var i = 1; i < episodes.length; i++) {
-            var cLen = episodes[i].cycleLength;
-            if (cLen >= 15 && cLen <= 90) validCycles.push(cLen);
-        }
-
-        var avgCycle = appData.settings.cycleLength;
-        var minCycle = null;
-        var maxCycle = null;
-        var isSmartUsed = false;
-
-        if (validCycles.length > 0) {
-            var recent = validCycles.slice(-6);
-            var sum = 0;
-            for (var r = 0; r < recent.length; r++) sum += recent[r];
-            var smartAvg = Math.round(sum / recent.length);
-            minCycle = Math.min.apply(null, validCycles);
-            maxCycle = Math.max.apply(null, validCycles);
-            if (appData.settings.calcMode === "smart") {
-                avgCycle = smartAvg;
-                isSmartUsed = true;
-            }
-        }
-
-        var avgDuration = appData.settings.periodLength;
-        if (episodes.length > 0) {
-            var dSum = 0;
-            for (var d = 0; d < episodes.length; d++) dSum += episodes[d].duration;
-            avgDuration = Math.round((dSum / episodes.length) * 10) / 10;
-        }
-
-        return {
-            episodes: episodes,
-            validCycles: validCycles,
-            effectiveCycleLen: avgCycle,
-            isSmartUsed: isSmartUsed,
-            minCycle: minCycle,
-            maxCycle: maxCycle,
-            avgDuration: avgDuration
-        };
-    }
-
-    function calculatePredictions() {
-        var stats = getCycleStats();
-        var episodes = stats.episodes;
-        var cycleLen = stats.effectiveCycleLen;
-        var periodLen = appData.settings.periodLength;
-        var lutealLen = appData.settings.lutealLength;
-        var map = {};
-
-        for (var i = 0; i < appData.periodDays.length; i++) {
-            map[appData.periodDays[i]] = "period-actual";
-        }
-
-        if (!episodes.length) {
-            return { map: map, nextPeriod: null, ovulationDay: null, lastStart: null, stats: stats };
-        }
-
-        var lastStart = parseDate(episodes[episodes.length - 1].start);
-
-        for (var c = 0; c < 6; c++) {
-            var cycleStart = addDays(lastStart, c * cycleLen);
-            var nextCycleStart = addDays(cycleStart, cycleLen);
-            var ovulation = addDays(nextCycleStart, -lutealLen);
-
-            if (c > 0) {
-                for (var p = 0; p < periodLen; p++) {
-                    var pStr = formatDate(addDays(cycleStart, p));
-                    if (!map[pStr]) map[pStr] = "period-predicted";
-                }
-            }
-
-            for (var f = -5; f <= 4; f++) {
-                var fStr = formatDate(addDays(ovulation, f));
-                if (!map[fStr]) {
-                    map[fStr] = (f === 0) ? "ovulation-day" : "fertile-window";
-                }
-            }
-
-            for (var s = 0; s < cycleLen; s++) {
-                var sStr = formatDate(addDays(cycleStart, s));
-                if (!map[sStr]) map[sStr] = "safe-day";
-            }
-        }
-
-        var nextPeriod = addDays(lastStart, cycleLen);
-        var ovulationDay = addDays(nextPeriod, -lutealLen);
-        return {
-            map: map,
-            nextPeriod: nextPeriod,
-            ovulationDay: ovulationDay,
-            lastStart: lastStart,
-            stats: stats
-        };
-    }
-
-    function evaluateHealthAlerts(pred) {
-        var alerts = [];
-        var today = new Date();
-
-        if (pred.nextPeriod) {
-            var delay = diffDays(pred.nextPeriod, today);
-            if (delay >= 7) {
-                alerts.push("觀察提醒：本次生理期已比預計日期延遲 " + delay + " 天，若近期壓力較大、作息改變或有懷孕可能，建議多留意身體狀況並適時諮詢醫師。");
-            }
-        }
-
-        var stats = pred.stats;
-        if (stats.minCycle !== null && stats.maxCycle !== null && (stats.maxCycle - stats.minCycle >= 8)) {
-            alerts.push("週期波動提醒：您的歷史週期長度落在 " + stats.minCycle + "～" + stats.maxCycle + " 天之間，波動幅度較明顯，系統已為您啟用近期平均動態推算。");
-        }
-
-        if (stats.episodes.length > 0) {
-            var latest = stats.episodes[stats.episodes.length - 1];
-            if (latest.duration >= 9) {
-                alerts.push("行經天數提醒：最近一次經期已持續 " + latest.duration + " 天，若經血量持續偏多或伴隨頭暈疲倦，建議留意補鐵與就醫評估。");
-            }
-        }
-
-        var banner = document.getElementById("healthAlertBanner");
-        if (alerts.length > 0) {
-            banner.innerHTML = alerts.join("<br>");
-            banner.style.display = "block";
+/* ---------- 每日手帳 ---------- */
+function ensureLog(){ if(!appData.logs[selectedDate]) appData.logs[selectedDate] = {}; return appData.logs[selectedDate]; }
+function cleanupLog(){ var l = appData.logs[selectedDate]; if(l && !Object.keys(l).length) delete appData.logs[selectedDate]; }
+function renderLog(){
+  var log = appData.logs[selectedDate] || {};
+  var isToday = selectedDate === fmtDate(today());
+  $("selectedDateLabel").textContent = "・" + fullDate(selectedDate) + (isToday ? "（今天）" : "");
+  var isPeriod = appData.periodDays.indexOf(selectedDate) >= 0;
+  var tp = $("togglePeriodBtn");
+  tp.textContent = isPeriod ? "這天是經期（點按取消標記）" : "標記這天「經期來了」";
+  tp.className = "toggle-period" + (isPeriod ? " on" : "");
+  tp.setAttribute("aria-pressed", isPeriod ? "true" : "false");
+  var pain = log.pain;
+  $("painRange").value = pain === undefined ? 0 : pain;
+  $("painVal").textContent = pain === undefined ? "未記錄" : pain + " 分";
+  document.querySelectorAll(".chips[data-field]").forEach(function(group){
+    var field = group.getAttribute("data-field"), multi = group.getAttribute("data-multi") === "1";
+    group.innerHTML = "";
+    CHIP_OPTIONS[field].forEach(function(opt){
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = opt;
+      var active = multi ? (log[field] || []).indexOf(opt) >= 0 : log[field] === opt;
+      b.setAttribute("aria-pressed", active ? "true" : "false");
+      b.addEventListener("click", function(){
+        pushUndo();
+        var l = ensureLog();
+        if(multi){
+          l[field] = l[field] || [];
+          var idx = l[field].indexOf(opt);
+          if(idx >= 0) l[field].splice(idx,1); else l[field].push(opt);
+          if(!l[field].length) delete l[field];
         } else {
-            banner.style.display = "none";
+          if(l[field] === opt) delete l[field]; else l[field] = opt;
         }
+        cleanupLog(); saveData(); renderAll();
+      });
+      group.appendChild(b);
+    });
+  });
+  $("sleepInput").value = log.sleep === undefined ? "" : log.sleep;
+  $("bbtInput").value = log.bbt === undefined ? "" : log.bbt;
+  $("medInput").value = log.medication || "";
+  $("noteInput").value = log.note || "";
+  $("intimacyGroup").style.display = appData.settings.showIntimacy ? "" : "none";
+  $("opkGroup").style.display = appData.settings.mode === "general" ? "none" : "";
+}
+</script>
+<script>
+"use strict";
+/* ---------- 分析 ---------- */
+function renderAnalytics(p){
+  var st = p.stats;
+  var regularity;
+  if(st.cycles.length < 3) regularity = "資料累積中";
+  else if(st.maxCycle - st.minCycle <= 7) regularity = "波動較小";
+  else if(st.maxCycle - st.minCycle <= 14) regularity = "波動中等";
+  else regularity = "波動較大";
+  $("statsGrid").innerHTML =
+    '<div class="stat"><span>週期中位數</span><strong>' + (st.medianCycle !== null ? st.medianCycle + " 天" : "—") + '</strong></div>' +
+    '<div class="stat"><span>週期範圍</span><strong>' + (st.cycles.length ? st.minCycle + "～" + st.maxCycle + " 天" : "—") + '</strong></div>' +
+    '<div class="stat"><span>平均行經天數</span><strong>' + (st.episodes.length ? st.avgDuration + " 天" : "—") + '</strong></div>' +
+    '<div class="stat"><span>規律度（' + st.cycles.length + ' 個週期）</span><strong>' + regularity + '</strong></div>';
+  $("statsNarrative").textContent = st.cycles.length < 3
+    ? "目前只有 " + st.cycles.length + " 個完整週期，證據不足以判斷規律與否；預測區間因此較寬。累積 3 次以上後，推算會明顯更貼近你的節奏。"
+    : "以近期 " + st.recent.length + " 個週期的中位數（" + Math.round(st.medianCycle) + " 天）推算，波動中位差約 " + (st.mad || 0) + " 天，預測區間為中心前後 " + st.half + " 天。" + st.confLabel + "。";
+  /* 週期長度圖 */
+  var cc = $("cycleChart");
+  if(!st.cycles.length){ cc.innerHTML = '<div class="empty">記錄至少兩次經期開始日後，這裡會出現週期長度圖。</div>'; }
+  else {
+    var show = st.cycles.slice(-8), maxV = Math.max(40, Math.max.apply(null, show));
+    cc.innerHTML = '<div class="bars">' + show.map(function(c){
+      return '<div class="bar-col"><b>' + c + '</b><div class="bar" style="height:' + Math.round(c/maxV*100) + '%"></div><span>天</span></div>';
+    }).join("") + '</div>';
+  }
+  /* BBT 圖 */
+  var bbtEntries = Object.keys(appData.logs).filter(function(k){ return appData.logs[k].bbt !== undefined; })
+    .sort().slice(-30).map(function(k){ return { date:k, v:appData.logs[k].bbt }; });
+  var bc = $("bbtChart");
+  if(bbtEntries.length < 3){
+    bc.innerHTML = '<div class="empty">在手帳記錄基礎體溫（至少 3 筆）後，這裡會出現曲線。建議每天起床未下床、固定時間量測。</div>';
+    $("bbtNote").textContent = "";
+  } else {
+    var vals = bbtEntries.map(function(e){ return e.v; });
+    var minV = Math.min.apply(null, vals) - 0.1, maxV2 = Math.max.apply(null, vals) + 0.1;
+    var W = 640, H = 200, pad = 34;
+    var x = function(i){ return pad + i * (W - pad*2) / Math.max(1, bbtEntries.length - 1); };
+    var y = function(v){ return H - 26 - (v - minV) / (maxV2 - minV) * (H - 52); };
+    var baseline = median(vals);
+    var pts = bbtEntries.map(function(e,i){ return x(i).toFixed(1) + "," + y(e.v).toFixed(1); }).join(" ");
+    var dots = bbtEntries.map(function(e,i){ return '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(e.v).toFixed(1) + '" r="3.5" fill="var(--primary)"><title>' + e.date + " " + e.v.toFixed(2) + '°C</title></circle>'; }).join("");
+    bc.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="基礎體溫曲線">' +
+      '<line x1="' + pad + '" y1="' + y(baseline).toFixed(1) + '" x2="' + (W-pad) + '" y2="' + y(baseline).toFixed(1) + '" stroke="var(--accent)" stroke-dasharray="6 5" stroke-width="1.5"/>' +
+      '<text x="' + (W-pad) + '" y="' + (y(baseline)-6).toFixed(1) + '" text-anchor="end" font-size="12" fill="var(--accent)">基準線 ' + baseline.toFixed(2) + '°C</text>' +
+      '<polyline points="' + pts + '" fill="none" stroke="var(--primary)" stroke-width="2.5" stroke-linejoin="round"/>' + dots +
+      '<text x="' + pad + '" y="' + (H-6) + '" font-size="12" fill="var(--sub)">' + shortDate(bbtEntries[0].date) + '</text>' +
+      '<text x="' + (W-pad) + '" y="' + (H-6) + '" text-anchor="end" font-size="12" fill="var(--sub)">' + shortDate(bbtEntries[bbtEntries.length-1].date) + '</text></svg>';
+    var last3 = vals.slice(-3);
+    var highPhase = last3.length === 3 && last3.every(function(v){ return v >= baseline + 0.2; });
+    $("bbtNote").textContent = highPhase
+      ? "最近 3 筆體溫都高於基準線 0.2°C 以上，呈現高溫期型態，常出現在排卵後。這是觀察提示，不能單獨確認排卵或懷孕。"
+      : "虛線為全部量測的中位數基準線。排卵後體溫通常上升約 0.3～0.5°C 並維持；睡眠不足、量測時間不同都會影響單日數值。";
+  }
+  /* 症狀排行 */
+  var counts = {}, phaseCounts = {};
+  Object.keys(appData.logs).forEach(function(k){
+    (appData.logs[k].symptoms || []).forEach(function(s){
+      counts[s] = (counts[s] || 0) + 1;
+      var ph = phaseOfDate(k, st.episodes);
+      phaseCounts[s] = phaseCounts[s] || {};
+      phaseCounts[s][ph] = (phaseCounts[s][ph] || 0) + 1;
+    });
+  });
+  var ranked = Object.keys(counts).sort(function(a,b){ return counts[b] - counts[a]; });
+  var ss = $("symptomStats");
+  if(!ranked.length){ ss.innerHTML = '<div class="empty">在手帳勾選身體小狀況後，這裡會統計最常出現的症狀與階段。</div>'; }
+  else {
+    var maxC = counts[ranked[0]];
+    ss.innerHTML = ranked.map(function(s){
+      var phases = phaseCounts[s];
+      var topPhase = Object.keys(phases).sort(function(a,b){ return phases[b]-phases[a]; })[0];
+      return '<div class="symptom-row"><span>' + esc(s) + ' <span class="muted">最常在' + esc(PHASE_LABELS[topPhase]) + '</span></span><strong>' + counts[s] + ' 天</strong>' +
+        '<div class="symptom-track"><div class="symptom-fill" style="width:' + Math.round(counts[s]/maxC*100) + '%"></div></div></div>';
+    }).join("");
+  }
+}
+
+/* ---------- 歷史與就醫摘要 ---------- */
+function episodeExtras(ep){
+  var pains = [], flows = [];
+  ep.days.forEach(function(d){ var l = appData.logs[d]; if(l){ if(l.pain !== undefined) pains.push(l.pain); if(l.flow) flows.push(l.flow); } });
+  var flowRank = ["無","點滴","少量","適中","偏多","量非常多"];
+  var maxFlow = flows.length ? flows.sort(function(a,b){ return flowRank.indexOf(b)-flowRank.indexOf(a); })[0] : "";
+  return { maxPain: pains.length ? Math.max.apply(null, pains) : null, maxFlow: maxFlow };
+}
+function renderHistory(p){
+  var eps = p.stats.episodes.slice().reverse();
+  var el = $("historyList");
+  if(!eps.length){ el.innerHTML = '<div class="empty">尚無經期紀錄。<br>到總覽按「今天經期開始」，或在月曆點選日期標記。</div>'; return; }
+  el.innerHTML = eps.map(function(ep, i){
+    var ex = episodeExtras(ep);
+    var meta = "行經 " + ep.duration + " 天" +
+      (ex.maxFlow ? "・最大流量 " + esc(ex.maxFlow) : "") +
+      (ex.maxPain !== null ? "・最高疼痛 " + ex.maxPain + " 分" : "");
+    return '<div class="history-row"><div><strong>' + fullDate(ep.start) + " ～ " + fullDate(ep.end) + '</strong><div class="meta">' + meta + '</div></div>' +
+      '<span class="badge">' + (ep.cycleLength ? "週期 " + ep.cycleLength + " 天" : (i === eps.length-1 ? "第一次紀錄" : "—")) + '</span></div>';
+  }).join("");
+}
+function buildSummary(p){
+  var st = p.stats;
+  if(!st.episodes.length) return "尚無經期紀錄，無法產生摘要。先記錄至少一次經期開始日。";
+  var lines = [];
+  lines.push("生理期紀錄摘要（" + fullDate(fmtDate(today())) + " 整理）");
+  lines.push("紀錄範圍：" + fullDate(st.episodes[0].start) + " ～ " + fullDate(st.episodes[st.episodes.length-1].end) + "，共 " + st.episodes.length + " 次經期、" + st.cycles.length + " 個完整週期。");
+  if(st.cycles.length) lines.push("週期長度：中位數 " + st.medianCycle + " 天，範圍 " + st.minCycle + "～" + st.maxCycle + " 天（" + st.cycles.join("、") + "）。");
+  lines.push("平均行經天數：" + st.avgDuration + " 天。");
+  if(p.status !== "none" && p.center) lines.push("下次預測區間：" + fullDate(p.windowStart) + " ～ " + fullDate(p.windowEnd) + "（" + st.confLabel + "，僅供參考）。");
+  lines.push("");
+  lines.push("最近經期：");
+  st.episodes.slice(-6).reverse().forEach(function(ep){
+    var ex = episodeExtras(ep);
+    lines.push("・" + fullDate(ep.start) + " ～ " + fullDate(ep.end) + "，行經 " + ep.duration + " 天" +
+      (ep.cycleLength ? "，週期 " + ep.cycleLength + " 天" : "") +
+      (ex.maxFlow ? "，最大流量 " + ex.maxFlow : "") +
+      (ex.maxPain !== null ? "，最高疼痛 " + ex.maxPain + "/10" : ""));
+  });
+  var counts = {};
+  Object.keys(appData.logs).forEach(function(k){ (appData.logs[k].symptoms || []).forEach(function(s){ counts[s] = (counts[s]||0)+1; }); });
+  var top = Object.keys(counts).sort(function(a,b){ return counts[b]-counts[a]; }).slice(0,5);
+  if(top.length) lines.push("\n常見症狀：" + top.map(function(s){ return s + "（" + counts[s] + " 天）"; }).join("、") + "。");
+  var meds = Object.keys(appData.logs).filter(function(k){ return appData.logs[k].medication; }).sort().slice(-5);
+  if(meds.length) lines.push("近期用藥紀錄：" + meds.map(function(k){ return shortDate(k) + " " + appData.logs[k].medication; }).join("；") + "。");
+  var alerts = healthAlerts(p);
+  if(alerts.length) lines.push("\n自我觀察提醒：\n" + alerts.map(function(a){ return "・" + a; }).join("\n"));
+  lines.push("\n（本摘要由個人紀錄工具整理，非醫療診斷。）");
+  return lines.join("\n");
+}
+
+/* ---------- ICS 日曆提醒 ---------- */
+function icsEscape(s){ return String(s).replace(/\\/g,"\\\\").replace(/;/g,"\\;").replace(/,/g,"\\,").replace(/\r?\n/g,"\\n"); }
+function icsLocal(dt){
+  return dt.getFullYear() + String(dt.getMonth()+1).padStart(2,"0") + String(dt.getDate()).padStart(2,"0") +
+    "T" + String(dt.getHours()).padStart(2,"0") + String(dt.getMinutes()).padStart(2,"0") + "00";
+}
+function icsUtc(dt){
+  return dt.getUTCFullYear() + String(dt.getUTCMonth()+1).padStart(2,"0") + String(dt.getUTCDate()).padStart(2,"0") +
+    "T" + String(dt.getUTCHours()).padStart(2,"0") + String(dt.getUTCMinutes()).padStart(2,"0") + String(dt.getUTCSeconds()).padStart(2,"0") + "Z";
+}
+function atTime(date, hhmm){
+  var parts = hhmm.split(":").map(Number);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), parts[0] || 9, parts[1] || 0, 0);
+}
+function buildReminderEvents(p){
+  var s = appData.settings, events = [], now = new Date();
+  if(!p.stats.episodes.length) return events;
+  var discreet = s.remindDiscreet;
+  function push(date, title, desc, key){
+    var start = atTime(date, s.remindTime);
+    if(start <= now) return;
+    events.push({ start: start, title: discreet ? "個人提醒" : title,
+      desc: discreet ? "個人提醒，請查看你的紀錄。" : desc, key: key + "-" + fmtDate(date) });
+  }
+  var st = p.stats, added = 0;
+  for(var k=1; added<6 && k<=24; k++){
+    var center = addDays(p.lastStart, st.cycleLen * k);
+    if(addDays(center, st.half) < today()) continue; /* 整個區間已過去，跳到下一週期 */
+    added++;
+    var windowText = "預測區間 " + fullDate(addDays(center,-st.half)) + " ～ " + fullDate(addDays(center,st.half)) + "（中心 " + shortDate(center) + "，僅供參考）";
+    s.remindOffsets.forEach(function(off){
+      if(off === 7 && s.remindPms) return; /* 與經前一週合併 */
+      var title = off === 0 ? "生理期預計今天開始" : "生理期預計 " + off + " 天後開始";
+      push(addDays(center, -off), title, windowText + "。先備好生理用品。", "period-" + off);
+    });
+    if(s.remindPms) push(addDays(center, -7), "經前一週：提前準備", windowText + "。備好生理用品，留意睡眠與情緒。", "pms");
+    var ov = addDays(center, -s.lutealLength);
+    if(s.remindFertile) push(addDays(ov, -5), "受孕機率較高期間開始（估計）",
+      "估計期間 " + fullDate(addDays(ov,-5)) + " ～ " + fullDate(addDays(ov,1)) + "，排卵估計日 " + fullDate(ov) + "。日期為估計，不能作為避孕依據。", "fertile");
+    if(s.remindOvulation) push(ov, "排卵估計日", "依週期推算的估計日，實際排卵時間可能不同。可搭配排卵試紙與 BBT 觀察。", "ovulation");
+  }
+  if(s.remindBbt){
+    for(var i=0;i<30;i++){
+      var d = addDays(today(), i);
+      var start = atTime(d, s.bbtTime);
+      if(start <= now) continue;
+      events.push({ start: start, title: discreet ? "個人提醒" : "量測基礎體溫 BBT",
+        desc: discreet ? "個人提醒，請查看你的紀錄。" : "起床未下床、固定時間量測，並記錄到手帳。", key: "bbt-" + fmtDate(d) });
     }
+  }
+  events.sort(function(a,b){ return a.start - b.start; });
+  return events;
+}
+function buildIcs(events){
+  var stamp = icsUtc(new Date());
+  var lines = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//PeriodTrackerPro//TW//ZH","CALSCALE:GREGORIAN","METHOD:PUBLISH"];
+  events.forEach(function(ev, i){
+    var end = new Date(ev.start.getTime() + 30*60000);
+    lines.push("BEGIN:VEVENT");
+    lines.push("UID:" + ev.key + "-" + i + "@period-tracker-pro");
+    lines.push("DTSTAMP:" + stamp);
+    lines.push("DTSTART:" + icsLocal(ev.start));
+    lines.push("DTEND:" + icsLocal(end));
+    lines.push("SUMMARY:" + icsEscape(ev.title));
+    lines.push("DESCRIPTION:" + icsEscape(ev.desc));
+    lines.push("BEGIN:VALARM");
+    lines.push("ACTION:DISPLAY");
+    lines.push("DESCRIPTION:" + icsEscape(ev.title));
+    lines.push("TRIGGER;RELATED=START:PT0M");
+    lines.push("END:VALARM");
+    lines.push("END:VEVENT");
+  });
+  lines.push("END:VCALENDAR");
+  return lines.join("\r\n") + "\r\n";
+}
+function renderReminderPreview(p){
+  var el = $("reminderPreview");
+  if(!p.stats.episodes.length){
+    el.innerHTML = '<li class="muted">尚無經期紀錄：先記錄一次經期開始日，才能產生提醒。</li>';
+    return;
+  }
+  var events = buildReminderEvents(p);
+  if(!events.length){ el.innerHTML = '<li class="muted">目前選項沒有未來提醒，請至少勾選一個項目。</li>'; return; }
+  el.innerHTML = events.slice(0, 8).map(function(ev){
+    return "<li>" + fullDate(fmtDate(ev.start)) + " " + String(ev.start.getHours()).padStart(2,"0") + ":" + String(ev.start.getMinutes()).padStart(2,"0") + "　" + esc(ev.title) + "</li>";
+  }).join("") + (events.length > 8 ? '<li class="muted">…共 ' + events.length + ' 個提醒</li>' : "");
+}
+</script>
+<script>
+"use strict";
+/* ---------- 工具頁渲染 ---------- */
+function renderTools(p){
+  var s = appData.settings;
+  document.querySelectorAll("#offsetChecks input").forEach(function(cb){
+    cb.checked = s.remindOffsets.indexOf(Number(cb.value)) >= 0;
+  });
+  $("remindPms").checked = s.remindPms;
+  $("remindFertile").checked = s.remindFertile;
+  $("remindOvulation").checked = s.remindOvulation;
+  $("remindBbt").checked = s.remindBbt;
+  $("remindDiscreet").checked = s.remindDiscreet;
+  $("remindTime").value = s.remindTime;
+  $("bbtTime").value = s.bbtTime;
+  renderReminderPreview(p);
+  $("setMode").value = s.mode;
+  $("setCalcMode").value = s.calcMode;
+  $("setCycleLen").value = s.cycleLength;
+  $("setPeriodLen").value = s.periodLength;
+  $("setLutealLen").value = s.lutealLength;
+  $("setTheme").value = s.theme;
+  $("setAutoLock").value = String(s.autoLockMin);
+  $("setShowIntimacy").checked = s.showIntimacy;
+  var hasData = appData.periodDays.length || Object.keys(appData.logs).length;
+  $("backupInfo").textContent = appData.meta.lastBackupAt
+    ? "上次匯出 JSON 備份：" + fullDate(appData.meta.lastBackupAt) + "。換手機或清除瀏覽器資料前，請先備份。"
+    : (hasData ? "尚未匯出過備份。資料只存在這台裝置，建議現在匯出一次 JSON 保存。" : "尚無資料可備份。");
+  var weakNote = (appData.security && appData.security.algo === "fnv")
+    ? "（目前環境不支援 Web Crypto，已用本機雜湊 fallback；這只是介面鎖，不是加密。）" : "";
+  $("pinStatus").textContent = appData.security
+    ? "PIN 鎖：已啟用" + (s.autoLockMin ? "，自動上鎖 " + s.autoLockMin + " 分鐘" : "，未設定自動上鎖") + "。" + weakNote
+    : "PIN 鎖：未啟用。設定後，開啟頁面需輸入 PIN。";
+  $("lockNowBtn").style.display = appData.security ? "" : "none";
+  /* 備份提醒 */
+  var banner = $("backupBanner");
+  var needBackup = hasData && !previewMode && (!appData.meta.lastBackupAt ||
+    diffDays(parseDate(appData.meta.lastBackupAt), today()) > 30);
+  if(needBackup){
+    banner.innerHTML = "備份提醒：資料只存在這台裝置的瀏覽器裡。" +
+      (appData.meta.lastBackupAt ? "上次備份已超過 30 天。" : "你還沒有匯出過備份。") +
+      '<button type="button" class="btn" id="bannerBackupBtn">現在匯出 JSON</button>';
+    banner.classList.add("show");
+    $("bannerBackupBtn").addEventListener("click", exportJson);
+  } else banner.classList.remove("show");
+}
 
-    function renderCareGuide() {
-        var data = CARE_GUIDES[activeCarePhase] || CARE_GUIDES.period;
-        var tabs = document.querySelectorAll(".phase-tab");
-        for (var i = 0; i < tabs.length; i++) {
-            tabs[i].classList.toggle("active", tabs[i].getAttribute("data-phase") === activeCarePhase);
-        }
-        document.getElementById("carePhaseTitle").textContent = data.title;
-        var html = "";
-        for (var j = 0; j < data.items.length; j++) {
-            html += "<li>" + data.items[j] + "</li>";
-        }
-        document.getElementById("careList").innerHTML = html;
+/* ---------- 匯出 / 匯入 ---------- */
+function exportJson(){
+  if(previewMode){ toast('範例預覽中，請先結束預覽再匯出'); return; }
+  var out = { version: 2, exportedAt: fmtDate(today()), settings: appData.settings,
+    periodDays: appData.periodDays, periodEnds: appData.periodEnds, logs: appData.logs };
+  downloadFile("生理期小管家Pro備份-" + fmtDate(today()) + ".json", JSON.stringify(out, null, 2), "application/json");
+  appData.meta.lastBackupAt = fmtDate(today());
+  saveData(); renderAll();
+  toast("已匯出 JSON 備份（不含 PIN）");
+}
+function csvCell(v){
+  var s = String(v == null ? "" : v);
+  if(/^[=+\-@]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+function exportCsv(){
+  if(previewMode){ toast('範例預覽中，請先結束預覽再匯出'); return; }
+  var dates = {};
+  appData.periodDays.forEach(function(d){ dates[d] = true; });
+  Object.keys(appData.logs).forEach(function(d){ dates[d] = true; });
+  var rows = [["日期","經期","流量","疼痛(0-10)","分泌物","症狀","心情","精力","睡眠時數","BBT(°C)","排卵試紙","照護","用藥","親密紀錄","筆記"]];
+  Object.keys(dates).sort().forEach(function(d){
+    var l = appData.logs[d] || {};
+    rows.push([d, appData.periodDays.indexOf(d) >= 0 ? "是" : "", l.flow || "", l.pain === undefined ? "" : l.pain,
+      l.mucus || "", (l.symptoms || []).join("、"), l.mood || "", l.energy || "",
+      l.sleep === undefined ? "" : l.sleep, l.bbt === undefined ? "" : l.bbt, l.opk || "",
+      (l.care || []).join("、"), l.medication || "", l.intimacy || "", l.note || ""]);
+  });
+  downloadFile("生理期手帳-" + fmtDate(today()) + ".csv",
+    "\uFEFF" + rows.map(function(r){ return r.map(csvCell).join(","); }).join("\r\n"), "text/csv;charset=utf-8");
+  toast("已匯出 CSV 手帳");
+}
+function handleImportFile(file){
+  var reader = new FileReader();
+  reader.onload = function(){
+    var parsed;
+    try { parsed = JSON.parse(String(reader.result)); }
+    catch(e){ toast("匯入失敗：這不是有效的 JSON 檔"); return; }
+    var result = sanitizeData(parsed);
+    if(!result){ toast("匯入失敗：找不到 periodDays／logs／settings，格式不符"); return; }
+    var incoming = result.data;
+    var isLegacy = !parsed.version || parsed.version < 2;
+    var body = "檔案內容：" + incoming.periodDays.length + " 天經期標記、" + Object.keys(incoming.logs).length + " 天手帳" +
+      (isLegacy ? "（舊版格式，將自動升級" + (result.legacyPin ? "，舊 PIN 會轉為雜湊保存" : "") + "）" : "") + "。\n" +
+      "目前資料：" + appData.periodDays.length + " 天經期標記、" + Object.keys(appData.logs).length + " 天手帳。\n\n" +
+      "「覆蓋」會以檔案取代目前資料；「合併」會保留兩邊紀錄（同一天以檔案為準）。";
+    confirmDialog("確認匯入", body, [
+      { label: "取消", value: "cancel" },
+      { label: "合併匯入", value: "merge" },
+      { label: "覆蓋匯入", value: "overwrite", primary: true }
+    ]).then(function(choice){
+      if(choice === "cancel") return;
+      pushUndo();
+      var keepSecurity = appData.security;
+      if(choice === "overwrite"){
+        appData = incoming;
+        appData.security = keepSecurity; /* 備份不含 PIN，保留本機 PIN */
+      } else {
+        var daySet = {};
+        appData.periodDays.concat(incoming.periodDays).forEach(function(d){ daySet[d] = true; });
+        appData.periodDays = Object.keys(daySet).sort();
+        var endSet = {};
+        appData.periodEnds.concat(incoming.periodEnds).forEach(function(d){ endSet[d] = true; });
+        appData.periodEnds = Object.keys(endSet).sort();
+        Object.keys(incoming.logs).forEach(function(k){ appData.logs[k] = incoming.logs[k]; });
+      }
+      var finish = function(msg){ saveData(); activePhase = getPrediction().phase; renderAll(); toast(msg); };
+      if(result.legacyPin && !appData.security){
+        setPin(result.legacyPin).then(function(){ finish("匯入完成，舊 PIN 已轉為雜湊保存"); });
+      } else finish("匯入完成");
+    });
+  };
+  reader.onerror = function(){ toast("讀取檔案失敗，請再試一次"); };
+  reader.readAsText(file);
+}
+
+/* ---------- 範例預覽 / 清除 ---------- */
+function loadSamplePreview(){
+  if(previewMode){ toast("已在範例預覽中"); return; }
+  previewBackup = JSON.stringify(appData);
+  var sample = defaultData();
+  var starts = [-84, -56, -27];
+  starts.forEach(function(off){
+    for(var i=0;i<5;i++) sample.periodDays.push(fmtDate(addDays(today(), off + i)));
+  });
+  sample.periodEnds = starts.map(function(off){ return fmtDate(addDays(today(), off + 4)); });
+  function log(off, obj){ sample.logs[fmtDate(addDays(today(), off))] = obj; }
+  log(-27, { flow:"適中", pain:6, symptoms:["下腹悶痛","腰痠背痛"], mood:"煩躁", sleep:6.5, care:["熱敷腹部"] });
+  log(-26, { flow:"偏多", pain:7, symptoms:["下腹悶痛","頭痛偏頭痛"], mood:"低落想哭", sleep:7, medication:"止痛藥 1 顆" });
+  log(-25, { flow:"適中", pain:4, symptoms:["腰痠背痛"], mood:"平靜", sleep:7.5 });
+  log(-14, { mucus:"透明蛋清拉絲", mood:"開心", energy:"充沛", bbt:36.32, opk:"強陽" });
+  log(-13, { bbt:36.58, mood:"開心" });
+  log(-12, { bbt:36.66, symptoms:["胸部脹痛"] });
+  log(-3, { symptoms:["水腫脹氣","長痘出油"], mood:"煩躁", sleep:6, pain:2 });
+  log(0, { symptoms:["水腫脹氣"], mood:"平靜", sleep:7, note:"範例資料，僅供預覽" });
+  appData = sample;
+  previewMode = true;
+  $("previewBanner").classList.add("show");
+  activePhase = getPrediction().phase;
+  renderAll();
+  toast("範例預覽中，不會覆蓋你的資料");
+}
+function exitPreview(){
+  if(!previewMode) return;
+  appData = JSON.parse(previewBackup);
+  previewBackup = null; previewMode = false;
+  $("previewBanner").classList.remove("show");
+  activePhase = getPrediction().phase;
+  renderAll();
+  toast("已回到你的資料");
+}
+
+/* ---------- 鎖定 / 遮罩 / 自動上鎖 ---------- */
+function renderPinDots(){
+  var dots = $("pinDots"); dots.innerHTML = "";
+  var n = Math.max(4, enteredPin.length);
+  for(var i=0;i<n;i++){
+    var d = document.createElement("span");
+    d.className = "pin-dot" + (i < enteredPin.length ? " filled" : "");
+    dots.appendChild(d);
+  }
+}
+function showLock(){
+  if(!appData.security) return;
+  enteredPin = ""; $("lockMsg").textContent = "";
+  renderPinDots();
+  $("lockScreen").classList.add("show");
+}
+function hideLock(){ $("lockScreen").classList.remove("show"); enteredPin = ""; resetAutoLock(); }
+function pinKey(k){
+  if(k === "clear") enteredPin = "";
+  else if(k === "del") enteredPin = enteredPin.slice(0,-1);
+  else if(enteredPin.length < 8) enteredPin += k;
+  renderPinDots();
+  if(enteredPin.length >= 4){
+    var attempt = enteredPin;
+    verifyPin(attempt).then(function(ok){
+      if(ok){ hideLock(); toast("已解鎖"); }
+      else if(attempt.length >= 8){ $("lockMsg").textContent = "PIN 不正確，請再試一次"; enteredPin = ""; renderPinDots(); }
+      else { $("lockMsg").textContent = "繼續輸入，或按清除重打"; }
+    });
+  }
+}
+function resetAutoLock(){
+  clearTimeout(lockTimer);
+  var min = appData.settings.autoLockMin;
+  if(appData.security && min > 0 && !$("lockScreen").classList.contains("show")){
+    lockTimer = setTimeout(showLock, min * 60000);
+  }
+}
+
+/* ---------- 主渲染 ---------- */
+function renderAll(){
+  document.body.setAttribute("data-theme", appData.settings.theme);
+  var p = getPrediction();
+  renderHero(p);
+  var alerts = healthAlerts(p);
+  var ab = $("healthAlerts");
+  if(alerts.length){ ab.innerHTML = "<strong>健康觀察提醒（非診斷）</strong><br>" + alerts.map(esc).join("<br>"); ab.classList.add("show"); }
+  else ab.classList.remove("show");
+  renderTip(p);
+  renderModeCard(p);
+  renderCare(p);
+  renderCalendar(p);
+  renderLog();
+  renderAnalytics(p);
+  renderHistory(p);
+  renderTools(p);
+}
+
+/* ---------- 事件綁定 ---------- */
+function bindEvents(){
+  document.querySelectorAll("nav.tabs button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll("nav.tabs button").forEach(function(b){ b.setAttribute("aria-selected","false"); });
+      btn.setAttribute("aria-selected","true");
+      document.querySelectorAll(".view").forEach(function(v){ v.classList.remove("active"); });
+      $(btn.getAttribute("data-view")).classList.add("active");
+      window.scrollTo({ top: 0 });
+    });
+  });
+  $("maskBtn").addEventListener("click", function(){
+    masked = !masked;
+    document.body.classList.toggle("masked", masked);
+    this.textContent = "隱私遮罩：" + (masked ? "開" : "關");
+    this.setAttribute("aria-pressed", masked ? "true" : "false");
+  });
+  $("lockNowBtn").addEventListener("click", showLock);
+  $("exitPreviewBtn").addEventListener("click", exitPreview);
+  $("prevMonthBtn").addEventListener("click", function(){ viewMonth.setMonth(viewMonth.getMonth()-1); renderAll(); });
+  $("nextMonthBtn").addEventListener("click", function(){ viewMonth.setMonth(viewMonth.getMonth()+1); renderAll(); });
+  $("goTodayBtn").addEventListener("click", function(){
+    selectedDate = fmtDate(today());
+    viewMonth = new Date(today().getFullYear(), today().getMonth(), 1);
+    renderAll();
+  });
+  $("togglePeriodBtn").addEventListener("click", function(){
+    pushUndo();
+    var idx = appData.periodDays.indexOf(selectedDate);
+    if(idx >= 0) appData.periodDays.splice(idx,1);
+    else { appData.periodDays.push(selectedDate); appData.periodDays.sort(); }
+    saveData(); renderAll();
+    toast(idx >= 0 ? "已取消這天的經期標記" : "已標記這天為經期（只標記這一天）");
+  });
+  $("painRange").addEventListener("input", function(){
+    $("painVal").textContent = this.value + " 分";
+  });
+  $("painRange").addEventListener("change", function(){
+    pushUndo();
+    ensureLog().pain = Number(this.value);
+    cleanupLog(); saveData(); renderAll();
+  });
+  $("painClearBtn").addEventListener("click", function(){
+    pushUndo();
+    if(appData.logs[selectedDate]) delete appData.logs[selectedDate].pain;
+    cleanupLog(); saveData(); renderAll();
+  });
+  function bindNumber(id, field, min, max){
+    $(id).addEventListener("change", function(){
+      pushUndo();
+      var v = this.value === "" ? null : Number(this.value);
+      if(v === null || !isFinite(v) || v < min || v > max){
+        if(appData.logs[selectedDate]) delete appData.logs[selectedDate][field];
+        if(v !== null && isFinite(v)) toast("數值超出範圍（" + min + "～" + max + "），未儲存");
+      } else ensureLog()[field] = v;
+      cleanupLog(); saveData(); renderAll();
+    });
+  }
+  bindNumber("sleepInput", "sleep", 0, 24);
+  bindNumber("bbtInput", "bbt", 35, 40);
+  function bindText(id, field){
+    $(id).addEventListener("change", function(){
+      pushUndo();
+      var v = this.value.trim();
+      if(v) ensureLog()[field] = v.slice(0, field === "note" ? 1000 : 120);
+      else if(appData.logs[selectedDate]) delete appData.logs[selectedDate][field];
+      cleanupLog(); saveData(); renderAll();
+    });
+  }
+  bindText("medInput", "medication");
+  bindText("noteInput", "note");
+
+  /* 提醒設定：變更即儲存並更新預覽 */
+  function reminderChanged(){
+    var s = appData.settings;
+    s.remindOffsets = Array.prototype.map.call(
+      document.querySelectorAll("#offsetChecks input:checked"), function(cb){ return Number(cb.value); });
+    s.remindPms = $("remindPms").checked;
+    s.remindFertile = $("remindFertile").checked;
+    s.remindOvulation = $("remindOvulation").checked;
+    s.remindBbt = $("remindBbt").checked;
+    s.remindDiscreet = $("remindDiscreet").checked;
+    if($("remindTime").value) s.remindTime = $("remindTime").value;
+    if($("bbtTime").value) s.bbtTime = $("bbtTime").value;
+    saveData(); renderReminderPreview(getPrediction());
+  }
+  ["remindPms","remindFertile","remindOvulation","remindBbt","remindDiscreet","remindTime","bbtTime"].forEach(function(id){
+    $(id).addEventListener("change", reminderChanged);
+  });
+  document.querySelectorAll("#offsetChecks input").forEach(function(cb){ cb.addEventListener("change", reminderChanged); });
+
+  $("exportIcsBtn").addEventListener("click", function(){
+    if(previewMode){ toast("範例預覽中，請先結束預覽再匯出提醒"); return; }
+    var p = getPrediction();
+    if(!p.stats.episodes.length){ toast("尚無經期紀錄：先記錄一次經期開始日，才能產生提醒"); return; }
+    var events = buildReminderEvents(p);
+    if(!events.length){ toast("目前選項沒有未來提醒，請至少勾選一個項目"); return; }
+    downloadFile("生理期提醒-" + fmtDate(today()) + ".ics", buildIcs(events), "text/calendar;charset=utf-8");
+    toast("已匯出 " + events.length + " 個日曆提醒，匯入手機日曆即可");
+  });
+  $("exportJsonBtn").addEventListener("click", exportJson);
+  $("exportCsvBtn").addEventListener("click", exportCsv);
+  $("importBtn").addEventListener("click", function(){ if(previewMode){ toast("範例預覽中，請先結束預覽再匯入"); return; } $("importFile").click(); });
+  $("importFile").addEventListener("change", function(){
+    if(this.files && this.files[0]) handleImportFile(this.files[0]);
+    this.value = "";
+  });
+
+  $("saveSettingsBtn").addEventListener("click", function(){
+    var s = appData.settings;
+    s.mode = $("setMode").value;
+    s.calcMode = $("setCalcMode").value;
+    s.cycleLength = Math.round(clampNum($("setCycleLen").value, 18, 60, 28));
+    s.periodLength = Math.round(clampNum($("setPeriodLen").value, 2, 14, 5));
+    s.lutealLength = Math.round(clampNum($("setLutealLen").value, 10, 18, 14));
+    s.theme = $("setTheme").value;
+    s.autoLockMin = Number($("setAutoLock").value) || 0;
+    s.showIntimacy = $("setShowIntimacy").checked;
+    saveData(); renderAll(); resetAutoLock();
+    toast("設定已儲存");
+  });
+  $("setTheme").addEventListener("change", function(){
+    document.body.setAttribute("data-theme", this.value);
+  });
+
+  $("setPinBtn").addEventListener("click", function(){
+    var pin = $("pinNew").value, confirm = $("pinConfirm").value;
+    if(!/^\d{4,8}$/.test(pin)){ toast("PIN 需為 4～8 位數字"); return; }
+    if(pin !== confirm){ toast("兩次輸入的 PIN 不一致"); return; }
+    setPin(pin).then(function(algo){
+      $("pinNew").value = ""; $("pinConfirm").value = "";
+      renderAll(); resetAutoLock();
+      toast(algo === "sha256" ? "PIN 已設定（加鹽雜湊保存，不存明文）"
+        : "PIN 已設定（此環境不支援 Web Crypto，使用本機雜湊 fallback，僅為介面鎖）");
+    });
+  });
+  $("removePinBtn").addEventListener("click", function(){
+    if(!appData.security){ toast("目前沒有設定 PIN"); return; }
+    confirmDialog("移除 PIN 鎖？", "移除後，開啟頁面將不再需要 PIN。", [
+      { label: "取消", value: false }, { label: "移除 PIN", value: true, primary: true }
+    ]).then(function(ok){
+      if(!ok) return;
+      appData.security = null; saveData(); renderAll();
+      toast("PIN 鎖已移除");
+    });
+  });
+
+  $("sampleBtn").addEventListener("click", loadSamplePreview);
+  $("clearAllBtn").addEventListener("click", function(){
+    confirmDialog("清除全部資料？", "將刪除所有經期標記、手帳、設定與 PIN，且無法復原。建議先匯出 JSON 備份。", [
+      { label: "取消", value: false }, { label: "我了解，繼續", value: true, danger: true }
+    ]).then(function(ok){
+      if(!ok) return;
+      return confirmDialog("再次確認", "真的要清除全部資料嗎？此動作無法復原。", [
+        { label: "取消", value: false }, { label: "確定清除全部", value: true, danger: true }
+      ]);
+    }).then(function(ok){
+      if(!ok) return;
+      if(previewMode) exitPreview();
+      appData = defaultData();
+      undoStack = [];
+      saveData(); activePhase = "period"; renderAll();
+      toast("全部資料已清除");
+    });
+  });
+
+  $("printSummaryBtn").addEventListener("click", function(){
+    var p = getPrediction();
+    var text = buildSummary(p);
+    var box = $("summaryBox");
+    box.textContent = text; box.classList.add("show");
+    var rows = p.stats.episodes.slice(-12).reverse().map(function(ep){
+      var ex = episodeExtras(ep);
+      return "<tr><td>" + fullDate(ep.start) + "</td><td>" + fullDate(ep.end) + "</td><td>" + ep.duration + "</td><td>" +
+        (ep.cycleLength || "—") + "</td><td>" + esc(ex.maxFlow || "—") + "</td><td>" + (ex.maxPain === null ? "—" : ex.maxPain) + "</td></tr>";
+    }).join("");
+    $("printArea").innerHTML = "<h1>生理期紀錄摘要</h1><p>" + fullDate(fmtDate(today())) + " 整理・個人紀錄，非醫療診斷</p>" +
+      "<h2>摘要</h2><pre style='white-space:pre-wrap;font:inherit'>" + esc(text) + "</pre>" +
+      (rows ? "<h2>歷史經期表</h2><table><thead><tr><th>開始</th><th>結束</th><th>行經天數</th><th>週期天數</th><th>最大流量</th><th>最高疼痛</th></tr></thead><tbody>" + rows + "</tbody></table>" : "");
+    window.print();
+  });
+  $("copySummaryBtn").addEventListener("click", function(){
+    var text = buildSummary(getPrediction());
+    var box = $("summaryBox");
+    box.textContent = text; box.classList.add("show");
+    function done(){ toast("摘要已複製，可貼到訊息或病歷備註"); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(function(){ fallbackCopy(text); done(); });
+    } else { fallbackCopy(text); done(); }
+  });
+  function fallbackCopy(text){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch(e){}
+    ta.remove();
+  }
+
+  /* PIN 鍵盤 */
+  var keypad = $("keypad");
+  ["1","2","3","4","5","6","7","8","9","clear","0","del"].forEach(function(k){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "key";
+    b.textContent = k === "clear" ? "清除" : k === "del" ? "退格" : k;
+    if(k === "clear" || k === "del") b.style.fontSize = "0.95rem";
+    b.setAttribute("aria-label", k === "clear" ? "清除" : k === "del" ? "退格" : "數字 " + k);
+    b.addEventListener("click", function(){ pinKey(k); });
+    keypad.appendChild(b);
+  });
+  document.addEventListener("keydown", function(e){
+    if(!$("lockScreen").classList.contains("show")) return;
+    if(/^\d$/.test(e.key)) pinKey(e.key);
+    else if(e.key === "Backspace") pinKey("del");
+    else if(e.key === "Escape") pinKey("clear");
+  });
+  ["pointerdown","keydown"].forEach(function(evt){
+    document.addEventListener(evt, function(){ resetAutoLock(); }, { passive: true });
+  });
+}
+
+/* ---------- 初始化（含舊版 localStorage 遷移） ---------- */
+function init(){
+  var raw = readStore(STORAGE_KEY);
+  var fromOldKey = false;
+  if(!raw){
+    for(var i=0;i<OLD_KEYS.length;i++){
+      raw = readStore(OLD_KEYS[i]);
+      if(raw){ fromOldKey = true; break; }
     }
-
-    function updateDashboard(pred) {
-        var today = new Date();
-        var todayStr = formatDate(today);
-        var circle = document.getElementById("statusCircle");
-        var cycleDayEl = document.getElementById("heroCycleDay");
-        var subLabel = document.getElementById("heroSubLabel");
-        var mainDays = document.getElementById("heroMainDays");
-        var badge = document.getElementById("heroPhaseBadge");
-        var progressFill = document.getElementById("cycleProgressFill");
-
-        document.getElementById("metricCycleTitle").textContent = pred.stats.isSmartUsed ? "智慧平均週期" : "設定週期";
-        document.getElementById("metricCycleLen").textContent = pred.stats.effectiveCycleLen + " 天";
-
-        if (!pred.nextPeriod) {
-            circle.className = "status-circle";
-            cycleDayEl.textContent = "歡迎開始";
-            subLabel.textContent = "尚未記錄經期";
-            mainDays.textContent = "點選月曆";
-            badge.textContent = "標記最近一次經期";
-            progressFill.style.width = "0%";
-            document.getElementById("metricOvulation").textContent = "--/--";
-            document.getElementById("metricNextPeriod").textContent = "--/--";
-            return;
-        }
-
-        document.getElementById("metricOvulation").textContent =
-            (pred.ovulationDay.getMonth() + 1) + "/" + pred.ovulationDay.getDate();
-        document.getElementById("metricNextPeriod").textContent =
-            (pred.nextPeriod.getMonth() + 1) + "/" + pred.nextPeriod.getDate();
-
-        var cycleDayNum = diffDays(pred.lastStart, today) + 1;
-        cycleDayEl.textContent = cycleDayNum > 0 ? ("週期第 " + cycleDayNum + " 天") : "即將開始";
-
-        var pct = Math.max(4, Math.min(100, Math.round((cycleDayNum / pred.stats.effectiveCycleLen) * 100)));
-        progressFill.style.width = pct + "%";
-
-        var todayStatus = pred.map[todayStr];
-        var daysToNext = diffDays(today, pred.nextPeriod);
-
-        circle.className = "status-circle";
-
-        if (todayStatus === "period-actual") {
-            circle.classList.add("phase-period");
-            subLabel.textContent = "生理期進行中";
-            mainDays.textContent = "第 " + cycleDayNum + " 天";
-            badge.textContent = "記得多喝溫水與休息";
-            activeCarePhase = "period";
-        } else if (todayStatus === "ovulation-day" || todayStatus === "fertile-window") {
-            circle.classList.add("phase-ovulation");
-            subLabel.textContent = (todayStatus === "ovulation-day") ? "今日為預計排卵日" : "目前處於危險期";
-            mainDays.textContent = daysToNext > 0 ? (daysToNext + " 天") : "即將到來";
-            badge.textContent = "受孕機率高・注意防護";
-            activeCarePhase = "ovulation";
-        } else if (daysToNext <= 7 && daysToNext > 0) {
-            circle.classList.add("phase-pms");
-            subLabel.textContent = "距離下次經期還有";
-            mainDays.textContent = daysToNext + " 天";
-            badge.textContent = "黃體期・留意經前症候群";
-            activeCarePhase = "luteal";
-        } else {
-            circle.classList.add("phase-safe");
-            subLabel.textContent = "距離下次經期還有";
-            mainDays.textContent = daysToNext > 0 ? (daysToNext + " 天") : ("延遲 " + Math.abs(daysToNext) + " 天");
-            badge.textContent = daysToNext > 0 ? "安全期・黃金好氣色階段" : "留意作息與身體變化";
-            activeCarePhase = "follicular";
-        }
-        renderCareGuide();
-    }
-
-    function renderCalendar(predMap) {
-        var year = currentViewDate.getFullYear();
-        var month = currentViewDate.getMonth();
-        document.getElementById("currentMonthLabel").textContent = year + "年 " + (month + 1) + "月";
-
-        var firstDay = new Date(year, month, 1).getDay();
-        var totalDays = new Date(year, month + 1, 0).getDate();
-        var todayStr = formatDate(new Date());
-        var grid = document.getElementById("daysGrid");
-        grid.innerHTML = "";
-
-        for (var i = 0; i < firstDay; i++) {
-            var empty = document.createElement("div");
-            empty.className = "day-cell empty";
-            grid.appendChild(empty);
-        }
-
-        for (var d = 1; d <= totalDays; d++) {
-            var dStr = year + "-" + String(month + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
-            var cell = document.createElement("div");
-            cell.className = "day-cell";
-
-            if (predMap[dStr]) cell.classList.add(predMap[dStr]);
-            if (dStr === selectedDateStr) cell.classList.add("selected");
-
-            var log = appData.logs[dStr];
-            var icons = [];
-            if (predMap[dStr] === "period-actual") icons.push("經");
-            else if (predMap[dStr] === "ovulation-day") icons.push("卵");
-            if (log && log.bbt) icons.push("溫");
-            if (log && (log.note || (log.symptoms && log.symptoms.length) || log.mood || log.flow || log.mucus)) {
-                icons.push("記");
-            }
-
-            var todayBadge = (dStr === todayStr) ? '<span class="today-tag">今</span>' : "";
-            var iconText = icons.length ? '<div class="day-icons">' + icons.join("·") + "</div>" : "";
-            cell.innerHTML = todayBadge + "<span>" + d + "</span>" + iconText;
-
-            (function(dateKey) {
-                cell.addEventListener("click", function() {
-                    selectedDateStr = dateKey;
-                    refreshAll();
-                });
-            })(dStr);
-
-            grid.appendChild(cell);
-        }
-    }
-
-    function syncChipGroup(selector, selectedVal, isMulti) {
-        var chips = document.querySelectorAll(selector);
-        for (var i = 0; i < chips.length; i++) {
-            var val = chips[i].getAttribute("data-val");
-            var active = isMulti
-                ? (Array.isArray(selectedVal) && selectedVal.indexOf(val) > -1)
-                : (selectedVal === val);
-            chips[i].classList.toggle("selected", active);
-        }
-    }
-
-    function renderLogPanel() {
-        var todayStr = formatDate(new Date());
-        document.getElementById("selectedDateDisplay").textContent =
-            (selectedDateStr === todayStr) ? ("今天 (" + selectedDateStr + ")") : selectedDateStr;
-
-        var isPeriod = appData.periodDays.indexOf(selectedDateStr) > -1;
-        var btn = document.getElementById("togglePeriodBtn");
-        if (isPeriod) {
-            btn.classList.add("active");
-            btn.textContent = "已記錄為生理期（點擊取消）";
-        } else {
-            btn.classList.remove("active");
-            btn.textContent = "標記這天「生理期來了」";
-        }
-
-        var log = appData.logs[selectedDateStr] || {
-            bbt: "", flow: "", mucus: "", symptoms: [], careActions: [], mood: "", note: ""
-        };
-
-        document.getElementById("bbtInput").value = log.bbt || "";
-        syncChipGroup("#flowChips .chip", log.flow, false);
-        syncChipGroup("#mucusChips .chip", log.mucus, false);
-        syncChipGroup("#symptomChips .chip", log.symptoms, true);
-        syncChipGroup("#careActionChips .chip", log.careActions, true);
-        syncChipGroup("#moodChips .chip", log.mood, false);
-        document.getElementById("dailyNote").value = log.note || "";
-    }
-
-    function renderAnalytics(pred) {
-        try {
-            var stats = pred.stats;
-            document.getElementById("statAvgCycle").textContent =
-                stats.validCycles.length ? (stats.effectiveCycleLen + " 天") : (appData.settings.cycleLength + " 天(預設)");
-            document.getElementById("statCycleRange").textContent =
-                (stats.minCycle !== null) ? (stats.minCycle + "～" + stats.maxCycle + " 天") : "尚無多週期資料";
-            document.getElementById("statAvgPeriod").textContent =
-                stats.episodes.length ? (stats.avgDuration + " 天") : (appData.settings.periodLength + " 天(預設)");
-
-            var regText = "資料累積中";
-            var narrative = "請持續記錄每次生理期開始與結束日，累積滿 2 次以上週期後，系統將自動為您分析週期規律度與波動範圍。";
-            if (stats.validCycles.length >= 1) {
-                var spread = stats.maxCycle - stats.minCycle;
-                if (spread <= 7 && stats.minCycle >= 21 && stats.maxCycle <= 35) {
-                    regText = "規律穩定";
-                    narrative = "目前共記錄 " + stats.episodes.length + " 次經期，週期長度皆落在 21～35 天範圍內，波動幅度為 " + spread + " 天，整體相當穩定。";
-                } else {
-                    regText = "略有波動";
-                    narrative = "目前共記錄 " + stats.episodes.length + " 次經期，週期介於 " + stats.minCycle + "～" + stats.maxCycle + " 天之間，建議持續搭配基礎體溫與作息記錄觀察。";
-                }
-            }
-            document.getElementById("statRegularity").textContent = regText;
-            document.getElementById("statNarrative").textContent = narrative;
-
-            var bbtEntries = [];
-            var logKeys = Object.keys(appData.logs).sort();
-            for (var i = 0; i < logKeys.length; i++) {
-                var val = parseFloat(appData.logs[logKeys[i]].bbt);
-                if (!isNaN(val) && val >= 35 && val <= 40) {
-                    bbtEntries.push({ date: logKeys[i], temp: val });
-                }
-            }
-            var recentBbt = bbtEntries.slice(-14);
-            var chartContainer = document.getElementById("bbtChartContainer");
-            if (recentBbt.length < 2) {
-                chartContainer.innerHTML = '<p style="font-size:0.84rem; color:#82717b; padding:12px 4px;">目前基礎體溫記錄尚不足 2 筆，輸入 2 筆以上即可顯示折線圖。</p>';
-            } else {
-                var w = Math.max(440, recentBbt.length * 46);
-                var h = 185;
-                var padL = 42, padR = 20, padT = 22, padB = 34;
-                var minT = 35.8, maxT = 37.3;
-                for (var b = 0; b < recentBbt.length; b++) {
-                    if (recentBbt[b].temp < minT) minT = Math.floor((recentBbt[b].temp - 0.1) * 10) / 10;
-                    if (recentBbt[b].temp > maxT) maxT = Math.ceil((recentBbt[b].temp + 0.1) * 10) / 10;
-                }
-                var plotW = w - padL - padR;
-                var plotH = h - padT - padB;
-                var points = [];
-                var circlesSvg = "";
-                var labelsSvg = "";
-
-                for (var p = 0; p < recentBbt.length; p++) {
-                    var x = padL + (recentBbt.length === 1 ? plotW / 2 : (p / (recentBbt.length - 1)) * plotW);
-                    var y = padT + ((maxT - recentBbt[p].temp) / (maxT - minT)) * plotH;
-                    points.push(x.toFixed(1) + "," + y.toFixed(1));
-                    circlesSvg += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4.5" fill="#ff5c85" stroke="#ffffff" stroke-width="1.5"/>';
-                    circlesSvg += '<text x="' + x.toFixed(1) + '" y="' + (y - 8).toFixed(1) + '" font-size="10" text-anchor="middle" fill="#453a41">' + recentBbt[p].temp.toFixed(2) + '</text>';
-                    labelsSvg += '<text x="' + x.toFixed(1) + '" y="' + (h - 10) + '" font-size="10" text-anchor="middle" fill="#82717b">' + recentBbt[p].date.slice(5) + '</text>';
-                }
-
-                chartContainer.innerHTML =
-                    '<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '">' +
-                    '<line x1="' + padL + '" y1="' + padT + '" x2="' + padL + '" y2="' + (padT + plotH) + '" stroke="#ead5dd"/>' +
-                    '<line x1="' + padL + '" y1="' + (padT + plotH) + '" x2="' + (w - padR) + '" y2="' + (padT + plotH) + '" stroke="#ead5dd"/>' +
-                    '<polyline fill="none" stroke="#ff7597" stroke-width="2.5" points="' + points.join(" ") + '"/>' +
-                    circlesSvg + labelsSvg +
-                    '</svg>';
-            }
-
-            var counts = {};
-            for (var k = 0; k < logKeys.length; k++) {
-                var syms = appData.logs[logKeys[k]].symptoms;
-                if (Array.isArray(syms)) {
-                    for (var s = 0; s < syms.length; s++) {
-                        counts[syms[s]] = (counts[syms[s]] || 0) + 1;
-                    }
-                }
-            }
-            var symEntries = Object.keys(counts).map(function(name) {
-                return { name: name, count: counts[name] };
-            }).sort(function(a, b) { return b.count - a.count; });
-
-            var symContainer = document.getElementById("symptomStatsContainer");
-            if (!symEntries.length) {
-                symContainer.innerHTML = '<p style="font-size:0.84rem; color:#82717b;">尚無身體症狀記錄。</p>';
-            } else {
-                var maxCount = symEntries[0].count;
-                var barsHtml = "";
-                for (var e = 0; e < symEntries.length; e++) {
-                    var wPct = Math.round((symEntries[e].count / maxCount) * 100);
-                    barsHtml +=
-                        '<div class="bar-row">' +
-                        '<div class="bar-name">' + symEntries[e].name + '</div>' +
-                        '<div class="bar-track"><div class="bar-fill" style="width:' + wPct + '%"></div></div>' +
-                        '<div class="bar-count">' + symEntries[e].count + ' 天</div>' +
-                        '</div>';
-                }
-                symContainer.innerHTML = barsHtml;
-            }
-        } catch (err) {}
-    }
-
-    function renderHistoryTable(pred) {
-        try {
-            var episodes = pred.stats.episodes.slice().reverse();
-            var container = document.getElementById("historyTableContainer");
-            if (!episodes.length) {
-                container.innerHTML = '<p style="font-size:0.84rem; color:#82717b;">尚無生理期記錄，請先於月曆中標記您的生理期日期。</p>';
-                return;
-            }
-
-            var rows = "";
-            for (var i = 0; i < episodes.length; i++) {
-                var ep = episodes[i];
-                var cycleText = ep.cycleLength ? (ep.cycleLength + " 天") : "首筆記錄";
-                var badgeHtml = '<span class="tag-regular">基準記錄</span>';
-                if (ep.cycleLength) {
-                    badgeHtml = (ep.cycleLength >= 21 && ep.cycleLength <= 35)
-                        ? '<span class="tag-regular">規律範圍</span>'
-                        : '<span class="tag-shift">週期偏長/短</span>';
-                }
-                rows +=
-                    "<tr>" +
-                    "<td><strong>" + ep.start + "</strong></td>" +
-                    "<td>" + ep.end + "</td>" +
-                    "<td>" + ep.duration + " 天</td>" +
-                    "<td>" + cycleText + "</td>" +
-                    "<td>" + badgeHtml + "</td>" +
-                    "</tr>";
-            }
-
-            container.innerHTML =
-                '<table class="history-table">' +
-                '<thead><tr><th>開始日期</th><th>結束日期</th><th>行經天數</th><th>間隔週期</th><th>狀態標記</th></tr></thead>' +
-                '<tbody>' + rows + '</tbody>' +
-                '</table>';
-        } catch (err) {}
-    }
-
-    function togglePeriodDay() {
-        var idx = appData.periodDays.indexOf(selectedDateStr);
-        if (idx > -1) {
-            appData.periodDays.splice(idx, 1);
-        } else {
-            var selDate = parseDate(selectedDateStr);
-            var hasRecent = false;
-            for (var o = 1; o <= 3; o++) {
-                if (appData.periodDays.indexOf(formatDate(addDays(selDate, -o))) > -1) {
-                    hasRecent = true;
-                    break;
-                }
-            }
-            appData.periodDays.push(selectedDateStr);
-            if (!hasRecent && appData.settings.periodLength > 1) {
-                for (var p = 1; p < appData.settings.periodLength; p++) {
-                    var nextStr = formatDate(addDays(selDate, p));
-                    if (appData.periodDays.indexOf(nextStr) === -1) {
-                        appData.periodDays.push(nextStr);
-                    }
-                }
-            }
-        }
-        saveData();
-        refreshAll();
-    }
-
-    function ensureLogObj() {
-        if (!appData.logs[selectedDateStr]) {
-            appData.logs[selectedDateStr] = {
-                bbt: "", flow: "", mucus: "", symptoms: [], careActions: [], mood: "", note: ""
-            };
-        }
-        return appData.logs[selectedDateStr];
-    }
-
-    function bindSingleChipGroup(selector, field) {
-        var chips = document.querySelectorAll(selector);
-        for (var i = 0; i < chips.length; i++) {
-            chips[i].addEventListener("click", function() {
-                var log = ensureLogObj();
-                var val = this.getAttribute("data-val");
-                log[field] = (log[field] === val) ? "" : val;
-                saveData();
-                refreshAll();
-            });
-        }
-    }
-
-    function bindMultiChipGroup(selector, field) {
-        var chips = document.querySelectorAll(selector);
-        for (var i = 0; i < chips.length; i++) {
-            chips[i].addEventListener("click", function() {
-                var log = ensureLogObj();
-                if (!Array.isArray(log[field])) log[field] = [];
-                var val = this.getAttribute("data-val");
-                var idx = log[field].indexOf(val);
-                if (idx > -1) log[field].splice(idx, 1);
-                else log[field].push(val);
-                saveData();
-                refreshAll();
-            });
-        }
-    }
-
-    function updatePinDots() {
-        var dots = document.querySelectorAll("#pinDots .pin-dot");
-        for (var i = 0; i < dots.length; i++) {
-            dots[i].classList.toggle("filled", i < enteredPin.length);
-        }
-    }
-
-    function checkLockOnBoot() {
-        var lockBtn = document.getElementById("lockNowBtn");
-        if (appData.settings.pinCode && appData.settings.pinCode.length === 4) {
-            lockBtn.style.display = "inline-flex";
-            enteredPin = "";
-            updatePinDots();
-            document.getElementById("lockMsg").textContent = "";
-            document.getElementById("lockScreen").style.display = "flex";
-        } else {
-            lockBtn.style.display = "none";
-            document.getElementById("lockScreen").style.display = "none";
-        }
-    }
-
-    function bindCoreEvents() {
-        var mainTabs = document.querySelectorAll(".main-tab");
-        for (var t = 0; t < mainTabs.length; t++) {
-            mainTabs[t].addEventListener("click", function() {
-                var target = this.getAttribute("data-view");
-                for (var j = 0; j < mainTabs.length; j++) {
-                    mainTabs[j].classList.toggle("active", mainTabs[j] === this);
-                }
-                var sections = document.querySelectorAll(".view-section");
-                for (var s = 0; s < sections.length; s++) {
-                    sections[s].classList.toggle("active", sections[s].id === target);
-                }
-            });
-        }
-
-        var tabs = document.querySelectorAll(".phase-tab");
-        for (var i = 0; i < tabs.length; i++) {
-            tabs[i].addEventListener("click", function() {
-                activeCarePhase = this.getAttribute("data-phase");
-                renderCareGuide();
-            });
-        }
-
-        document.getElementById("prevMonthBtn").addEventListener("click", function() {
-            currentViewDate = new Date(currentViewDate.getFullYear(), currentViewDate.getMonth() - 1, 1);
-            refreshAll();
-        });
-
-        document.getElementById("nextMonthBtn").addEventListener("click", function() {
-            currentViewDate = new Date(currentViewDate.getFullYear(), currentViewDate.getMonth() + 1, 1);
-            refreshAll();
-        });
-
-        document.getElementById("togglePeriodBtn").addEventListener("click", togglePeriodDay);
-
-        document.getElementById("bbtInput").addEventListener("input", function() {
-            var log = ensureLogObj();
-            log.bbt = this.value.trim();
-            saveData();
-        });
-
-        document.getElementById("bbtInput").addEventListener("change", function() {
-            refreshAll();
-        });
-
-        bindSingleChipGroup("#flowChips .chip", "flow");
-        bindSingleChipGroup("#mucusChips .chip", "mucus");
-        bindMultiChipGroup("#symptomChips .chip", "symptoms");
-        bindMultiChipGroup("#careActionChips .chip", "careActions");
-        bindSingleChipGroup("#moodChips .chip", "mood");
-
-        document.getElementById("dailyNote").addEventListener("input", function() {
-            var log = ensureLogObj();
-            log.note = this.value;
-            saveData();
-        });
-
-        document.getElementById("privacyMaskBtn").addEventListener("click", function() {
-            privacyMasked = !privacyMasked;
-            document.getElementById("appRoot").classList.toggle("privacy-blur", privacyMasked);
-            this.textContent = privacyMasked ? "隱私遮罩：開" : "隱私遮罩：關";
-        });
-
-        document.getElementById("lockNowBtn").addEventListener("click", function() {
-            enteredPin = "";
-            updatePinDots();
-            document.getElementById("lockMsg").textContent = "";
-            document.getElementById("lockScreen").style.display = "flex";
-        });
-
-        var keys = document.querySelectorAll(".pin-key[data-num]");
-        for (var k = 0; k < keys.length; k++) {
-            keys[k].addEventListener("click", function() {
-                if (enteredPin.length >= 4) return;
-                enteredPin += this.getAttribute("data-num");
-                updatePinDots();
-                if (enteredPin.length === 4) {
-                    if (enteredPin === appData.settings.pinCode) {
-                        document.getElementById("lockScreen").style.display = "none";
-                        enteredPin = "";
-                        updatePinDots();
-                    } else {
-                        document.getElementById("lockMsg").textContent = "密碼錯誤，請重新輸入";
-                        enteredPin = "";
-                        setTimeout(updatePinDots, 250);
-                    }
-                }
-            });
-        }
-
-        document.getElementById("pinClearBtn").addEventListener("click", function() {
-            enteredPin = "";
-            updatePinDots();
-            document.getElementById("lockMsg").textContent = "";
-        });
-
-        document.getElementById("pinDelBtn").addEventListener("click", function() {
-            enteredPin = enteredPin.slice(0, -1);
-            updatePinDots();
-        });
-
-        document.getElementById("openSettingsBtn").addEventListener("click", function() {
-            document.getElementById("settingCalcMode").value = appData.settings.calcMode;
-            document.getElementById("settingCycleLen").value = appData.settings.cycleLength;
-            document.getElementById("settingPeriodLen").value = appData.settings.periodLength;
-            document.getElementById("settingLutealLen").value = appData.settings.lutealLength;
-            document.getElementById("settingPinCode").value = appData.settings.pinCode || "";
-            document.getElementById("settingsModal").style.display = "flex";
-        });
-
-        document.getElementById("cancelSettingsBtn").addEventListener("click", function() {
-            document.getElementById("settingsModal").style.display = "none";
-        });
-
-        document.getElementById("saveSettingsBtn").addEventListener("click", function() {
-            var mode = document.getElementById("settingCalcMode").value;
-            var cLen = parseInt(document.getElementById("settingCycleLen").value, 10);
-            var pLen = parseInt(document.getElementById("settingPeriodLen").value, 10);
-            var lLen = parseInt(document.getElementById("settingLutealLen").value, 10);
-            var pin = document.getElementById("settingPinCode").value.trim();
-
-            if (pin && !/^[0-9]{4}$/.test(pin)) {
-                alert("私密密碼請輸入 4 位數字，或留空關閉密碼鎖。");
-                return;
-            }
-
-            appData.settings.calcMode = (mode === "manual") ? "manual" : "smart";
-            if (cLen >= 18 && cLen <= 60) appData.settings.cycleLength = cLen;
-            if (pLen >= 2 && pLen <= 14) appData.settings.periodLength = pLen;
-            if (lLen >= 10 && lLen <= 18) appData.settings.lutealLength = lLen;
-            appData.settings.pinCode = pin;
-
-            saveData();
-            document.getElementById("settingsModal").style.display = "none";
-            document.getElementById("lockNowBtn").style.display = (pin.length === 4) ? "inline-flex" : "none";
-            refreshAll();
-        });
-    }
-
-    function bindFileEvents() {
-        document.getElementById("exportJsonBtn").addEventListener("click", function() {
-            try {
-                var blob = new Blob([JSON.stringify(appData, null, 2)], { type: "application/json" });
-                var url = URL.createObjectURL(blob);
-                var a = document.createElement("a");
-                a.href = url;
-                a.download = "甜心生理期Pro備份_" + formatDate(new Date()) + ".json";
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-            } catch (err) {}
-        });
-
-        document.getElementById("exportCsvBtn").addEventListener("click", function() {
-            try {
-                var allDates = {};
-                for (var i = 0; i < appData.periodDays.length; i++) allDates[appData.periodDays[i]] = true;
-                var logKeys = Object.keys(appData.logs);
-                for (var j = 0; j < logKeys.length; j++) allDates[logKeys[j]] = true;
-
-                var sortedDates = Object.keys(allDates).sort();
-                var nl = String.fromCharCode(10);
-                var lines = ["\uFEFF日期,是否經期,基礎體溫(°C),流量,分泌物,身體症狀,照護行動,心情,筆記"];
-
-                for (var k = 0; k < sortedDates.length; k++) {
-                    var d = sortedDates[k];
-                    var isP = appData.periodDays.indexOf(d) > -1 ? "是" : "否";
-                    var lg = appData.logs[d] || {};
-                    var syms = Array.isArray(lg.symptoms) ? lg.symptoms.join("、") : "";
-                    var acts = Array.isArray(lg.careActions) ? lg.careActions.join("、") : "";
-                    var rawNote = String(lg.note || "").split(String.fromCharCode(13)).join(" ").split(nl).join(" ");
-                    var safeNote = rawNote.split('"').join('""');
-                    lines.push([
-                        d, isP, lg.bbt || "", lg.flow || "", lg.mucus || "",
-                        '"' + syms + '"', '"' + acts + '"', lg.mood || "", '"' + safeNote + '"'
-                    ].join(","));
-                }
-
-                var blob = new Blob([lines.join(nl)], { type: "text/csv;charset=utf-8;" });
-                var url = URL.createObjectURL(blob);
-                var a = document.createElement("a");
-                a.href = url;
-                a.download = "甜心生理期健康報表_" + formatDate(new Date()) + ".csv";
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-            } catch (err) {}
-        });
-
-        document.getElementById("importTriggerBtn").addEventListener("click", function() {
-            document.getElementById("importFile").click();
-        });
-
-        document.getElementById("importFile").addEventListener("change", function(event) {
-            var file = event.target.files && event.target.files[0];
-            if (!file) return;
-            var reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    var imported = JSON.parse(e.target.result);
-                    if (imported && imported.settings && Array.isArray(imported.periodDays)) {
-                        appData.settings = {
-                            calcMode: imported.settings.calcMode || "smart",
-                            cycleLength: Number(imported.settings.cycleLength) || 28,
-                            periodLength: Number(imported.settings.periodLength) || 5,
-                            lutealLength: Number(imported.settings.lutealLength) || 14,
-                            pinCode: imported.settings.pinCode || ""
-                        };
-                        appData.periodDays = imported.periodDays;
-                        appData.logs = imported.logs || {};
-                        saveData();
-                        checkLockOnBoot();
-                        refreshAll();
-                        alert("備份資料已成功還原");
-                    } else {
-                        alert("檔案格式不正確");
-                    }
-                } catch (err) {
-                    alert("讀取檔案失敗");
-                }
-            };
-            reader.readAsText(file);
-            event.target.value = "";
-        });
-    }
-
-    function refreshAll() {
-        var pred = calculatePredictions();
-        evaluateHealthAlerts(pred);
-        updateDashboard(pred);
-        renderCalendar(pred.map);
-        renderLogPanel();
-        renderAnalytics(pred);
-        renderHistoryTable(pred);
-    }
-
-    loadData();
-    bindCoreEvents();
-    bindFileEvents();
-    checkLockOnBoot();
-    renderCareGuide();
-    refreshAll();
-})();
+  }
+  var legacyPin = "";
+  if(raw){
+    try {
+      var result = sanitizeData(JSON.parse(raw));
+      if(result){ appData = result.data; legacyPin = result.legacyPin; }
+    } catch(e){}
+  }
+  bindEvents();
+  activePhase = getPrediction().phase;
+  renderAll();
+  if(appData.security) showLock();
+  else resetAutoLock();
+  if(legacyPin && !appData.security){
+    setPin(legacyPin).then(function(){
+      renderAll();
+      toast("已把舊版明文 PIN 轉為加鹽雜湊保存");
+      showLock();
+    });
+  } else if(fromOldKey){
+    saveData();
+    toast("已讀取舊版紀錄並升級到 Pro 格式");
+  }
+}
+init();
 </script>
 </body>
 </html>
