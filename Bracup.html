@@ -1,135 +1,639 @@
-<!DOCTYPE html>
-<html lang="zh-TW">
+<!doctype html>
+<html lang="zh-Hant-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>專業內衣尺寸專家 - 專屬妳的完美包覆</title>
-    <style>
-        :root { --main-pink: #f48fb1; --deep-pink: #ad1457; --soft-bg: #fff5f8; }
-        body { font-family: "PingFang TC", "Microsoft JhengHei", sans-serif; background-color: var(--soft-bg); display: flex; justify-content: center; padding: 20px; line-height: 1.6; }
-        .card { background: white; padding: 30px; border-radius: 20px; box-shadow: 0 10px 40px rgba(173, 20, 87, 0.1); width: 100%; max-width: 500px; }
-        
-        .header { text-align: center; margin-bottom: 30px; }
-        h2 { color: var(--deep-pink); margin-bottom: 10px; font-size: 24px; }
-        .intro { color: #666; font-size: 14px; text-align: justify; }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>內衣尺寸優化網頁版</title>
+<style>
+:root{
+--bg:#edf0ec; --surface:#fbfcfa; --surface2:#e3eae4; --ink:#21312c; --muted:#5c6d66;
+--line:#c9d4cb; --teal:#14524d; --teal-ink:#0d3d39; --clay:#b85c38; --clay-soft:#f3e2d8;
+--gold:#8a6d1f; --warn-bg:#fdf3d7; --warn-ink:#6b5410; --err:#b3261e; --err-bg:#fdecea;
+--ok-bg:#e2efe4; --radius:16px; --shadow:0 10px 30px rgba(20,60,52,.10);
+}
+@media (prefers-color-scheme: dark){
+:root{
+--bg:#121a17; --surface:#1b2621; --surface2:#24332c; --ink:#e8efe9; --muted:#a7bab0;
+--line:#35473e; --teal:#7fc4b8; --teal-ink:#a8ddd2; --clay:#e09a76; --clay-soft:#3a2b22;
+--gold:#d9bc6a; --warn-bg:#38300f; --warn-ink:#f0d98c; --err:#f2a49e; --err-bg:#3d1d1a;
+--ok-bg:#1e3527; --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{
+margin:0;background:var(--bg);color:var(--ink);
+font-family:"PingFang TC","PingFang SC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+line-height:1.65;font-size:16px;
+padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+.wrap{max-width:1120px;margin:0 auto;padding:20px 16px 56px}
+h1{font-size:clamp(1.55rem,4.5vw,2.3rem);line-height:1.3;margin:0 0 8px;letter-spacing:.01em}
+h2{font-size:1.2rem;margin:0 0 10px}
+h3{font-size:1.02rem;margin:18px 0 6px}
+p{margin:0 0 10px}
+.lede{color:var(--muted);max-width:44em}
+.privacy{display:inline-flex;gap:8px;align-items:center;background:var(--ok-bg);border-radius:999px;
+padding:5px 14px;font-size:.88rem;margin-top:6px}
+.grid{display:grid;gap:18px;margin-top:20px;grid-template-areas:"measure" "result" "prefs" "diag" "learn"}
+@media(min-width:920px){
+.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+grid-template-areas:"measure result" "prefs result" "diag diag" "learn learn";align-items:start}
+#resultCard{position:sticky;top:16px}
+}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+padding:20px;box-shadow:var(--shadow)}
+#measureCard{grid-area:measure}#resultCard{grid-area:result}#prefsCard{grid-area:prefs}
+#diagCard{grid-area:diag}#learnCard{grid-area:learn}
 
-        .input-group { margin-bottom: 20px; }
-        label { display: block; margin-bottom: 8px; font-weight: bold; color: #444; }
-        .input-box { position: relative; }
-        input { width: 100%; padding: 12px; border: 2px solid #fce4ec; border-radius: 12px; box-sizing: border-box; font-size: 16px; outline: none; }
-        input:focus { border-color: var(--main-pink); }
-        .unit { position: absolute; right: 15px; top: 12px; color: #999; }
+/* controls */
+.seg{display:inline-flex;background:var(--surface2);border-radius:999px;padding:4px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;
+padding:8px 18px;border-radius:999px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--teal);color:#fff}
+@media (prefers-color-scheme:dark){.seg button[aria-pressed="true"]{color:#0d201c}}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.toolbar.lbl{font-weight:700;font-size:.92rem;color:var(--muted)}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:520px){.fields{grid-template-columns:1fr}}
+.field label{display:block;font-weight:700;margin-bottom:2px}
+.field.hint{font-size:.85rem;color:var(--muted);margin-bottom:6px}
+.inputbox{position:relative}
+.inputbox input{width:100%;font:inherit;font-size:1.15rem;padding:12px 52px 12px 14px;min-height:52px;
+border:2px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink)}
+.inputbox input:focus{outline:3px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+.inputbox input[aria-invalid="true"]{border-color:var(--err)}
+.inputbox .unit{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:600}
+.ferr{color:var(--err);font-size:.88rem;margin-top:4px;display:none}
+.ferr.show{display:block}
+.profields{margin-top:16px;border-top:1px dashed var(--line);padding-top:16px;display:none}
+.profields.show{display:block}
+.profields.fields{grid-template-columns:1fr 1fr 1fr}
+@media(max-width:720px){.profields.fields{grid-template-columns:1fr 1fr}}
+@media(max-width:460px){.profields.fields{grid-template-columns:1fr}}
+.examples{margin-top:16px;font-size:.9rem;color:var(--muted)}
+.examples button{font:inherit;font-size:.9rem;border:1.5px solid var(--line);background:var(--surface);
+color:var(--teal-ink);border-radius:999px;padding:7px 14px;cursor:pointer;min-height:38px;margin:4px 4px 0 0;font-weight:600}
+.examples button:hover{border-color:var(--teal)}
+fieldset{border:0;margin:0 0 16px;padding:0}
+legend{font-weight:700;margin-bottom:8px;padding:0}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pills label{position:relative;cursor:pointer}
+.pills input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.pills span{display:inline-flex;align-items:center;min-height:42px;padding:8px 16px;border-radius:999px;
+border:1.5px solid var(--line);font-weight:600;font-size:.95rem;background:var(--surface)}
+.pills input:checked+span{background:var(--teal);border-color:var(--teal);color:#fff}
+@media (prefers-color-scheme:dark){.pills input:checked+span{color:#0d201c}}
+.pills input:focus-visible+span{outline:3px solid var(--clay);outline-offset:2px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+a{color:var(--teal-ink);text-underline-offset:3px}
 
-        button { width: 100%; padding: 15px; background: var(--deep-pink); color: white; border: none; border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s; }
-        button:hover { background: #880e4f; transform: translateY(-2px); }
+/* result */
+.empty{color:var(--muted);border:1.5px dashed var(--line);border-radius:12px;padding:18px;text-align:center}
+.primary{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 16px}
+.primary.size{font-size:clamp(2.6rem,9vw,3.6rem);font-weight:800;line-height:1;color:var(--teal-ink);letter-spacing:.01em}
+.primary.what{color:var(--muted);font-weight:600}
+.badge{display:inline-block;border-radius:999px;padding:3px 12px;font-size:.85rem;font-weight:700;background:var(--ok-bg)}
+.badge.boundary{background:var(--warn-bg);color:var(--warn-ink)}
+.conv{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:16px 0}
+@media(min-width:560px){.conv{grid-template-columns:repeat(4,1fr)}}
+.conv div{background:var(--surface2);border-radius:12px;padding:10px 12px;text-align:center}
+.conv.sys{font-size:.8rem;color:var(--muted);font-weight:700;letter-spacing:.04em}
+.conv.val{font-size:1.3rem;font-weight:800}
+.note{font-size:.92rem;color:var(--muted)}
+.warnbox{background:var(--warn-bg);color:var(--warn-ink);border-radius:12px;padding:12px 16px;margin:12px 0;font-size:.95rem}
+ol.tryorder{margin:6px 0;padding-left:1.5em}
+ol.tryorder li{margin-bottom:8px}
+ol.tryorder.sz{font-weight:800;font-size:1.08rem}
+ol.tryorder.why{color:var(--muted);font-size:.92rem;display:block}
+ul.tips{margin:6px 0;padding-left:1.3em}
+ul.tips li{margin-bottom:6px}
+details{border-top:1px solid var(--line);margin-top:14px;padding-top:10px}
+summary{cursor:pointer;font-weight:700;min-height:36px;display:flex;align-items:center}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{font:inherit;font-weight:700;border-radius:12px;padding:12px 20px;min-height:50px;cursor:pointer;
+border:2px solid var(--teal);background:var(--teal);color:#fff}
+@media (prefers-color-scheme:dark){.btn{color:#0d201c}}
+.btn.ghost{background:transparent;color:var(--teal-ink)}
+.copymsg{font-size:.92rem;color:var(--teal-ink);align-self:center;font-weight:600}
 
-        #result-area { margin-top: 30px; display: none; border-top: 1px solid #eee; padding-top: 20px; }
-        .size-box { background: #fffafb; padding: 15px; border-radius: 10px; margin-bottom: 15px; border-left: 5px solid var(--main-pink); }
-        .size-label { font-size: 13px; color: #888; }
-        .size-value { font-size: 26px; color: var(--deep-pink); font-weight: bold; float: right; }
-        
-        .plus-size-tips { background: #fce4ec; color: #ad1457; padding: 15px; border-radius: 10px; font-size: 14px; display: none; margin-top: 20px; }
-        .plus-size-tips b { display: block; margin-bottom: 5px; font-size: 16px; }
-    </style>
+
+/* diagnosis */
+.diaggrid{display:grid;gap:8px;grid-template-columns:1fr}
+@media(min-width:720px){.diaggrid{grid-template-columns:1fr 1fr}}
+.diaggrid label{display:flex;gap:10px;align-items:center;border:1.5px solid var(--line);border-radius:12px;
+padding:10px 14px;cursor:pointer;font-weight:600;min-height:50px}
+.diaggrid input{width:22px;height:22px;accent-color:var(--teal);flex:none}
+.diaggrid label:has(input:checked){border-color:var(--teal);background:var(--surface2)}
+#diagOut{margin-top:14px}
+#diagOut.item{border-top:1px solid var(--line);padding:10px 0}
+#diagOut.item b{display:block}
+.pain{background:var(--clay-soft);border-radius:12px;padding:12px 16px;margin-top:14px}
+
+/* learn */
+.steps{display:grid;gap:14px;grid-template-columns:1fr}
+@media(min-width:720px){.steps{grid-template-columns:1.2fr.8fr}}
+.steps ol{margin:0;padding-left:1.4em}
+.steps li{margin-bottom:8px}
+.diagram{background:var(--surface2);border-radius:12px;padding:14px;text-align:center}
+.diagram figcaption{font-size:.85rem;color:var(--muted);margin-top:6px}
+footer{margin-top:26px;color:var(--muted);font-size:.88rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media print{
+body{background:#fff;color:#000}
+.toolbar,.examples,.actions,#diagCard.diaggrid{display:none!important}
+.card{box-shadow:none;border-color:#999;break-inside:avoid}
+.grid{display:block}.card{margin-bottom:14px}
+a{color:#000}
+}
+</style>
 </head>
 <body>
+<div class="wrap">
+<header>
+<h1>先量兩個數字，找到你的試穿起點</h1>
+<p class="lede">用修正過的台日罩杯邊界計算首選尺寸，並告訴你它有多接近邊界、第二件該試哪個尺寸。尺寸是起點不是判決——最後以實際試穿和品牌自己的公分表為準。</p>
+<span class="privacy">🔒 計算只在你的瀏覽器進行，不上傳、不保存個人資料</span>
+</header>
 
-<div class="card">
-    <div class="header">
-        <h2>每一種身型，都值得被溫柔撐起</h2>
-        <p class="intro">
-            買內衣不該是件壓力大的事。我們專為 <b>A 到 K 罩杯</b> 打造了這套計算系統，
-            無論妳是哪種身型，都能在這裡找到最精準的試穿起點。
-            透過公分制測量，為妳換算不同品牌的版型建議，遇見最完美的支撐與自信。
-        </p>
-    </div>
+<div class="grid">
+<!-- 測量 -->
+<section class="card" id="measureCard" aria-labelledby="measureH">
+<h2 id="measureH">1 · 測量</h2>
+<div class="toolbar">
+<div>
+<span class="lbl" id="modeLbl">模式</span><br>
+<div class="seg" role="group" aria-labelledby="modeLbl">
+<button type="button" id="modeQuick" aria-pressed="true">快速版</button>
+<button type="button" id="modePro" aria-pressed="false">專業版</button>
+</div>
+</div>
+<div>
+<span class="lbl" id="unitLbl">單位</span><br>
+<div class="seg" role="group" aria-labelledby="unitLbl">
+<button type="button" id="unitCm" aria-pressed="true">公分 cm</button>
+<button type="button" id="unitIn" aria-pressed="false">英吋 in</button>
+</div>
+</div>
+</div>
 
-    <div class="input-group">
-        <label>下胸圍 (Underbust)</label>
-        <div class="input-box">
-            <input type="number" id="under" placeholder="測量乳房底部" step="0.1">
-            <span class="unit">cm</span>
-        </div>
-    </div>
+<div class="fields">
+<div class="field">
+<label for="underSnug">貼合下胸圍</label>
+<div class="hint">皮尺繞胸部底部一圈，貼身、水平，正常吐氣後讀數。</div>
+<div class="inputbox"><input id="underSnug" type="number" inputmode="decimal" step="0.1" min="0" placeholder="例如 72" aria-describedby="err-underSnug"><span class="unit" data-unit>cm</span></div>
+<div class="ferr" id="err-underSnug" role="alert"></div>
+</div>
+<div class="field">
+<label for="bustStand">站姿上胸圍</label>
+<div class="hint">皮尺繞過胸部最豐滿處，不要勒緊、不要壓扁。</div>
+<div class="inputbox"><input id="bustStand" type="number" inputmode="decimal" step="0.1" min="0" placeholder="例如 87" aria-describedby="err-bustStand"><span class="unit" data-unit>cm</span></div>
+<div class="ferr" id="err-bustStand" role="alert"></div>
+</div>
+</div>
 
-    <div class="input-group">
-        <label>上胸圍 (Overbust)</label>
-        <div class="input-box">
-            <input type="number" id="over" placeholder="測量乳頭最高點" step="0.1">
-            <span class="unit">cm</span>
-        </div>
-    </div>
+<div class="profields" id="proFields">
+<p class="note">專業版多量五個數字，幫忙判斷站姿是否低估容積、下圍能不能選小一級。填不全也沒關係，填了的才會納入提示。</p>
+<h3>下胸圍三種鬆緊</h3>
+<div class="fields">
+<div class="field">
+<label for="underLoose">放鬆下胸圍</label>
+<div class="hint">皮尺剛貼到皮膚、不施壓。</div>
+<div class="inputbox"><input id="underLoose" type="number" inputmode="decimal" step="0.1" min="0" aria-describedby="err-underLoose"><span class="unit" data-unit>cm</span></div>
+<div class="ferr" id="err-underLoose" role="alert"></div>
+</div>
+<div class="field">
+<label for="underTight">拉緊下胸圍</label>
+<div class="hint">吐氣後拉到最緊但不痛。</div>
+<div class="inputbox"><input id="underTight" type="number" inputmode="decimal" step="0.1" min="0" aria-describedby="err-underTight"><span class="unit" data-unit>cm</span></div>
+<div class="ferr" id="err-underTight" role="alert"></div>
+</div>
+</div>
+<h3>上胸圍三種姿勢</h3>
+<div class="fields">
+<div class="field">
+<label for="bustLean">前傾 90° 上胸圍</label>
+<div class="hint">上身前傾與地面平行，皮尺繞最豐滿處。</div>
+<div class="inputbox"><input id="bustLean" type="number" inputmode="decimal" step="0.1" min="0" aria-describedby="err-bustLean"><span class="unit" data-unit>cm</span></div>
+<div class="ferr" id="err-bustLean" role="alert"></div>
+</div>
+<div class="field">
+<label for="bustLie">平躺上胸圍</label>
+<div class="hint">平躺放鬆，皮尺繞最豐滿處。</div>
+<div class="inputbox"><input id="bustLie" type="number" inputmode="decimal" step="0.1" min="0" aria-describedby="err-bustLie"><span class="unit" data-unit>cm</span></div>
+<div class="ferr" id="err-bustLie" role="alert"></div>
+</div>
+</div>
+</div>
 
-    <button onclick="calculate()">獲取專屬試穿建議</button>
+<div class="examples">
+沒有皮尺？先用範例看看結果怎麼讀（公分）：
+<button type="button" data-ex="72,80">下圍72／上圍80（差8）</button>
+<button type="button" data-ex="72,83">下圍72／上圍83（差11）</button>
+<button type="button" data-ex="75,95">下圍75／上圍95（差20）</button>
+</div>
+</section>
 
-    <div id="result-area">
-        <div class="size-box">
-            <span class="size-label">台日標準尺碼</span>
-            <span class="size-value" id="res-std">-</span>
-        </div>
-        <div class="size-box">
-            <span class="size-label">英美歐美尺碼</span>
-            <span class="size-value" id="res-us">-</span>
-        </div>
-        <div class="size-box">
-            <span class="size-label">日系品牌建議</span>
-            <span class="size-value" id="res-jp">-</span>
-        </div>
+<!-- 結果 -->
+<section class="card" id="resultCard" aria-labelledby="resultH">
+<h2 id="resultH">2 · 你的試穿起點</h2>
+<div id="resultBody">
+<div class="empty">輸入貼合下胸圍與站姿上胸圍後，這裡會即時顯示首選尺寸、邊界提醒與聰明試穿順序。</div>
+</div>
+<p class="sr" id="resultLive" aria-live="polite"></p>
+</section>
 
-        <div id="plus-tips" class="plus-size-tips">
-            <b>🌸 豐滿女孩選購重點：</b>
-            1. 建議選擇「寬肩帶」分散壓力，減輕肩膀負擔。<br>
-            2. 「高脅邊」設計能更穩固地包覆副乳，維持胸型集中。<br>
-            3. 試穿時，請務必將兩側肉肉完整撥入罩杯內。
-        </div>
-    </div>
+<!-- 偏好 -->
+<section class="card" id="prefsCard" aria-labelledby="prefsH">
+<h2 id="prefsH">3 · 你的需求（影響款式建議）</h2>
+<fieldset>
+<legend>主要用途</legend>
+<div class="pills" id="purposePills">
+<label><input type="radio" name="purpose" value="daily" checked><span>日常</span></label>
+<label><input type="radio" name="purpose" value="pushup"><span>集中托高</span></label>
+<label><input type="radio" name="purpose" value="wireless"><span>無鋼圈・敏感肌</span></label>
+<label><input type="radio" name="purpose" value="sport"><span>運動</span></label>
+<label><input type="radio" name="purpose" value="strapless"><span>平口</span></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>胸型自述（選最接近的）</legend>
+<div class="pills" id="shapePills">
+<label><input type="radio" name="shape" value="average" checked><span>平均</span></label>
+<label><input type="radio" name="shape" value="upperEmpty"><span>上胸空</span></label>
+<label><input type="radio" name="shape" value="upperFull"><span>上胸豐滿</span></label>
+<label><input type="radio" name="shape" value="wide"><span>寬胸距</span></label>
+<label><input type="radio" name="shape" value="close"><span>近胸距</span></label>
+<label><input type="radio" name="shape" value="asym"><span>左右不對稱</span></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>下圍喜好</legend>
+<div class="pills" id="bandPrefPills">
+<label><input type="radio" name="bandpref" value="balanced" checked><span>平衡就好</span></label>
+<label><input type="radio" name="bandpref" value="firm"><span>喜歡穩固支撐</span></label>
+<label><input type="radio" name="bandpref" value="comfy"><span>怕勒、舒適優先</span></label>
+</div>
+</fieldset>
+<fieldset>
+<legend>想買的版型</legend>
+<div class="pills" id="fitPills">
+<label><input type="radio" name="fit" value="standard" checked><span>台日標準版</span></label>
+<label><input type="radio" name="fit" value="shallow"><span>日系淺杯／厚襯墊</span></label>
+<label><input type="radio" name="fit" value="deep"><span>歐美深杯</span></label>
+<label><input type="radio" name="fit" value="unsure"><span>不確定</span></label>
+</div>
+</fieldset>
+</section>
+
+
+<!-- 診斷 -->
+<section class="card" id="diagCard" aria-labelledby="diagH">
+<h2 id="diagH">試穿診斷：現在這件哪裡不對？</h2>
+<p class="note">勾選你遇到的狀況，下面會逐項給下一步。先把胸部完整撥入罩杯、肩帶調到不勒不滑，再判斷。</p>
+<div class="diaggrid" id="diagGrid">
+<label><input type="checkbox" value="rideup">下圍往上滑、背帶跑高</label>
+<label><input type="checkbox" value="tight">下圍太勒、呼吸不順</label>
+<label><input type="checkbox" value="spill">溢杯、杯緣壓肉</label>
+<label><input type="checkbox" value="gap">空杯、杯面皺摺</label>
+<label><input type="checkbox" value="wirepain">鋼圈壓痛（腋下或肋骨）</label>
+<label><input type="checkbox" value="gore">雞心浮起、不貼胸骨</label>
+<label><input type="checkbox" value="straptight">肩帶勒肩膀</label>
+<label><input type="checkbox" value="strapslip">肩帶一直滑落</label>
+</div>
+<div id="diagOut" aria-live="polite"></div>
+<div class="pain"><strong>疼痛不是正常磨合。</strong>試穿時出現壓痛、麻、呼吸受限，請直接換尺寸或款式，不要忍耐「穿久就鬆」。若疼痛持續或有皮膚、乳房不適，請就醫評估——這裡的建議是選購參考，不是醫療診斷。</div>
+</section>
+
+<!-- 教學 -->
+<section class="card" id="learnCard" aria-labelledby="learnH">
+<h2 id="learnH">測量小抄</h2>
+<div class="steps">
+<ol>
+<li><strong>準備：</strong>穿薄、無襯墊的內衣或不穿；皮尺保持水平，不要扭轉。</li>
+<li><strong>下胸圍：</strong>繞胸部底部（乳房下緣）一圈，貼身但不勒進皮膚，正常吐氣後讀數。</li>
+<li><strong>上胸圍：</strong>繞過胸部最豐滿處（約乳頭高度），皮尺放鬆貼合，不要壓扁胸型。</li>
+<li><strong>量兩次：</strong>兩個數字各量兩次，差超過 1 cm 就量第三次，取中間值。</li>
+<li><strong>避開誤差：</strong>生理期前胸部可能脹大；剛吃飽、姿勢駝背也會影響讀數，盡量在放鬆站直時量。</li>
+</ol>
+<figure class="diagram">
+<svg viewBox="0 0 220 190" width="200" height="173" role="img" aria-label="示意圖：上胸圍量最豐滿處，下胸圍量胸部底部">
+<path d="M70 18 C60 60 52 96 58 150 L162 150 C168 96 160 60 150 18" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M58 86 C78 70 96 70 110 84 C124 70 142 70 162 86" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round"/>
+<line x1="34" y1="80" x2="186" y2="80" stroke="var(--clay)" stroke-width="2.5" stroke-dasharray="6 4"/>
+<line x1="34" y1="112" x2="186" y2="112" stroke="var(--teal)" stroke-width="2.5" stroke-dasharray="6 4"/>
+<text x="110" y="70" text-anchor="middle" font-size="13" font-weight="700" fill="var(--clay)">上胸圍（最豐滿處）</text>
+<text x="110" y="134" text-anchor="middle" font-size="13" font-weight="700" fill="var(--teal-ink)">下胸圍（胸部底部）</text>
+</svg>
+<figcaption>兩條皮尺都要保持水平，背後不要往上跑。</figcaption>
+</figure>
+</div>
+<details>
+<summary>這個計算怎麼來的？（判定依據）</summary>
+<ul class="tips">
+<li><strong>下圍：</strong>貼合下胸圍就近歸入 65／70／75…（每 5 cm 一級）。落在兩級中間附近時，會提醒你把另一級的姐妹尺寸一起試。</li>
+<li><strong>罩杯：</strong>台日標準以差值「中心」判定——AA 約 7.5 cm、A 約 10 cm、B 約 12.5 cm、C 約 15 cm，之後每 2.5 cm 一級；邊界在 8.75、11.25、13.75…。所以差值 8 cm 是接近邊界的 AA（不是 A），差值 11 cm 是接近邊界的 A（不是 B）。</li>
+<li><strong>國際換算：</strong>下圍 75 對應 UK／US 34、EU 75、FR／ES 90（FR 下圍通常是 EU＋15）。罩杯字母在 D 之後各國分歧，不能直接沿用：台日 75E 是 UK／US 34DD，台日 75F 是 UK 34E、US 34DDD。這是標籤換算，各品牌版型仍不同，品牌自己的公分表優先。</li>
+<li><strong>姐妹尺寸：</strong>下圍小一級＋罩杯大一級（或反之），罩杯容積相近。下圍太鬆但罩杯剛好時，往小下圍的姐妹尺寸走。</li>
+<li><strong>日系淺杯／厚襯墊：</strong>罩杯 +1 只是版型備選，不是正式換算；先試基礎尺寸，溢杯或壓肉再換大一杯。</li>
+<li><strong>信心標示：</strong>依測量值離邊界的距離與專業版姿勢差距判斷，只分「穩定／接近邊界」，不宣稱未驗證的準確率。</li>
+</ul>
+</details>
+</section>
+</div>
+
+<footer>
+<p>隱私：所有計算都在你的瀏覽器本機完成，這個靜態網頁不會把測量資料送到伺服器，也不會保存。列印時可用瀏覽器或裝置的列印功能，版面已做列印友善處理。</p>
+<p>尺寸換算為標籤對照參考；不同品牌、系列的版型與彈性差異很大，下單前請對照該品牌該款的公分尺寸表。</p>
+</footer>
 </div>
 
 <script>
-function calculate() {
-    const u = parseFloat(document.getElementById('under').value);
-    const o = parseFloat(document.getElementById('over').value);
-    
-    if (!u || !o || o <= u) {
-        alert("請輸入正確的測量數值喔！");
-        return;
-    }
+(function(){
+"use strict";
+var JP_CUPS=["AA","A","B","C","D","E","F","G","H","I","J","K","L","M","N"];
+var UK_CUPS=["AA","A","B","C","D","DD","E","F","FF","G","GG","H","HH","J","JJ"];
+var US_CUPS=["AA","A","B","C","D","DD","DDD","G","H","I","J","K","L","M","N"];
+var INPUTS=["underSnug","bustStand","underLoose","underTight","bustLean","bustLie"];
+var state={unit:"cm",mode:"quick",last:null};
 
-    const diff = o - u;
-    const cups = ["AA", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K"];
-    
-    // 基礎邏輯
-    let bandCM = Math.round(u / 5) * 5;
-    const inchMap = { 65:30, 70:32, 75:34, 80:36, 85:38, 90:40, 95:42, 100:44, 105:46, 110:48 };
-    let bandInch = inchMap[bandCM] || Math.round(u / 2.54 / 2) * 2;
-
-    function getCup(d) {
-        if (d < 7.5) return "AA";
-        let idx = Math.floor((d - 7.5) / 2.5);
-        if (idx >= cups.length) idx = cups.length - 1;
-        return cups[idx + 1] || "K";
-    }
-
-    const stdCup = getCup(diff);
-    const currentIdx = cups.indexOf(stdCup);
-    const jpCup = (currentIdx < cups.length - 1) ? cups[currentIdx + 1] : "K";
-
-    // 渲染
-    document.getElementById('res-std').innerText = bandCM + stdCup;
-    document.getElementById('res-us').innerText = bandInch + stdCup;
-    document.getElementById('res-jp').innerText = bandCM + jpCup;
-    
-    document.getElementById('result-area').style.display = 'block';
-
-    // 大尺碼智慧偵測 (G 罩杯及以上顯示提醒)
-    const plusTips = document.getElementById('plus-tips');
-    if (currentIdx >= cups.indexOf("G")) {
-        plusTips.style.display = 'block';
-    } else {
-        plusTips.style.display = 'none';
-    }
+function $(id){return document.getElementById(id);}
+function radioVal(name){var el=document.querySelector('input[name="'+name+'"]:checked');return el?el.value:"";}
+function fmt(n,d){return n.toFixed(d===undefined?1:d).replace(/\.0$/,"");}
+function cupIdxFromDiff(diff){var i=Math.round((diff-7.5)/2.5);return Math.max(0,Math.min(JP_CUPS.length-1,i));}
+function sizeStr(band,cupIdx){return band+JP_CUPS[cupIdx];}
+function bandInch(band){return Math.round(30+(band-65)*0.4);}
+function convert(band,cupIdx){
+return {
+uk: bandInch(band)+UK_CUPS[cupIdx],
+us: bandInch(band)+US_CUPS[cupIdx],
+eu: band+JP_CUPS[cupIdx],
+fr: (band+15)+JP_CUPS[cupIdx]
+};
 }
-</script>
+function readCm(id){
+var v=parseFloat($(id).value);
+if(isNaN(v))return null;
+return state.unit==="in"?v*2.54:v;
+}
+function setErr(id,msg){
+var e=$("err-"+id),input=$(id);
+if(msg){e.textContent=msg;e.classList.add("show");input.setAttribute("aria-invalid","true");}
+else{e.textContent="";e.classList.remove("show");input.removeAttribute("aria-invalid");}
+}
 
+function validate(){
+var errs={},vals={};
+INPUTS.forEach(function(id){vals[id]=readCm(id);setErr(id,"");});
+var under=vals.underSnug,bust=vals.bustStand;
+if(under!==null&&(under<45||under>150)){errs.underSnug="這個下胸圍看起來不太尋常，請確認單位與皮尺位置（常見約 55–120 cm）。";}
+if(bust!==null&&(bust<50||bust>190)){errs.bustStand="這個上胸圍看起來不太尋常，請確認單位與皮尺位置。";}
+if(under!==null&&bust!==null&&!errs.underSnug&&!errs.bustStand){
+if(bust<=under){errs.bustStand="上胸圍小於或等於下胸圍——是不是兩個數字填反了？上胸圍要量最豐滿處，通常比下胸圍大。";}
+else if(bust-under>42){errs.bustStand="上下圍差超過 42 cm，超出常見罩杯範圍，請再量一次確認。";}
+}
+["underLoose","underTight"].forEach(function(id){
+if(vals[id]!==null&&(vals[id]<45||vals[id]>150))errs[id]="數值看起來不太尋常，請確認單位。";
+});
+["bustLean","bustLie"].forEach(function(id){
+if(vals[id]!==null&&(vals[id]<50||vals[id]>190))errs[id]="數值看起來不太尋常，請確認單位。";
+});
+if(vals.underLoose!==null&&under!==null&&vals.underLoose<under-0.5&&!errs.underLoose)
+errs.underLoose="放鬆值比貼合值還小，順序可能量反了；放鬆應 ≥ 貼合 ≥ 拉緊。";
+if(vals.underTight!==null&&under!==null&&vals.underTight>under+0.5&&!errs.underTight)
+errs.underTight="拉緊值比貼合值還大，順序可能量反了；放鬆應 ≥ 貼合 ≥ 拉緊。";
+Object.keys(errs).forEach(function(id){setErr(id,errs[id]);});
+return {vals:vals,hasErr:Object.keys(errs).length>0};
+}
+
+var PURPOSE_TIPS={
+daily:"日常款先看包覆與穩定：3/4 罩或全罩、脅邊有一定高度，撥入後不溢不空就是好起點。",
+pushup:"集中托高選下厚上薄或側推剪裁；襯墊會佔杯內空間，若溢杯或壓肉，把罩杯 +1 一起試。低雞心款集中感較強，但近胸距或上胸豐滿者要留意溢杯。",
+wireless:"無鋼圈／敏感肌選寬下圍帶、柔軟包邊與透氣布料；支撐主要來自下圍帶，下圍不要選太鬆，否則肩帶會代償勒肩。合併尺寸請用基礎尺寸對照該款表。",
+sport:"運動款分低／中／高衝擊：跑跳選高衝擊、包覆式＋壓縮或獨立罩杯設計。下圍要穩固但能深呼吸，試穿時原地跳幾下確認不位移、不磨擦。",
+strapless:"平口款全靠下圍與防滑帶支撐，下圍合身最關鍵；若介於兩級之間，優先試較小下圍的姐妹尺寸，並確認抬手、彎腰不下滑。罩杯太淺容易空杯，可試半罩或深一點的杯型。"
+};
+var SHAPE_TIPS={
+average:"胸型平均，標準 3/4 罩通常是好起點。",
+upperEmpty:"上胸空容易在杯緣上方空杯：選上緣有彈性蕾絲、半罩或下厚上薄款；若空杯明顯，先換杯型再考慮小一杯，不要直接縮罩杯造成溢杯。",
+upperFull:"上胸豐滿容易溢杯：選全罩、杯緣彈性好或深杯款；溢杯時先試大一杯，而不是放大下圍。",
+wide:"寬胸距選雞心較寬、鋼圈開口較寬的款式，肩帶位置偏外也較舒服；集中款可能拉扯不適。",
+close:"近胸距選低雞心、窄鋼圈開口的款式，避免雞心壓到胸骨或兩杯互相擠壓。",
+asym:"左右不對稱以較大邊為準選尺寸，較小邊用可拆襯墊或調整肩帶補足；差異明顯時選彈性杯面較能包容。"
+};
+
+function compute(){
+var v=validate();
+var body=$("resultBody");
+if(v.vals.underSnug===null||v.vals.bustStand===null){
+state.last=null;
+body.innerHTML='<div class="empty">輸入貼合下胸圍與站姿上胸圍後，這裡會即時顯示首選尺寸、邊界提醒與聰明試穿順序。</div>';
+$("resultLive").textContent="";
+return;
+}
+if(v.hasErr){
+state.last=null;
+body.innerHTML='<div class="empty">有欄位需要確認（見紅字提示），修正後會自動重新計算。</div>';
+$("resultLive").textContent="輸入有誤，請查看欄位提示。";
+return;
+}
+var under=v.vals.underSnug,bust=v.vals.bustStand,diff=bust-under;
+var band=Math.max(55,Math.min(130,Math.round(under/5)*5));
+var cup=cupIdxFromDiff(diff);
+var primary=sizeStr(band,cup);
+var conv=convert(band,cup);
+
+// 邊界判定
+var bandBoundaryDist=2.5-Math.abs(under-band); // 距下圍分界
+var bandNear=bandBoundaryDist<=0.8;
+var altBand=under>=band?band+5:band-5;
+var cupCenter=7.5+cup*2.5;
+var cupBoundaryDist=1.25-Math.abs(diff-cupCenter); // 距罩杯邊界
+var cupNear=cupBoundaryDist<=0.75;
+var altCup=diff>=cupCenter?cup+1:cup-1;
+var belowAA=diff<6.25;
+
+// 專業版訊號
+var proNotes=[],leanGap=null,compress=null;
+if(state.mode==="pro"){
+if(v.vals.bustLean!==null){
+leanGap=v.vals.bustLean-bust;
+if(leanGap>=2.5)proNotes.push("前傾上胸圍比站姿大 "+fmt(leanGap)+" cm，站姿可能低估了罩杯容積——把大一杯列入優先試穿。");
+else if(leanGap<=-2.5)proNotes.push("前傾值明顯小於站姿，請確認前傾時皮尺有繞過最豐滿處、沒有滑落。");
+}
+if(v.vals.bustLie!==null&&v.vals.bustLean!==null){
+var lieDiff=v.vals.bustLie-under;
+if(Math.abs(lieDiff-diff)>=2.5)proNotes.push("平躺差值與站姿差值相差 "+fmt(Math.abs(lieDiff-diff))+" cm，胸型受姿勢影響較大，試穿時以撥入後不溢不空為準，邊界尺寸多試一件。");
+}
+if(v.vals.underLoose!==null&&v.vals.underTight!==null){
+compress=v.vals.underLoose-v.vals.underTight;
+if(compress>=4)proNotes.push("下圍可壓縮量約 "+fmt(compress)+" cm（放鬆−拉緊），肋骨周圍組織較有彈性；若下圍介於兩級，較小一級通常較能穩固支撐，但不應痛或呼吸受限。");
+else if(compress<=1.5)proNotes.push("下圍可壓縮量只有約 "+fmt(compress)+" cm，肋骨較不耐壓；若介於兩級，不要硬擠小一級，優先舒適與呼吸。");
+else proNotes.push("下圍可壓縮量約 "+fmt(compress)+" cm，屬中間範圍，下圍選擇以試穿穩定度為準。");
+}
+}
+
+var boundary=(bandNear||cupNear||(leanGap!==null&&leanGap>=2.5));
+var confidence=boundary?"接近邊界——建議多試一件":"測量位置穩定";
+
+// 試穿順序
+var order=[],seen={};
+function push(sz,why){if(sz&&!seen[sz]){seen[sz]=1;order.push({sz:sz,why:why});}}
+push(primary,"首選：下圍 "+band+"、差值 "+fmt(diff)+" cm 對應 "+JP_CUPS[cup]+" 罩杯。");
+var fit=radioVal("fit"),bandpref=radioVal("bandpref");
+if(cupNear&&altCup>=0&&altCup<JP_CUPS.length)
+push(sizeStr(band,altCup),"差值 "+fmt(diff)+" cm 距 "+JP_CUPS[cup]+"／"+JP_CUPS[altCup]+" 邊界（"+fmt(Math.min(cupCenter,7.5+altCup*2.5)+1.25)+" cm）只有 "+fmt(cupBoundaryDist)+" cm，兩杯都試，以不溢不空為準。");
+if(leanGap!==null&&leanGap>=2.5&&cup+1<JP_CUPS.length)
+push(sizeStr(band,cup+1),"專業版提示：前傾差距顯示容積可能被站姿低估。");
+if(bandNear){
+var sisterCup=altBand>band?cup-1:cup+1;
+if(sisterCup>=0&&sisterCup<JP_CUPS.length)
+push(sizeStr(altBand,sisterCup),"下圍 "+fmt(under)+" cm 接近 "+Math.min(band,altBand)+"／"+Math.max(band,altBand)+" 分界；這是姐妹尺寸，容積相近、下圍鬆緊不同。");
+}
+if(fit==="shallow"&&cup+1<JP_CUPS.length)
+push(sizeStr(band,cup+1),"日系淺杯／厚襯墊版型備選：襯墊佔用杯內空間，溢杯或壓肉時換這一件。這是版型備選，不是正式換算。");
+// 姐妹尺寸（一般）
+var sisDown=cup+1<JP_CUPS.length?sizeStr(band-5,cup+1):null;
+var sisUp=cup-1>=0?sizeStr(band+5,cup-1):null;
+if(bandpref==="firm")push(sisDown,"姐妹尺寸：下圍小一級、罩杯大一級，容積相近、支撐較穩固（符合你的下圍喜好）。");
+else if(bandpref==="comfy")push(sisUp,"姐妹尺寸：下圍大一級、罩杯小一級，容積相近、較不勒（符合你的下圍喜好）。");
+else{push(sisDown,"姐妹尺寸：下圍太鬆但罩杯剛好時試這件。");push(sisUp,"姐妹尺寸：下圍太勒但罩杯剛好時試這件。");}
+
+var warnings=[];
+if(bandNear)warnings.push("下圍接近分界（"+fmt(under)+" cm，距分界 "+fmt(bandBoundaryDist)+" cm）："+band+" 與 "+altBand+" 都可能，試穿時看下圍是否水平、不上滑。");
+if(cupNear&&altCup>=0&&altCup<JP_CUPS.length)warnings.push("罩杯接近邊界：差值 "+fmt(diff)+" cm 在 "+JP_CUPS[cup]+" 中心（"+fmt(cupCenter)+" cm）與邊界之間，"+JP_CUPS[cup]+" 和 "+JP_CUPS[altCup]+" 都值得試。");
+if(belowAA)warnings.push("差值小於 AA 中心（7.5 cm）較多：先試 "+primary+"，若空杯明顯，找有 AA／AAA 或淺杯、三角杯款式，並對照品牌公分表。");
+if(cup>=7)warnings.push("罩杯較大：優先寬肩帶、高脅邊、背片較寬的款式分散壓力；小下圍大罩杯更要確認下圍支撐，不要只靠肩帶吊。");
+
+var purpose=radioVal("purpose"),shape=radioVal("shape");
+var styleTips=[PURPOSE_TIPS[purpose],SHAPE_TIPS[shape]];
+if(fit==="deep")styleTips.push("歐美深杯不自動加減碼：用 UK／US 換算標籤試穿；若杯面空，先換淺一點的杯型，再考慮小一杯。");
+if(fit==="unsure")styleTips.push("版型不確定時，先以台日標準版試首選尺寸，再依溢杯／空杯決定往哪個方向調整。");
+if(bandpref==="comfy"&&!bandNear)styleTips.push("你偏好不勒：下圍喜好不會推翻測量結果，但可選寬下圍帶、軟包邊款式；若仍勒，再試姐妹尺寸 "+(sisUp||"")+"。");
+if(bandpref==="firm"&&!bandNear)styleTips.push("你偏好穩固：新內衣先扣最外排釦，穿鬆後再往內扣；下圍能拉離身體約兩指寬是常見參考。");
+
+var html="";
+html+='<div class="primary"><span class="size">'+primary+'</span><span class="what">台日首選尺寸</span><span class="badge'+(boundary?" boundary":"")+'">'+confidence+'</span></div>';
+html+='<p class="note">貼合下胸圍 '+fmt(under)+' cm → 下圍 '+band+'；上下圍差 '+fmt(diff)+' cm → '+JP_CUPS[cup]+' 罩杯（中心約 '+fmt(cupCenter)+' cm）。</p>';
+html+='<div class="conv" aria-label="國際尺寸換算">'
++'<div><div class="sys">UK 英國</div><div class="val">'+conv.uk+'</div></div>'
++'<div><div class="sys">US 美國</div><div class="val">'+conv.us+'</div></div>'
++'<div><div class="sys">EU 歐洲</div><div class="val">'+conv.eu+'</div></div>'
++'<div><div class="sys">FR／ES 法西</div><div class="val">'+conv.fr+'</div></div></div>';
+html+='<p class="note">標籤換算參考：D 之後各國字母分歧（例：台日 75E＝UK／US 34DD；75F＝UK 34E、US 34DDD），FR 下圍通常為 EU＋15。品牌自己的公分表優先。</p>';
+warnings.forEach(function(w){html+='<div class="warnbox">⚠ '+w+'</div>';});
+proNotes.forEach(function(n){html+='<div class="warnbox">專業版提示：'+n+'</div>';});
+html+='<h3>聰明試穿順序</h3><ol class="tryorder">';
+order.forEach(function(o){html+='<li><span class="sz">'+o.sz+'</span><span class="why">'+o.why+'</span></li>';});
+html+='</ol>';
+html+='<h3>款式建議</h3><ul class="tips">';
+styleTips.forEach(function(t){if(t)html+='<li>'+t+'</li>';});
+html+='</ul>';
+html+='<details><summary>計算說明</summary><ul class="tips">'
++'<li>下圍：'+fmt(under)+' cm 就近歸入 '+band+'（每 5 cm 一級，距分界 '+fmt(bandBoundaryDist)+' cm）。</li>'
++'<li>罩杯：差值 '+fmt(diff)+' cm 以中心判定（AA 7.5、A 10、B 12.5、C 15，之後每 2.5 cm 一級；邊界 8.75、11.25、13.75…），落在 '+JP_CUPS[cup]+'，距邊界 '+fmt(cupBoundaryDist)+' cm。</li>'
++'<li>姐妹尺寸：'+(sisDown||"—")+' 與 '+(sisUp||"—")+' 與 '+primary+' 容積相近。</li>'
++'<li>信心標示只看離邊界的距離與姿勢差距，不宣稱未驗證的準確率。</li></ul></details>';
+html+='<div class="actions"><button type="button" class="btn" id="copyBtn">一鍵複製購物摘要</button><span class="copymsg" id="copyMsg" aria-live="polite"></span></div>';
+body.innerHTML=html;
+$("resultLive").textContent="首選尺寸 "+primary+"，"+confidence+"。UK "+conv.uk+"，US "+conv.us+"。";
+
+state.last={primary:primary,conv:conv,under:under,bust:bust,diff:diff,confidence:confidence,
+order:order,styleTips:styleTips};
+$("copyBtn").addEventListener("click",copySummary);
+}
+
+function copySummary(){
+if(!state.last)return;
+var s=state.last;
+var lines=[
+"",
+"測量：貼合下胸圍 "+fmt(s.under)+" cm／站姿上胸圍 "+fmt(s.bust)+" cm（差 "+fmt(s.diff)+" cm）",
+"首選尺寸（台日）："+s.primary+"（"+s.confidence+"）",
+"國際換算：UK "+s.conv.uk+"／US "+s.conv.us+"／EU "+s.conv.eu+"／FR·ES "+s.conv.fr,
+"試穿順序："+s.order.map(function(o){return o.sz;}).join(" → "),
+"提醒：標籤換算僅供參考，品牌公分表優先；疼痛不是正常磨合。"
+];
+var text=lines.join("\n");
+function done(ok){var m=$("copyMsg");if(m)m.textContent=ok?"已複製，貼到備忘錄或購物清單即可。":"複製失敗，請長按選取結果文字手動複製。";}
+if(navigator.clipboard&&navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(function(){done(true);},function(){fallback();});
+}else fallback();
+function fallback(){
+var ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+document.body.appendChild(ta);ta.select();
+try{done(document.execCommand("copy"));}catch(e){done(false);}
+document.body.removeChild(ta);
+}
+}
+
+/* 診斷 */
+var DIAG={
+rideup:["下圍上滑","下圍太鬆或罩杯太小把下圍往上推。先試小一級下圍的姐妹尺寸（罩杯 +1）；若同時溢杯，先加大罩杯。肩帶不要調太緊來硬拉。"],
+tight:["下圍太勒","先確認扣在最外排、罩杯沒有太小（罩杯太小也會勒）。仍勒就試大一級下圍的姐妹尺寸（罩杯 −1），或選寬下圍帶、彈性較好的款式。呼吸受限或疼痛請直接換，不要忍。"],
+spill:["溢杯壓肉","罩杯容積不足或杯型太淺。先試同下圍大一杯；厚襯墊款尤其常見。若只有上緣壓肉，換上緣彈性蕾絲或全罩款。"],
+gap:["空杯皺摺","先撥入並確認肩帶長度。仍空：可能是杯型太深（換淺杯／半罩／上緣彈性款）或罩杯太大（試小一杯）。上胸空的人先換杯型，不要急著縮尺寸。"],
+wirepain:["鋼圈壓痛","鋼圈寬度或形狀不合：腋下痛多半鋼圈太窄或太高，肋骨痛可能是下圍太緊或鋼圈太硬。換寬鋼圈／軟鋼圈／無鋼圈款，並檢查罩杯是否太小。疼痛不是磨合，持續疼痛請停穿並就醫評估。"],
+gore:["雞心浮起","通常罩杯太小或杯型太淺，胸部把雞心推離胸骨。試大一杯或深杯款；近胸距選低雞心款。無鋼圈款雞心不一定貼合，以包覆穩定為準。"],
+straptight:["肩帶勒肩","多半下圍支撐不足，重量全壓肩膀。先檢查下圍是否太鬆（試小一級姐妹尺寸）、罩杯是否足夠，再選寬肩帶。不要只把肩帶放長，那會讓下圍更不穩。"],
+strapslip:["肩帶滑落","先調短肩帶；仍滑可能是肩寬較窄或肩帶位置太外，選肩帶偏內、U 型背或可交叉肩帶的款式。下圍太鬆也會讓整件移位，一併檢查。"]
+};
+function renderDiag(){
+var checked=Array.prototype.slice.call(document.querySelectorAll('#diagGrid input:checked'));
+var out=$("diagOut");
+if(!checked.length){out.innerHTML="";return;}
+out.innerHTML=checked.map(function(c){
+var d=DIAG[c.value];
+return '<div class="item"><b>'+d[0]+'——下一步</b>'+d[1]+'</div>';
+}).join("");
+}
+
+/* 事件 */
+INPUTS.forEach(function(id){$(id).addEventListener("input",compute);});
+document.querySelectorAll('input[name="purpose"],input[name="shape"],input[name="bandpref"],input[name="fit"]')
+.forEach(function(el){el.addEventListener("change",compute);});
+document.querySelectorAll('#diagGrid input').forEach(function(el){el.addEventListener("change",renderDiag);});
+
+function setMode(mode){
+state.mode=mode;
+$("modeQuick").setAttribute("aria-pressed",mode==="quick"?"true":"false");
+$("modePro").setAttribute("aria-pressed",mode==="pro"?"true":"false");
+$("proFields").classList.toggle("show",mode==="pro");
+compute();
+}
+$("modeQuick").addEventListener("click",function(){setMode("quick");});
+$("modePro").addEventListener("click",function(){setMode("pro");});
+
+function setUnit(unit){
+if(unit===state.unit)return;
+INPUTS.forEach(function(id){
+var v=parseFloat($(id).value);
+if(!isNaN(v))$(id).value=fmt(unit==="in"?v/2.54:v*2.54);
+});
+state.unit=unit;
+$("unitCm").setAttribute("aria-pressed",unit==="cm"?"true":"false");
+$("unitIn").setAttribute("aria-pressed",unit==="in"?"true":"false");
+document.querySelectorAll("[data-unit]").forEach(function(el){el.textContent=unit;});
+compute();
+}
+$("unitCm").addEventListener("click",function(){setUnit("cm");});
+$("unitIn").addEventListener("click",function(){setUnit("in");});
+
+document.querySelectorAll("[data-ex]").forEach(function(btn){
+btn.addEventListener("click",function(){
+var parts=btn.getAttribute("data-ex").split(",");
+if(state.unit!=="cm")setUnit("cm");
+$("underSnug").value=parts[0];$("bustStand").value=parts[1];
+compute();
+$("resultCard").scrollIntoView({behavior:"smooth",block:"start"});
+});
+});
+
+compute();
+})();
+</script>
 </body>
 </html>
