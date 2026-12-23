@@ -2,837 +2,1141 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
 <title>千年未來科技與星際戰場 AI 角色與 MV 生成器</title>
-
 <style>
 :root{
-  --pink:#16d9e8;
-  --pink2:#8c7bff;
-  --bg:#071321;
-  --line:#214b68;
-  --ink:#d9f6ff;
-  --dark:#030914;
-  --accent:#32e6ff;
+  --cyan:#16d9e8; --violet:#8c7bff; --bg:#071321; --line:#24516c;
+  --ink:#d9f6ff; --muted:#9fc9da; --panel:#0d2033; --field:#071727;
 }
 *{box-sizing:border-box}
-
+html{-webkit-text-size-adjust:100%}
 body{
-  margin:0;
-  font-family:"Microsoft JhengHei","Noto Sans TC",Arial,sans-serif;
+  margin:0; color:var(--ink);
+  font-family:"Microsoft JhengHei","Noto Sans TC","PingFang TC",system-ui,Arial,sans-serif;
   background:radial-gradient(ellipse at top,#12304b 0%,#071321 58%,#030914 100%);
-  color:var(--ink);
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
 }
-
 header{
   background:linear-gradient(120deg,#075b83,#493b9b 58%,#087e91);
-  color:white;
-  padding:24px 20px;
-  text-align:center;
-  box-shadow:0 8px 30px #00d9ff25;
+  color:#fff; padding:24px 20px; text-align:center;
+  box-shadow:0 8px 30px rgba(0,217,255,.15);
 }
-
-.wrap{
-  max-width:1300px;
-  margin:auto;
+.wrap{max-width:1300px;margin:auto}
+h1{margin:0;font-size:clamp(21px,4.5vw,28px);letter-spacing:.02em}
+header p{margin:8px 0 0;opacity:.96;font-size:14px;line-height:1.6}
+.stats{
+  display:inline-block;margin-top:12px;padding:7px 14px;border-radius:999px;
+  background:rgba(3,9,20,.45);border:1px solid rgba(92,234,255,.55);
+  font-size:13px;font-weight:700;color:#bffcff;
 }
-
-h1{
-  margin:0;
-  font-size:26px;
-}
-
-header p{
-  margin:8px 0 0;
-  opacity:.95;
-  font-size:14px;
-}
-
-.app{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:22px;
-  padding:24px 20px 42px;
-}
-
+.app{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;padding:24px 20px 42px}
 .panel{
   background:linear-gradient(145deg,#0d2033,#101a31);
-  border:2px solid #24516c;
-  border-radius:24px;
-  padding:22px;
-  box-shadow:0 12px 34px #00cfff12;
+  border:2px solid var(--line);border-radius:24px;padding:22px;
+  box-shadow:0 12px 34px rgba(0,207,255,.07);min-width:0;
 }
-
 .title{
-  font-size:18px;
-  font-weight:800;
-  margin:16px 0 16px;
-  padding-bottom:8px;
-  border-bottom:2px dashed #24516c;
-  color:#5ceaff;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
+  font-size:17px;font-weight:800;margin:20px 0 14px;padding-bottom:8px;
+  border-bottom:2px dashed var(--line);color:#5ceaff;
 }
-
-.group{
-  margin-bottom:16px;
+.title:first-of-type{margin-top:4px}
+.group{margin-bottom:16px;min-width:0;border-radius:14px;transition:box-shadow .3s}
+.group.flash{box-shadow:0 0 0 3px var(--cyan)}
+.label-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+label{font-weight:800;font-size:13px;color:#c9f3ff}
+.count{
+  font-size:11px;font-weight:800;color:#03202b;background:var(--cyan);
+  padding:2px 8px;border-radius:999px;white-space:nowrap;
 }
-
-label{
-  display:block;
-  font-weight:800;
-  margin-bottom:6px;
-  font-size:13px;
-  color:#c9f3ff;
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+select,input[type=text],textarea{
+  width:100%;border:1px solid #28536c;border-radius:14px;padding:10px 12px;
+  background:var(--field);font:inherit;color:var(--ink);font-size:13px;min-height:44px;
 }
-
-.grid{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:12px;
-}
-
-select,
-input[type=text],
-textarea{
-  width:100%;
-  border:1px solid #28536c;
-  border-radius:14px;
-  padding:10px 12px;
-  background:#071727;
-  font:inherit;
-  color:#d9f6ff;
-  font-size:13px;
-}
-
-textarea{
-  resize:vertical;
-}
-
-.checks{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:8px;
-}
-
+select:focus,input:focus,textarea:focus{outline:2px solid var(--cyan);outline-offset:1px}
+textarea{resize:vertical;line-height:1.55}
+.checks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .check{
-  display:flex;
-  align-items:center;
-  gap:6px;
-  padding:8px 12px;
-  background:#10283b;
-  border:1px solid #28536c;
-  border-radius:12px;
-  font-size:12px;
-  color:#d9f6ff;
+  display:flex;align-items:center;gap:8px;padding:9px 12px;min-height:44px;
+  background:#10283b;border:1px solid #28536c;border-radius:12px;
+  font-size:12.5px;color:var(--ink);cursor:pointer;font-weight:600;
 }
-
-.check input{
-  accent-color:var(--pink);
-}
-
-.preview{
-  position:sticky;
-  top:16px;
-}
-
-.tab-btn-group{
-  display:flex;
-  gap:8px;
-  margin-bottom:12px;
-}
-
+.check input{accent-color:var(--cyan);width:18px;height:18px;flex:none;margin:0}
+.preview{position:sticky;top:16px;align-self:start}
+.tab-btn-group{display:flex;gap:8px;margin-bottom:12px}
 .tab-btn{
-  flex:1;
-  padding:10px;
-  border-radius:12px;
-  border:2px solid #34728f;
-  background:#0b1d30;
-  color:#d9f6ff;
-  font-weight:800;
-  cursor:pointer;
-  font-size:13px;
+  flex:1;padding:11px 8px;border-radius:12px;border:2px solid #34728f;
+  background:#0b1d30;color:var(--ink);font-weight:800;cursor:pointer;font-size:13px;min-height:48px;
 }
-
-.tab-btn.active{
-  background:linear-gradient(120deg,#087fa5,#6653bf);
-  color:#fff;
-  border-color:#26d9f0;
-}
-
-.previewbox{
-  background:#030914;
-  padding:14px;
-  border-radius:20px;
-}
-
-#prompt{
-  min-height:340px;
-  background:#020b16;
-  color:#9ef4ff;
-  border-color:#24516c;
-  line-height:1.5;
-  font-size:13px;
-}
-
-.sim-area{
-  margin-top:16px;
-  background:#0b1d30;
-  border:2px dashed #34728f;
-  border-radius:18px;
-  padding:14px;
-  text-align:center;
-}
-
+.tab-btn.active{background:linear-gradient(120deg,#087fa5,#6653bf);color:#fff;border-color:#26d9f0}
+.previewbox{background:#030914;padding:14px;border-radius:20px}
+#prompt{min-height:380px;background:#020b16;color:#9ef4ff;border-color:var(--line);line-height:1.55;font-size:13px}
+.sim-area{margin-top:16px;background:#0b1d30;border:2px dashed #34728f;border-radius:18px;padding:14px;text-align:center}
 .canvas-container{
-  position:relative;
-  width:100%;
-  max-width:260px;
-  height:360px;
-  margin:10px auto;
-  border-radius:16px;
-  overflow:hidden;
-  box-shadow:0 8px 20px rgba(0,0,0,0.4);
-  background:#030914;
+  position:relative;width:100%;max-width:260px;height:360px;margin:10px auto;
+  border-radius:16px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,.4);background:#030914;
 }
-
-#simCanvas{
-  width:100%;
-  height:100%;
-  object-fit:cover;
-}
-
+#simCanvas{width:100%;height:100%;display:block}
 .badge{
-  position:absolute;
-  top:10px;
-  left:10px;
-  background:rgba(22,217,232,0.85);
-  color:#030914;
-  padding:4px 10px;
-  border-radius:20px;
-  font-size:11px;
-  font-weight:bold;
-  backdrop-filter:blur(4px);
+  position:absolute;top:10px;left:10px;background:rgba(22,217,232,.88);color:#030914;
+  padding:4px 10px;border-radius:20px;font-size:11px;font-weight:800;
 }
-
-.actions{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:8px;
-  margin-top:12px;
-}
-
+.disclaimer{font-size:12px;color:var(--muted);line-height:1.6;margin:8px 2px 0}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 button{
-  padding:10px;
-  border:0;
-  border-radius:12px;
-  font-weight:800;
-  cursor:pointer;
-  font-size:13px;
-  transition:transform 0.1s, background 0.2s;
+  padding:10px;border:0;border-radius:12px;font-weight:800;cursor:pointer;
+  font-size:13px;min-height:44px;font-family:inherit;
+  transition:transform .1s,background .2s,opacity .2s;
 }
-
-button:active{
-  transform:scale(0.98);
+button:active{transform:scale(.98)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:linear-gradient(135deg,#16d9e8,#8c7bff);color:#fff;box-shadow:0 4px 12px rgba(22,217,232,.25)}
+.secondary{background:#18364d;color:#b8f5ff}
+.success{background:#1f9d55;color:#fff}
+.dark{background:#342d69;color:#fff}
+.mini{
+  margin-left:auto;min-height:36px;padding:6px 12px;font-size:12px;
+  background:#12334d;color:#8ef1ff;border:1px solid #2b5a78;border-radius:999px;
 }
-
-.primary{
-  background:linear-gradient(135deg,#16d9e8,#8c7bff);
-  color:#fff;
-  box-shadow:0 4px 12px #16d9e840;
+.mini:hover{background:#17425f}
+.toolbar{
+  background:#0c253d;border:1px solid var(--line);padding:12px;border-radius:16px;
+  margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;
 }
-
-.secondary{
-  background:#18364d;
-  color:#b8f5ff;
+.toolbar button{flex:1 1 160px}
+.searchbox{background:#0c253d;border:1px solid var(--line);padding:14px;border-radius:16px;margin-bottom:6px}
+.searchbox label{font-size:14px}
+.search-hint{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.55}
+#searchResults{margin-top:10px;display:grid;gap:6px;max-height:340px;overflow:auto}
+.search-result{
+  text-align:left;background:#10283b;color:var(--ink);border:1px solid #28536c;
+  border-radius:12px;padding:9px 12px;font-weight:600;font-size:12.5px;line-height:1.5;min-height:44px;
 }
-
-.success{
-  background:#28a745;
-  color:#fff;
+.search-result:hover{border-color:var(--cyan)}
+.search-result .cat{
+  display:inline-block;background:var(--violet);color:#fff;font-size:11px;font-weight:800;
+  padding:1px 8px;border-radius:999px;margin-right:8px;white-space:nowrap;
 }
-
-.dark{
-  background:#342d69;
-  color:#fff;
-}
-
+.search-meta{font-size:12px;color:#8ef1ff;font-weight:700;margin-top:8px}
+.status{min-height:20px;font-size:13px;font-weight:700;color:#8ef1ff;margin-top:10px;text-align:center}
+.row-btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.row-btns button{flex:1 1 140px}
+.effects-tools{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.effects-tools button{flex:1 1 150px}
 @media(max-width:1000px){
-  .app{ grid-template-columns:1fr; }
-  .preview{ position:static; }
+  .app{grid-template-columns:minmax(0,1fr)}
+  .preview{position:static}
 }
-
 @media(max-width:600px){
-  .grid, .checks{ grid-template-columns:1fr; }
-  .panel{ padding:16px; }
+  .grid,.checks{grid-template-columns:minmax(0,1fr)}
+  .panel{padding:16px}
+  .app{padding:16px 12px 36px}
+  .tab-btn-group{flex-direction:column}
+  #prompt{min-height:320px}
 }
 </style>
 </head>
-
 <body>
 
 <header>
-<div class="wrap">
-<h1>🚀 千年未來科技與星際戰場 </h1>
-<p>AI 角色、開戰震撼與 MV 生成器 (200+ 巨量指令庫)</p>
-</div>
+  <div class="wrap">
+    <h1>🚀 千年未來科技與星際戰場</h1>
+    <p>AI 角色、開戰震撼與 MV 生成器</p>
+    <div class="stats" id="totalStats">指令庫計算中…</div>
+  </div>
 </header>
 
 <div class="wrap app">
 
 <main class="panel">
 
-<!-- 一鍵靈感 -->
-<div style="background:#0c253d; border:1px solid #24516c; padding:12px; border-radius:16px; margin-bottom:15px; display:flex; gap:8px;">
-  <button class="primary" style="flex:1" onclick="randomizeCharacter()">🎲 隨機角色造型</button>
-  <button class="secondary" style="flex:1" onclick="randomizeAll()">💥 隨機星際開戰/未來世界</button>
-</div>
+  <div class="toolbar">
+    <button class="primary" type="button" onclick="randomizeCharacter()">🎲 隨機角色造型</button>
+    <button class="secondary" type="button" onclick="randomizeAll()">💥 隨機星際開戰／未來世界</button>
+  </div>
 
-<!-- ① 人物造型 -->
-<div class="title">
-  <span>① 人物身份與混血身型義體 (200+ 款)</span>
-</div>
+  <div class="searchbox">
+    <label for="searchInput">🔎 全指令庫關鍵字搜尋</label>
+    <input id="searchInput" type="text" placeholder="例如：戴森球、雙馬尾、128 BPM、蟲洞、護盾…" autocomplete="off">
+    <p class="search-hint">在全部下拉指令中搜尋，點任一結果就會直接套用到它所屬的分類。多個關鍵字可用空白分隔（需同時符合）。</p>
+    <div class="search-meta" id="searchMeta" aria-live="polite"></div>
+    <div id="searchResults"></div>
+  </div>
 
-<div class="grid">
-  <div class="group">
-    <label>1. 人物身份與戰場氣質 (200款)</label>
-    <select id="gender"></select>
+  <div class="title">① 人物身份與混血身型義體</div>
+  <div class="grid">
+    <div class="group" data-field="gender">
+      <div class="label-row"><label for="gender">1. 人物身份與戰場氣質</label><span class="count" data-count></span><button class="mini" type="button" data-random="gender">🎲 隨機這一項</button></div>
+      <select id="gender"></select>
+    </div>
+    <div class="group" data-field="faceShape">
+      <div class="label-row"><label for="faceShape">2. 臉部與仿生五官</label><span class="count" data-count></span><button class="mini" type="button" data-random="faceShape">🎲 隨機這一項</button></div>
+      <select id="faceShape"></select>
+    </div>
+  </div>
+  <div class="grid">
+    <div class="group" data-field="hairStyle">
+      <div class="label-row"><label for="hairStyle">3. 髮型與光纖髮色</label><span class="count" data-count></span><button class="mini" type="button" data-random="hairStyle">🎲 隨機這一項</button></div>
+      <select id="hairStyle"></select>
+    </div>
+    <div class="group" data-field="bodyType">
+      <div class="label-row"><label for="bodyType">4. 身形與機械義體比例</label><span class="count" data-count></span><button class="mini" type="button" data-random="bodyType">🎲 隨機這一項</button></div>
+      <select id="bodyType"></select>
+    </div>
+  </div>
+  <div class="group" data-field="outfit">
+    <div class="label-row"><label for="outfit">5. 未來服裝、重型奈米裝甲與液態金屬</label><span class="count" data-count></span><button class="mini" type="button" data-random="outfit">🎲 隨機這一項</button></div>
+    <select id="outfit"></select>
+  </div>
+
+  <div class="title">② 戰場氛圍與深空音樂</div>
+  <div class="grid">
+    <div class="group" data-field="musicType">
+      <div class="label-row"><label for="musicType">6. 未來音樂風格</label><span class="count" data-count></span><button class="mini" type="button" data-random="musicType">🎲 隨機這一項</button></div>
+      <select id="musicType"></select>
+    </div>
+    <div class="group" data-field="beat">
+      <div class="label-row"><label for="beat">7. 音樂節奏與 BPM</label><span class="count" data-count></span><button class="mini" type="button" data-random="beat">🎲 隨機這一項</button></div>
+      <select id="beat"></select>
+    </div>
   </div>
   <div class="group">
-    <label>2. 臉部與仿生五官 (200款)</label>
-    <select id="faceShape"></select>
+    <label for="song">指定曲風／戰場音效關鍵字（選填）</label>
+    <input id="song" type="text" placeholder="例如：星際軌道交響樂、電磁脈衝重低音、末日警報律動……">
   </div>
-</div>
 
-<div class="grid">
-  <div class="group">
-    <label>3. 髮型與光纖髮色 (200款)</label>
-    <select id="hairStyle"></select>
+  <div class="title">③ 視覺風格與戰鬥舞蹈動態</div>
+  <div class="grid">
+    <div class="group" data-field="artStyle">
+      <div class="label-row"><label for="artStyle">8. 未來與戰場渲染風格</label><span class="count" data-count></span><button class="mini" type="button" data-random="artStyle">🎲 隨機這一項</button></div>
+      <select id="artStyle"></select>
+    </div>
+    <div class="group" data-field="dance">
+      <div class="label-row"><label for="dance">9. 動作／戰術／表演類型</label><span class="count" data-count></span><button class="mini" type="button" data-random="dance">🎲 隨機這一項</button></div>
+      <select id="dance"></select>
+    </div>
   </div>
-  <div class="group">
-    <label>4. 身形與機械義體比例 (200款)</label>
-    <select id="bodyType"></select>
+  <div class="grid">
+    <div class="group" data-field="dancePower">
+      <div class="label-row"><label for="dancePower">10. 動作能量強度</label><span class="count" data-count></span><button class="mini" type="button" data-random="dancePower">🎲 隨機這一項</button></div>
+      <select id="dancePower"></select>
+    </div>
+    <div class="group" data-field="scene">
+      <div class="label-row"><label for="scene">11. 未來世界與星際戰場場景</label><span class="count" data-count></span><button class="mini" type="button" data-random="scene">🎲 隨機這一項</button></div>
+      <select id="scene"></select>
+    </div>
   </div>
-</div>
 
-<div class="group">
-  <label>5. 未來服裝、重型奈米裝甲與液態金屬 (200款)</label>
-  <select id="outfit"></select>
-</div>
-
-<!-- ② 音樂與聲音科技 -->
-<div class="title">② 戰場氛圍與深空音樂 (200+ 款)</div>
-
-<div class="grid">
-  <div class="group">
-    <label>未來音樂風格</label>
-    <select id="musicType"></select>
+  <div class="title">④ 紀元與文明體系設定</div>
+  <div class="grid">
+    <div class="group" data-field="techEra">
+      <div class="label-row"><label for="techEra">12. 科技文明等級</label><span class="count" data-count></span><button class="mini" type="button" data-random="techEra">🎲 隨機這一項</button></div>
+      <select id="techEra"></select>
+    </div>
+    <div class="group" data-field="alienCiv">
+      <div class="label-row"><label for="alienCiv">13. 外星與敵對文明類型</label><span class="count" data-count></span><button class="mini" type="button" data-random="alienCiv">🎲 隨機這一項</button></div>
+      <select id="alienCiv"></select>
+    </div>
   </div>
-  <div class="group">
-    <label>音樂節奏與 BPM</label>
-    <select id="beat"></select>
-  </div>
-</div>
 
-<div class="group">
-  <label>指定曲風/戰場音效關鍵字 (選填)</label>
-  <input id="song" type="text" placeholder="例如：星際軌道交響樂、電磁脈衝重低音、末日警報律動……">
-</div>
-
-<!-- ③ 美術視覺與動作表演 -->
-<div class="title">③ 視覺風格與戰鬥舞蹈動態 (200+ 款)</div>
-
-<div class="grid">
-  <div class="group">
-    <label>未來與戰場渲染風格</label>
-    <select id="artStyle"></select>
+  <div class="title">⑤ 星際開戰、戰術交火與恐怖特效</div>
+  <div class="group" data-field="effectPack">
+    <div class="label-row"><label for="effectPack">14. 開戰特效組合包（主特效 × 疊加層）</label><span class="count" data-count></span><button class="mini" type="button" data-random="effectPack">🎲 隨機這一項</button></div>
+    <select id="effectPack"></select>
   </div>
   <div class="group">
-    <label>動作／戰術／表演類型</label>
-    <select id="dance"></select>
+    <label>額外特效（可複選，建議勾 2–5 個避免 Prompt 過載）</label>
+    <div class="effects-tools">
+      <button class="secondary" type="button" id="randomEffects">🎲 隨機勾選 4 個</button>
+      <button class="dark" type="button" id="clearEffects">清除勾選</button>
+    </div>
+    <div class="checks" id="effectsChecks"></div>
   </div>
-</div>
 
-<div class="grid">
+  <div class="title">⑥ 攝影機運鏡與畫面規格</div>
+  <div class="grid">
+    <div class="group" data-field="camera">
+      <div class="label-row"><label for="camera">15. MV 戰鬥運鏡風格</label><span class="count" data-count></span><button class="mini" type="button" data-random="camera">🎲 隨機這一項</button></div>
+      <select id="camera"></select>
+    </div>
+    <div class="group" data-field="ratio">
+      <div class="label-row"><label for="ratio">16. 畫面比例／解析度／幀率</label><span class="count" data-count></span><button class="mini" type="button" data-random="ratio">🎲 隨機這一項</button></div>
+      <select id="ratio"></select>
+    </div>
+  </div>
+
+  <div class="title">⑦ 自訂未來科技與恐怖戰場擴充指令</div>
   <div class="group">
-    <label>動作能量強度</label>
-    <select id="dancePower"></select>
+    <label for="custom">自訂擴充（選填，會同時串入圖像與影片 Prompt）</label>
+    <textarea id="custom" rows="2" placeholder="例如：胸前嵌有反物質反應爐、周圍有無數重型武裝無人機包圍……"></textarea>
   </div>
-  <div class="group">
-    <label>未來世界與星際戰場場景 (200款)</label>
-    <select id="scene"></select>
-  </div>
-</div>
-
-<!-- ④ 進階隨機與文明設定 -->
-<div class="title">④ 紀元與文明體系設定</div>
-
-<div class="grid">
-  <div class="group">
-    <label>科技文明等級</label>
-    <select id="techEra">
-      <option value="100年後 (近未來星際殖民與量子戰術網絡)">100年後 (近未來星際殖民)</option>
-      <option value="500年後 (太陽系高度開發與仿生人戰團)">500年後 (太陽系高度開發)</option>
-      <option value="1000年後 (銀河聯邦與戴森球軌道防線)">1000年後 (銀河聯邦與戴森球)</option>
-      <option value="10000年後 (跨維度神級文明與量子毀滅武器)">10000年後 (跨維度神級文明)</option>
-    </select>
-  </div>
-  <div class="group">
-    <label>外星與敵對文明類型</label>
-    <select id="alienCiv">
-      <option value="機械軍武文明 (精密合金、巨型戰艦與毀滅主砲)">機械軍武文明 (鋼鐵與主砲)</option>
-      <option value="生物蟲群文明 (發光有機毒霧、基因突變與龐大軍勢)">生物蟲群文明 (有機與基因戰)</option>
-      <option value="晶體共振文明 (巨型晶體武器、折射光網與浮空堡壘)">晶體共振文明 (晶體光能)</option>
-      <option value="純能量體文明 (光子爆破、全息能量場與空間扭曲)">純能量體文明 (純光與量子場)</option>
-    </select>
-  </div>
-</div>
-
-<!-- ⑤ 開戰特效與恐怖戰場元素 -->
-<div class="title">⑤ 星際開戰、戰術交火與恐怖特效</div>
-
-<div class="checks">
-  <label class="check"><input type="checkbox" value="軌道空降突擊與磁軌砲交火火光 (Orbital drop pods and railgun muzzle flashes)" checked>軌道空降與磁軌砲交火</label>
-  <label class="check"><input type="checkbox" value="電磁脈衝 (EMP) 暴雨與戰術全息畫面破損閃爍 (EMP storm with flickering glitched HUD)" checked>EMP暴雨與HUD破裂閃爍</label>
-  <label class="check"><input type="checkbox" value="生化異星蟲群夜襲，帶有墨綠發光毒霧 (Alien bio-swarm night raid with toxic glowing mist)" checked>異星蟲群夜襲與毒霧</label>
-  <label class="check"><input type="checkbox" value="行星毀滅級主砲發射瞬間的逆向重力衝擊波 (Planetary destruction beam with anti-gravity shockwave)" checked>主砲衝擊波與逆重力</label>
-  <label class="check"><input type="checkbox" value="量子瞬移殘影與液態金屬戰鬥裝甲自動形變 (Quantum teleportation trails and morphing armor)" checked>量子瞬移與裝甲形變</label>
-  <label class="check"><input type="checkbox" value="反重力物理震撼，四周金屬碎片與戰場殘骸浮空 (Anti-gravity floating battlefield debris)" checked>戰場殘骸反重力浮動</label>
-</div>
-
-<!-- ⑥ 運鏡與鏡頭 -->
-<div class="title">⑥ 攝影機運鏡與畫面規格</div>
-
-<div class="grid">
-  <div class="group">
-    <label>MV 戰鬥運鏡風格</label>
-    <select id="camera"></select>
-  </div>
-  <div class="group">
-    <label>影片畫面比例</label>
-    <select id="ratio">
-      <option value="9:16 直式 (TikTok / Shorts / Reels)">9:16 直式</option>
-      <option value="16:9 橫式 (YouTube / Cinematic MV)">16:9 橫式</option>
-      <option value="1:1 正方形">1:1 正方形</option>
-    </select>
-  </div>
-</div>
-
-<!-- ⑦ 自訂 -->
-<div class="title">⑦ 自訂未來科技與恐怖戰場擴充指令</div>
-<textarea id="custom" rows="2" placeholder="例如：胸前嵌有反物質反應爐、周圍有無數重型武裝無人機包圍……"></textarea>
 
 </main>
 
-<!-- 右側 Prompt 顯示區域 -->
 <aside class="panel preview">
-
-<div class="tab-btn-group">
-  <button class="tab-btn active" id="tabImg" onclick="switchTab('img')">📷 階段 1：未來戰鬥角色圖像 Prompt</button>
-  <button class="tab-btn" id="tabVid" onclick="switchTab('vid')">🎬 階段 2：星際戰場動態影片 Prompt</button>
-</div>
-
-<div class="previewbox">
-  <textarea id="prompt" readonly></textarea>
-</div>
-
-<div class="sim-area">
-  <div style="font-weight:bold; font-size:14px; margin-bottom:8px; color:#16d9e8;">🌌 未來科技：先圖後影預覽 🌌</div>
-  <div class="canvas-container">
-    <canvas id="simCanvas" width="260" height="360"></canvas>
-    <div class="badge" id="simBadge">1. 等待生成戰場角色</div>
+  <div class="tab-btn-group">
+    <button class="tab-btn active" id="tabImg" type="button" onclick="switchTab('img')">📷 階段 1：未來戰鬥角色圖像 Prompt</button>
+    <button class="tab-btn" id="tabVid" type="button" onclick="switchTab('vid')">🎬 階段 2：星際戰場動態影片 Prompt</button>
   </div>
-  <div style="display:flex; gap:6px; margin-top:8px;">
-    <button class="primary" style="flex:1;" onclick="generateImage()">🖼️ 步驟 1：生成角色圖像</button>
-    <button class="success" style="flex:1;" id="btnAnim" onclick="generateVideo()" disabled>🎥 步驟 2：生成 MV 影片</button>
+
+  <div class="previewbox">
+    <textarea id="prompt" readonly aria-label="生成的 Prompt"></textarea>
   </div>
-</div>
 
-<div class="actions">
-  <button class="primary" id="copy">📋 複製當前指令</button>
-  <button class="secondary" id="save">💾 儲存設定</button>
-  <button class="dark" id="reset" style="grid-column: span 2;">↺ 重設所有設定</button>
-</div>
+  <div class="actions">
+    <button class="primary" id="copy" type="button">📋 複製當前指令</button>
+    <button class="secondary" id="save" type="button">💾 儲存設定</button>
+    <button class="dark" id="reset" type="button" style="grid-column:span 2">↺ 重設所有設定</button>
+  </div>
+  <div class="status" id="status" aria-live="polite"></div>
 
+  <div class="sim-area">
+    <div style="font-weight:800;font-size:14px;margin-bottom:8px;color:#16d9e8">🌌 未來科技：先圖後影全息示意預覽 🌌</div>
+    <div class="canvas-container">
+      <canvas id="simCanvas" width="260" height="360"></canvas>
+      <div class="badge" id="simBadge">1. 等待顯示角色示意</div>
+    </div>
+    <div class="row-btns">
+      <button class="primary" type="button" onclick="generateImage()">🖼️ 步驟 1：顯示角色示意</button>
+      <button class="success" type="button" id="btnAnim" onclick="generateVideo()" disabled>🎥 步驟 2：播放動態示意</button>
+    </div>
+    <p class="disclaimer">這是 Canvas 繪製的「全息示意預覽」，<strong>不是 AI 生成圖，也不是 AI 生成影片</strong>，只用來示意先圖後影的流程。正式生成請複製上方 Prompt，貼到你使用的繪圖／影片工具。</p>
+  </div>
 </aside>
 
 </div>
 
 <script>
-/* 矩陣交叉生成器：精準產生 200 款高質感選項 */
-function buildOptions(baseRoles, baseDetails, maxCount = 200) {
+/* DATA_START */
+/* 矩陣交叉生成器：以有意義的維度交叉產生選項（身份×氣質、髮型×髮絲特效、BPM×律動…），
+   組合文字本身即完整指令，不靠編號灌水；每一項總數與不重複數皆由程式實際計算顯示。 */
+function cross(base, details){
   const list = [];
-  for (let i = 0; i < baseRoles.length; i++) {
-    for (let j = 0; j < baseDetails.length; j++) {
-      list.push(`${baseRoles[i]}｜${baseDetails[j]}`);
-      if (list.length >= maxCount) break;
+  for (const a of base) for (const b of details) list.push(a + "｜" + b);
+  return list;
+}
+
+const roles = [
+  "東亞裔星際聯邦指揮官","美籍深空軌道航行員","美亞混血量子兵器設計師","金髮美籍反重力戰鬥機師",
+  "黑髮亞洲裔仿生軍醫","拉丁混血銀河戰術使節","美國退役重型機甲駕駛員","日裔神經網路 AI 駭客",
+  "韓裔時空遺跡守護者","美籍星際艦隊上校","華裔異星戰場突擊隊員","歐美混血全息戰鬥舞蹈家",
+  "印裔機械軍團巡察官","美亞混血深空先鋒狙擊手","美籍奈米防禦防護官","外星與人類混合基因戰士",
+  "賽博格角斗場死鬥冠軍","星雲礦區重裝巡邏長","戴森球軌道炮首席射擊手","量子網路電磁防衛官",
+  "台灣裔軌道防衛軍戰術官","火星殖民地首席地質戰士","木星軌道採礦艦艦長","銀河聯邦外交武官",
+  "反物質引擎首席工程師","星艦 AI 人格化身指揮官","異星遺跡考古突擊隊長","量子通訊站守夜人",
+  "軌道電梯安保總監","深空救援艦領航員","基因編輯戰團教官","全息戰場實況主播兼戰術分析師",
+  "星際海盜獵手","蟲洞航道引航員","行星防禦炮塔總指揮","末日方舟艦長"
+];
+const roleDetails = [
+  "具備極致冷酷戰術眼神","散發強烈星際統帥氣場","神情優雅而帶有疏離殺意","充滿熱血未來戰鬥魅力",
+  "歷經百次星際會戰的冷靜","帶有異星病毒感染後的異變微光","全身烙印戰鬥神經迴路","面無表情的絕對決斷力",
+  "目光敏銳如同高精準雷射","帶著傲視戰場的強烈自信","眼神沉靜如深空","笑意裡藏著戰術算計",
+  "氣場如艦橋警報般銳利","溫和中帶不容質疑的威嚴","疲憊卻依然挺直脊背","帶著倖存者的堅韌光芒"
+];
+
+const faceTypes = [
+  "精密仿生陶瓷面容與量子光紋虹膜","異星基因優化五官與雙層星塵瞳孔","自然人類與奈米修復戰傷臉孔",
+  "全息投影戰術眼罩與透明面罩","賽博格半機械面部與液態金屬紋路","精緻美亞混血精靈五官與額心能量晶體",
+  "冷冽美國高階軍官面容與戰術鏡","亞洲清純科技感五官與變色瞳孔","深空探險者風霜面容與自癒奈米肌膚",
+  "覺醒型 AI 仿生人對稱面容與光纖神經","帶有機械戰損痕跡與赤紅警報瞳孔","流線型漆黑陶瓷面具與單眼掃描光束",
+  "星塵雀斑與月光膚質的仿生面容","額側嵌有小型全息投影晶片的面容","眼下有發光淚痣紋路的精緻面容",
+  "下顎線條俐落的艦長型面容","帶有異星光紋的祭司型面容","半透明皮膚下可見微光血管的面容",
+  "瞳孔呈星雲漩渦狀的覺醒者面容","臉頰嵌有呼吸過濾微型裝置的面容","眉骨帶有鈦合金護片的戰士面容",
+  "唇色隨情緒變化的奈米妝容面容","耳後延伸出神經接口光纖的面容","鼻樑帶有戰術掃描細線的面容",
+  "皮膚帶珍珠母貝光澤的深海殖民者面容","一側瞳孔為機械光圈的狙擊手面容","額頭有聯邦徽記全息印記的面容",
+  "面部輪廓帶有貓科異星基因特徵的面容"
+];
+const faceDetails = [
+  "具備高質感金屬與皮膚光澤","細緻奈米肌理與微光透光","戰鬥表情精準且自然","面部帶有脈動發光紋路",
+  "半邊臉呈現精密機械齒輪結構","雙眼閃爍電磁脈衝電流","膚質細膩帶微光","眼神聚焦鏡頭",
+  "表情克制而有張力","光影在臉上形成電影感層次","面部特徵清晰不變形","妝容帶未來金屬光澤",
+  "戰損痕跡點綴但不遮五官","瞳孔反射戰場火光","皮膚質感真實帶毛孔細節","面部光紋隨呼吸明滅",
+  "神情與身份氣質一致","五官比例精緻協調","側光勾勒輪廓線","面部帶有薄汗與戰場塵埃"
+];
+
+const hairStyles = [
+  "銀白奈米絲長髮配磁懸浮光纖束","藍紫光纖編織雙束髮隨光變色","可變形全息短髮漂浮星雲粒子",
+  "懸浮量子髮絲與太空銀色漸層","透明晶體髮冠與流光長髮","星雲色漸層波浪髮配極光光芒",
+  "機械神經束高馬尾配碳纖維束","自發光微粒編髮配霓虹鈦銀色","零重力漂浮柔性金屬髮束",
+  "液態金屬流動感極簡短髮","戰鬥型俐落極短髮配發光刻痕","深紅血色光纖龐克頭配電路紋路",
+  "墨黑長直髮配青色光纖挑染","櫻粉漸層雙馬尾配全息髮飾","深藍狼尾頭配銀色髮尾",
+  "白金色大波浪配星塵髮夾","紫羅蘭色齊肩短髮配不對稱瀏海","火紅色高馬尾配火焰光效髮束",
+  "翡翠綠編髮配金屬髮環","奶茶棕色丸子頭配懸浮髮簪","黑白雙色拼接長髮",
+  "彩虹光譜漸層長捲髮","銀灰色武士頭配光纖束帶","天空藍雙丸子頭配星球髮飾",
+  "深紫色公主切配發光髮尾","蜜桃粉色羊毛捲配珍珠髮網","曜石黑短髮配青色髮際光紋",
+  "極光綠長髮配透明水晶髮冠"
+];
+const hairDetails = [
+  "具備真實物理流動感","微光粒子漂浮於四周","金屬光澤強烈折射","髮絲完全受反重力場影響",
+  "髮尾散發高壓離子電弧","隨音樂與戰鬥頻率切換色彩","髮絲根根分明","髮尾帶微光粒子",
+  "髮型輪廓清晰不遮臉","髮飾帶全息投影效果","髮絲帶金屬光澤反射","動態中髮絲自然飄揚",
+  "髮色漸層過渡自然","髮束間有微型光點閃爍","髮質柔順帶絲綢光澤","髮型與裝甲風格呼應",
+  "髮尾呈現能量流動感","髮絲帶有靜電微光","整體髮型立體有層次","髮飾隨動作輕晃"
+];
+
+const bodyTypes = [
+  "高機動仿生義體比例與液壓結構","輕量化外骨骼輔助體態與流線感","零重力舞者修長比例與核心肌群",
+  "強化型星際探索者體格與高壓適應","流線型賽博格身形與碳纖維肌肉","生物科技自適應身體與流動微光",
+  "反重力敏捷型架構與微型噴射口","鈦合金重裝防禦型體格","高挑模特兒比例與全息殘影骨骼",
+  "極簡純白瓷質仿生人架構","四臂突擊型戰術義體結構","巨型重裝機械外骨骼包覆體型",
+  "舞者與戰士兼具的勻稱體態","嬌小靈活的偵察兵體型","高大威猛的重裝突擊體型",
+  "纖細修長的狙擊手體型","肌肉線條分明的格鬥家體型","帶有機械脊椎的改造者體型",
+  "背部嵌有推進翼接口的飛行員體型","手臂為精密義肢的工程師體型","腿部為彈跳義肢的斥候體型",
+  "全身覆蓋生物裝甲的共生體型","比例接近時裝模特兒的禮儀官體型","帶有尾巴平衡器的異星混血體型",
+  "肩背寬闊的艦長體型","核心肌群強健的零重力運動員體型","關節可反折的仿生人體型",
+  "體表帶有發光紋路的覺醒者體型"
+];
+const bodyDetails = [
+  "全身比例極度協調","線條俐落符合人體工學","關節機械結構清晰可見","動態敏捷且充滿爆發力",
+  "肌肉紋理交織著導光纖維","裝甲板隨呼吸微幅運動","姿態挺拔有軍人儀態","重心穩定如戰術站姿",
+  "肢體比例自然不變形","體表帶有細膩金屬光澤","動作時肌肉線條清晰","整體輪廓具辨識度",
+  "義體與肉身銜接自然","皮膚與裝甲質感對比鮮明","站姿帶有蓄勢待發感","身體曲線流暢優雅",
+  "肩背線條結實有力","腰腹核心緊實","四肢修長比例佳","整體氣場強大壓場"
+];
+
+const outfits = [
+  "量子纖維高訂長外套與反重力矩陣","液態金屬戰術服與自動形變盾","全息透明層疊禮服與星圖代碼",
+  "星際聯邦指揮官制服與磁吸肩甲","奈米陶瓷輕型裝甲與抗 EMP 功能","反重力機能連身衣與發光導線",
+  "生物晶體刺繡長袍與有機藤蔓","可變色光纖舞台服隨音樂切換","深空探索模組化太空服與生命維持器",
+  "新未來主義機能套裝與碳纖維扣件","重型星際軌道空降突擊動力裝甲","賽博格隱形光學迷彩戰術作戰衣",
+  "赤紅發光能量迴路重型戰甲","異星生化共生機甲配脊椎發光觸手","銀白太空歌劇禮服與懸浮裙襬",
+  "黑金艦長大衣與磁吸勳章","透明防護罩式頭盔與貼身飛行服","紅黑格鬥裝甲與能量拳套",
+  "白袍醫療官制服與全息十字徽記","紫色占星師長袍與星圖刺繡","綠色生態殖民者機能服與植物纖維",
+  "藍白海軍式星艦制服與金色肩章","粉色全息偶像舞台裝與光帶裙","灰色廢土拾荒者裝甲與補丁披風",
+  "金色神殿祭司袍與懸浮光環","青色駭客連帽外套與數據流紋路","橙色工程師防護服與工具腰帶",
+  "深紫貴族禮服與機械蕾絲"
+];
+const outfitDetails = [
+  "鈦銀與冰藍配色","曜石黑與電光紫配色","珍珠白與珍珠金配色","霓虹青與透明布料",
+  "深空迷彩與血紅警告標示","暗啞磨砂黑與離子藍光帶","肩甲帶磁吸武器接口","胸前嵌能量核心",
+  "背部帶懸浮推進裝置","衣料帶自修復奈米紋理","袖口帶全息操作介面","腰帶掛戰術裝備模組",
+  "衣襬帶光帶裝飾","裝甲接縫透出微光","材質帶碳纖維紋理","領口帶通訊裝置",
+  "手套帶觸控感應紋路","靴子帶磁吸登艦功能","披風帶星圖全息投影","整體剪裁合身俐落"
+];
+
+const musicTypes = [
+  "量子合成器史詩電子樂","星際氛圍 Ambient Space","未來感 Synthwave 與 Cyberpunk Electro",
+  "AI 聲紋交響樂 (Vocaloid Symphonic)","反重力節拍 Techno 重低音","深空低頻 Bass Music 宇宙迴響",
+  "全息偶像 Future Pop 甜美科技風","機械脈衝 Industrial Electronic","異星生物電子交響樂",
+  "時空穿梭 Glitchcore 脈衝","星際大戰史詩管弦交響樂","末日戰場電磁重金屬樂",
+  "史詩管弦與電子合成融合樂","氛圍鋼琴與星際電波採樣","鼓打貝斯 Drum and Bass 太空版",
+  "陷阱電子 Trap 與警報採樣","浩室音樂 House 軌道派對版","迷幻電子 Psytrance 蟲洞版",
+  "未來 Lo-fi 與太空站環境音","爵士融合與合成器即興","古典弦樂四重奏與電子脈衝",
+  "民族樂器與未來電子融合","合唱團史詩與重低音","極簡鋼琴與心跳節拍",
+  "金屬核與電子交響","流行舞曲 EDM 星際版","暗黑氛圍 Dark Ambient 深空版",
+  "晶片音樂 Chiptune 復古未來版"
+];
+const musicDetails = [
+  "具有電影級廣闊聲場","深沉低音震撼迴響","空靈女聲與水晶音色","強烈節拍帶動戰鬥節奏",
+  "夾雜高壓電弧與警報音效","充滿緊張壓迫感與交火律動","旋律線條清晰抓耳","鼓點扎實有推進感",
+  "合成器音色層次豐富","副歌爆發力強","前奏營造懸念氛圍","低頻與高頻對比鮮明",
+  "加入人聲切片效果","節奏切分感強烈","音場寬闊帶空間感","帶有電影配樂敘事感",
+  "間奏留白營造張力","結尾收束乾淨有力","音色帶金屬質感","律動適合舞蹈卡點"
+];
+
+/* BPM × 律動型態：速度形容詞依 BPM 區間自動配對，避免慢速配極速之類的矛盾 */
+const beatPatterns = [
+  "四拍重低音推進","切分節奏跳躍律動","半拍延遲搖擺律動","軍鼓密集滾奏推進",
+  "踢鼓與貝斯交錯對話","警報式短促脈衝律動","心跳式雙擊律動","機械齒輪式規律律動",
+  "波浪式漸強漸弱律動","斷奏式爆破卡點律動","持續低頻嗡鳴律動","高帽細碎切分律動",
+  "太鼓式重擊律動","電子琶音循環律動","呼吸式起伏律動","衝鋒式直線推進律動",
+  "懸停式留白律動","連續三連音律動","反拍重音律動","層層堆疊推進律動"
+];
+function tempoWord(bpm){
+  if (bpm <= 76) return "沉穩深空節奏";
+  if (bpm <= 100) return "中速脈衝律動";
+  if (bpm <= 128) return "舞曲律動節奏";
+  if (bpm <= 152) return "高能戰鬥節奏";
+  return "極速交火節奏";
+}
+function buildBeats(){
+  const list = [];
+  for (let bpm = 60; bpm <= 180; bpm += 4)
+    for (const p of beatPatterns) list.push(bpm + " BPM " + tempoWord(bpm) + "｜" + p);
+  return list;
+}
+
+const arts = [
+  "硬科幻電影寫實風格 (UE5, Ray tracing, NASA realistic)","異星生物科技美學 (Alien Biopunk, glowing tech)",
+  "賽博龐克霓虹都市 (Cyberpunk neon metropolis)","極簡未來主義 (Minimalist futuristic concept art)",
+  "太空歌劇史詩美學 (Space Opera epic cinematic)","量子全息幻想風 (Quantum holographic fantasy)",
+  "黑暗科技工業風 (Dark tech thriller, dystopian)","復古未來主義 (Retro-futurism 80s synthwave)",
+  "末日戰場寫實美學 (Post-apocalyptic warzone cinematic)","高對比戰術科幻風 (Tactical Sci-Fi action)",
+  "清透科幻動畫電影風","美式漫畫粗線條科幻風","日式機甲動畫風","水彩渲染未來都市風",
+  "油畫質感太空歌劇風","像素藝術復古科幻風","低多邊形 Low Poly 未來風","黏土定格未來風",
+  "剪紙拼貼科幻風","浮世繪融合星際風","哥德暗黑科幻風","蒸汽龐克機械風",
+  "柴油龐克戰爭風","太陽龐克生態未來風","生物龐克有機科技風","奈米龐克微觀科技風",
+  "原子龐克復古未來風","霓虹黑色電影風"
+];
+const artDetails = [
+  "8K 超高解析度細節","電影級光影與材質渲染","專業概念藝術構圖","極致動態範圍與爆炸光輝",
+  "色彩對比強烈","光影層次分明","材質質感細膩","構圖具視覺引導線",
+  "背景細節豐富不雜亂","主體突出前景清晰","色調統一有氛圍","線條俐落乾淨",
+  "帶有膠片顆粒質感","高光與陰影過渡自然","遠景大氣透視感強","畫面帶有景深層次",
+  "色彩飽和度恰到好處","暗部細節保留完整","整體風格一致性高","視覺焦點明確"
+];
+
+const dances = [
+  "零重力漂浮旋轉表演與空中翻轉","仿生機械精準舞步與極速肢體鎖定","全息光帶手勢編舞劃出量子軌跡",
+  "反重力空中芭蕾與能量護盾展開","量子瞬移節奏舞與粒子爆發殘影","機械羽翼展開舞與組件流暢變形",
+  "異星能量共振律動與空間發光軌跡","賽博格戰術動作與流體拳擊舞","全息分身鏡像同步編舞",
+  "重力切換空中跳躍舞","近身格鬥刃術與極速閃避連續技","重型武裝射擊姿勢與反後座力動作",
+  "能量劍術連招與旋身斬擊","雙槍射擊舞步與翻滾閃避","護盾格擋與反擊姿態連續技",
+  "空中三段跳與落地衝擊波","機械翼滑翔與俯衝攻擊","全息鍵盤演奏式手勢舞",
+  "指揮艦隊式揮臂編舞","武術太極融合能量流動","街舞地板動作融合反重力",
+  "芭蕾足尖旋轉融合光帶","爵士舞步融合全息分身","現代舞肢體延展融合粒子",
+  "啦啦隊式高踢融合噴射靴","儀仗隊式整齊步伐與敬禮","潛行刺客式無聲移動與突襲",
+  "重裝衝鋒式直線突進"
+];
+const danceDetails = [
+  "動作連貫流暢","節奏感強烈且具爆發力","姿態優雅宛如空中浮游","手勢觸發全息戰術介面",
+  "每一招都帶著空氣撕裂殘影","配合戰場爆炸節奏進行卡點","每個動作定格如海報","肢體線條延展優美",
+  "速度變化有快慢對比","與音樂重拍精準同步","表情與動作情緒一致","落地姿態穩定有力",
+  "旋轉時衣襬與髮絲飛揚","手勢軌跡留下光痕","步伐輕盈如無重力","力量感與柔美感並存",
+  "動作銜接無頓挫感","高潮動作停留半拍","視線始終鎖定鏡頭或敵方","結尾姿態具記憶點"
+];
+
+const powers = [
+  "高強度量子爆發模式","零重力流體律動模式","精密戰術機械動作模式","異星能量共振模式",
+  "微光懸浮沉靜模式","極限開戰全功率輸出","沉穩蓄力模式","連續爆發模式",
+  "間歇脈衝模式","全域共振模式","局部強化模式","過載臨界模式",
+  "節能巡航模式","戰鬥狂熱模式","冷靜精準模式","優雅流動模式",
+  "狂野原始模式","神聖光輝模式","暗影潛行模式","雷電疾走模式",
+  "火焰燃燒模式","寒冰凝結模式","大地沉穩模式","狂風呼嘯模式",
+  "海洋洶湧模式","星辰閃耀模式","虛空吞噬模式","生命綻放模式"
+];
+const powerDetails = [
+  "能量輸出穩定","能量波動帶節奏感","光效隨動作增強","粒子密度隨強度變化",
+  "殘影長度隨速度變化","地面出現能量漣漪","空氣出現扭曲波紋","髮絲與衣襬受能量場影響",
+  "眼瞳光芒隨強度變化","裝甲紋路亮度隨輸出變化","周圍碎片受力場牽引","音效與視覺同步增強",
+  "能量顏色漸層變化","動作軌跡留下光痕","護盾光暈隨強度擴張","溫度感視覺呈現明顯",
+  "壓力感讓背景輕微震動","能量匯聚點清晰可見","高潮瞬間光芒四射","收勢時能量緩緩消散"
+];
+
+const scenes = [
+  "垂直量子都會與夜間霓虹全息","星際太空港與背景巨型氣態行星","月球背面透明穹頂城市俯瞰星海",
+  "火星地底生態森林基地與發光植物","海上反重力都市與藍色離子推進光","戴森球內側人工日光城市與巨鏡",
+  "跨維度量子研究中心與空間扭曲","星際聯邦議會水晶大廳與懸浮座椅","雙月同天的異星晶體沙漠",
+  "蟲洞視界邊緣的深空觀測站","軌道空降突擊與磁軌砲交火戰場","電磁脈衝暴雨下破損的賽博廢墟",
+  "生化異星蟲群夜襲的廢棄殖民地","行星毀滅級主砲發射瞬間的末日殘垣","深空戰艦內部狹窄廊道白刃戰場",
+  "廢棄太空站中庭與漂浮殘骸","異星叢林發光蘑菇森林","冰封行星極光天空下",
+  "熔岩行星火山噴發前線","海洋行星水下透明城市","沙漠行星巨型遺跡神殿",
+  "雲端城市懸浮島嶼群","地下避難所燈火通明大廳","星艦艦橋全景窗前",
+  "機甲整備機庫燈火通明","全息訓練模擬戰場","星際市場霓虹街道",
+  "殖民地農場人工太陽下","量子實驗室環形加速器旁","時空裂縫邊緣扭曲空間",
+  "雙星系統日落荒原","隕石帶採礦平台"
+];
+const sceneDetails = [
+  "超大尺度視覺震撼","光線追蹤與體積霧氣細節","遠景行星與巨大戰艦結構","充滿未來科技與開戰壓迫感",
+  "背景有飛艇與火光","滿地殘骸與電磁火花","冷青主光與警報紅輔光交錯","全息投影廣告閃爍",
+  "地面反射霓虹光影","空氣中漂浮微光粒子","遠處爆炸火光映照天際","建築結構層次分明",
+  "霧氣營造深度感","光束穿透塵埃形成丁達爾效應","背景動態元素豐富","前景有戰場殘骸點綴",
+  "環境光影隨警報明滅","空間縱深感強烈"
+];
+
+/* 紀元 × 文明取向：取向皆為跨時代成立的治理／價值選擇，避免近未來配戴森球之類的矛盾 */
+const techEras = [
+  "50年後（近未來萌芽期）","80年後（軌道經濟起步期）","100年後（近未來星際殖民與量子戰術網絡）",
+  "150年後（月球基地擴張期）","200年後（火星殖民成熟期）","250年後（小行星帶開發期）",
+  "300年後（太陽系聯邦成形期）","400年後（仿生人普及期）","500年後（太陽系高度開發與仿生人戰團）",
+  "600年後（木星軌道城市期）","700年後（外太陽系開拓期）","800年後（星際航行突破期）",
+  "900年後（近鄰恆星殖民期）","1000年後（銀河聯邦與戴森球軌道防線）","1200年後（銀河貿易網絡期）",
+  "1500年後（多物種共存期）","2000年後（星雲文明交流期）","2500年後（暗物質應用期）",
+  "3000年後（星系級工程期）","4000年後（意識上傳普及期）","5000年後（恆星工程成熟期）",
+  "6000年後（銀河議會鼎盛期）","7500年後（維度研究突破期）","10000年後（跨維度神級文明與量子毀滅武器）",
+  "15000年後（跨星系聯盟期）","20000年後（宇宙尺度文明期）","50000年後（近乎永恆的文明期）",
+  "100000年後（傳說級遠古未來期）"
+];
+const eraOrientations = [
+  "以軌道防禦與殖民地互保為優先","以探索未知與科學發現為優先","以 AI 參謀團輔助人類決策",
+  "以基因優化提升全民適應力","以再生能源與循環經濟為基礎","以全息通訊連結所有殖民地",
+  "以機甲與無人機承擔前線風險","以外交與貿易化解星際衝突","以文化保存與教育為文明核心",
+  "以醫療科技延長健康壽命","以量子通訊實現即時聯絡","以太空電梯與軌道港為交通樞紐",
+  "以殖民地自治與聯邦協調並行","以嚴格 AI 倫理規範為底線","以星際救援與人道主義聞名",
+  "以競技與藝術繁榮為特色","以軍事紀律與榮譽為核心價值","以生態修復與行星綠化為使命",
+  "以知識共享與開源科技為傳統","以危機預警與末日方舟計畫為後盾"
+];
+
+const alienCivs = [
+  "機械軍武文明（精密合金、巨型戰艦與毀滅主砲）","生物蟲群文明（發光有機毒霧、基因突變與龐大軍勢）",
+  "晶體共振文明（巨型晶體武器、折射光網與浮空堡壘）","純能量體文明（光子爆破、全息能量場與空間扭曲）",
+  "電漿文明（高溫電漿武器與磁約束護盾）","重力操控文明（引力井陷阱與潮汐撕裂）",
+  "奈米蜂群文明（自我複製的金屬霧）","真菌網絡文明（孢子擴散與集體意識）",
+  "深海智慧文明（高壓適應與聲納通訊）","矽基生命文明（岩石軀體與緩慢而堅定的意志）",
+  "暗影潛伏文明（光學隱形與暗物質武器）","時間感知文明（預見戰局片段）",
+  "聲波共振文明（次聲波震碎裝甲）","磁場生命文明（以行星磁場為食）",
+  "植物智慧文明（光合作用與根系網絡）","昆蟲帝國文明（階級分明的蟲族軍團）",
+  "爬蟲武士文明（冷血與榮譽決鬥）","鳥類飛行文明（空中機動與俯衝戰術）",
+  "哺乳獸人文明（力量與部落忠誠）","兩棲沼澤文明（毒液與伏擊）",
+  "冰晶文明（絕對零度武器與冰封艦隊）","熔岩文明（高溫軀體與火山母艦）",
+  "氣態巨行星文明（漂浮城市與風暴武器）","虛空漂流文明（無母星的流浪艦隊）",
+  "夢境寄生文明（入侵睡眠與意識）","記憶吞噬文明（竊取知識與身份）",
+  "光合作用文明（以恆星光為能量源）","輻射適應文明（在核爆廢土中繁衍）"
+];
+const alienDoctrines = [
+  "採分散式蜂群指揮難以斬首","以訊號干擾與假情報先行","重視正面決戰與榮譽對決",
+  "擅長游擊伏擊與快速撤退","以數量優勢消耗對手","以精銳小隊執行斬首行動",
+  "先以使節談判再決定戰和","對領地有強烈守護本能","以掠奪資源為擴張動力",
+  "以傳播自身意識形態為使命","對人類保持好奇與觀察態度","曾與人類結盟又反目",
+  "內部派系分裂立場不一","以復仇為出征理由","以尋找新家園為出征理由",
+  "科技與人類互有長短","通訊方式難以翻譯理解","戰術風格隨首領性格變化",
+  "重視俘虜交換與戰爭禮儀","對失敗者毫不留情"
+];
+
+/* 特效主層 × 疊加層 */
+const effectMains = [
+  "軌道空降突擊與磁軌砲交火","EMP 暴雨與 HUD 破裂閃爍","異星蟲群夜襲與毒霧",
+  "主砲衝擊波與逆重力","量子瞬移殘影與裝甲形變","反重力浮空殘骸",
+  "能量護盾碎裂與光片飛散","隕石雨墜落與地面爆炸","雷射網交織與光束切割",
+  "無人機蜂群包圍與紅點鎖定","機甲落地衝擊與塵土飛揚","星艦墜落火球劃破天際",
+  "時空裂縫開啟與能量外洩","黑洞引力扭曲光線","超新星爆發遠景強光",
+  "冰封領域擴散與霜花凝結","火焰風暴席捲戰場","雷電領域電弧亂竄",
+  "毒霧瀰漫與能見度降低","沙塵暴與金屬碎片飛舞","海嘯巨浪衝擊殖民地",
+  "地震裂縫與熔岩湧出","全息分身軍團同步進攻","能量劍光弧連斬",
+  "導彈雨齊射與尾焰交織","隱形力場解除顯形瞬間","傳送門開啟援軍抵達",
+  "終極武器充能光芒匯聚"
+];
+const effectOverlays = [
+  "疊加火花粒子四濺","疊加衝擊波光環擴散","疊加全息 HUD 數據流","疊加慢動作碎片漂浮",
+  "疊加鏡頭光暈與眩光","疊加煙霧與塵埃層次","疊加電弧在裝甲表面跳動","疊加地面裂紋透出光芒",
+  "疊加空中光痕軌跡","疊加警報紅光周期閃爍","疊加液滴飛濺反光","疊加星塵粒子漂浮",
+  "疊加能量漣漪擴散","疊加熱浪扭曲空氣","疊加霜氣凝結特寫","疊加光束反射金屬表面",
+  "疊加影子隨爆炸拉長","疊加碎片反重力緩升","疊加全息警告標誌閃爍","疊加粒子匯聚成光柱"
+];
+
+const cameras = [
+  "電影級 360 度環繞運鏡","無人機 FPV 高速穿越跟拍","微距科技細節與仿生眼特寫",
+  "低角度英雄主義仰拍鏡頭","零重力隨機漂浮跟拍鏡頭","量子瞬移切換多角度鏡頭",
+  "高速手持戰鬥跟拍 (Handheld action cam)","俯瞰視角主砲衝擊波運鏡","跟隨主角背影推進鏡頭",
+  "環繞主角螺旋上升鏡頭","快速推近面部特寫鏡頭","快速拉遠揭示戰場全景鏡頭",
+  "橫移跟拍奔跑鏡頭","仰拍衝鋒姿態鏡頭","俯拍戰術佈局鏡頭",
+  "過肩鏡頭看向敵軍","第一人稱 HUD 視角鏡頭","敵方視角逼近鏡頭",
+  "子彈時間環繞鏡頭","慢動作升格特寫鏡頭","快速剪輯節奏鏡頭",
+  "長鏡頭一鏡到底跟拍","分屏多角度同步鏡頭","反射鏡面構圖鏡頭",
+  "剪影逆光構圖鏡頭","前景遮擋揭示鏡頭","旋轉翻滾失重鏡頭",
+  "靜止定鏡等待爆發鏡頭"
+];
+const cameraDetails = [
+  "24mm 廣角透視感","35mm 自然視角","50mm 標準鏡頭感","85mm 人像壓縮感",
+  "135mm 長焦壓縮感","淺景深背景虛化","深景深全景清晰","變焦推拉動態感",
+  "魚眼輕微變形感","移軸微縮模型感","柔光濾鏡夢幻感","高對比硬光質感",
+  "逆光光暈質感","冷色調電影感","暖色調史詩感","青橙色調大片感",
+  "黑白高反差段落感","霓虹反射質感","膠片顆粒質感","數位銳利清晰感"
+];
+
+/* 比例 × 解析度 × 幀率：解析度依比例實際換算（短邊為基準），幀率附用途說明 */
+const ratioDefs = [
+  {r:"9:16", label:"直式 TikTok／Shorts／Reels", w:9, h:16},
+  {r:"16:9", label:"橫式 YouTube／Cinematic MV", w:16, h:9},
+  {r:"1:1", label:"正方形貼文", w:1, h:1},
+  {r:"4:5", label:"直式貼文", w:4, h:5},
+  {r:"5:4", label:"橫式貼文", w:5, h:4},
+  {r:"3:4", label:"直式海報", w:3, h:4},
+  {r:"4:3", label:"經典橫式", w:4, h:3},
+  {r:"21:9", label:"超寬銀幕", w:21, h:9},
+  {r:"3:2", label:"攝影橫式", w:3, h:2},
+  {r:"2:3", label:"攝影直式", w:2, h:3},
+  {r:"2:1", label:"寬幅橫幅", w:2, h:1},
+  {r:"1:2", label:"長幅直幅", w:1, h:2}
+];
+const shortSides = [540,720,900,1080,1260,1440,1620,1800,2160];
+const fpsDefs = [
+  "24fps 電影感","25fps 廣播規格","30fps 串流標準",
+  "48fps 高幀率","60fps 流暢動態","120fps 慢動作素材"
+];
+function buildRatios(){
+  const list = [];
+  for (const d of ratioDefs){
+    for (const s of shortSides){
+      let W, H;
+      if (d.w >= d.h){ H = s; W = Math.round(s * d.w / d.h); }
+      else { W = s; H = Math.round(s * d.h / d.w); }
+      for (const f of fpsDefs)
+        list.push(d.r + " " + d.label + "｜" + W + "×" + H + "｜" + f);
     }
-    if (list.length >= maxCount) break;
   }
   return list;
 }
 
-// 超龐大硬科幻與戰場元素資料庫
-const roles = [
-  "東亞裔星際聯邦指揮官", "美籍深空軌道航行員", "美亞混血量子兵器設計師", "金髮美籍反重力戰鬥機師",
-  "黑髮亞洲裔仿生軍醫", "拉丁混血銀河戰術使節", "美國退役重型機甲駕駛員", "日裔神經網路 AI 駭客",
-  "韓裔時空遺跡守護者", "美籍星際艦隊上校", "華裔異星戰場突擊隊員", "歐美混血全息戰鬥舞蹈家",
-  "印裔機械軍團巡察官", "美亞混血深空先鋒狙擊手", "美籍奈米防禦防護官", "外星與人類混合基因戰士",
-  "賽博格角斗場死鬥冠軍", "星雲礦區重裝巡邏長", "戴森球軌道炮首席射擊手", "量子網路電磁防衛官"
-];
-
-const roleDetails = [
-  "具備極致冷酷戰術眼神", "散發強烈星際統帥氣場", "神情優雅而帶有疏離殺意", "充滿熱血未來戰鬥魅力", 
-  "歷經百次星際會戰的冷靜", "帶有異星病毒感染後的異變微光", "全身烙印戰鬥神經迴路", "面無表情的絕對決斷力",
-  "目光敏銳如同高精準雷射", "帶著傲視戰場的強烈自信"
-];
-
-const faceTypes = [
-  "精密仿生陶瓷面容與量子光紋虹膜", "異星基因優化五官與雙層星塵瞳孔", "自然人類與奈米修復戰傷臉孔",
-  "全息投影戰術眼罩與透明面罩", "賽博格半機械面部與液態金屬紋路", "精緻美亞混血精靈五官與額心能量晶體",
-  "冷冽美國高階軍官面容與戰術鏡", "亞洲清純科技感五官與變色瞳孔", "深空探險者風霜面容與自癒奈米肌膚",
-  "覺醒型 AI 仿生人對稱面容與光纖神經", "帶有機械戰損痕跡與赤紅警報瞳孔", "流線型漆黑陶瓷面具與單眼掃描光束"
-];
-
-const faceDetails = [
-  "具備高質感金屬與皮膚光澤", "細緻奈米肌理與微光透光", "戰鬥表情精準且自然", "面部帶有脈動發光紋路",
-  "半邊臉呈現精密機械齒輪結構", "雙眼閃爍電磁脈衝電流"
-];
-
-const hairStyles = [
-  "銀白奈米絲長髮配磁懸浮光纖束", "藍紫光纖編織雙束髮隨光變色", "可變形全息短髮漂浮星雲粒子",
-  "懸浮量子髮絲與太空銀色漸層", "透明晶體髮冠與流光長髮", "星雲色漸層波浪髮配極光光芒",
-  "機械神經束高馬尾配碳纖維束", "自發光微粒編髮配霓虹鈦銀色", "零重力漂浮柔性金屬髮束",
-  "液態金屬流動感極簡短髮", "戰鬥型俐落極短髮配發光刻痕", "深紅血色光纖龐克頭配電路紋路"
-];
-
-const hairDetails = [
-  "具備真實物理流動感", "微光粒子漂浮於四周", "金屬光澤強烈折射", "髮絲完全受反重力場影響",
-  "髮尾散發高壓離子電弧", "隨音樂與戰鬥頻率切換色彩"
-];
-
-const bodyTypes = [
-  "高機動仿生義體比例與液壓結構", "輕量化外骨骼輔助體態與流線感", "零重力舞者修長比例與核心肌群",
-  "強化型星際探索者體格與高壓適應", "流線型賽博格身形與碳纖維肌肉", "生物科技自適應身體與流動微光",
-  "反重力敏捷型架構與微型噴射口", "鈦合金重裝防禦型體格", "高挑模特兒比例與全息殘影骨骼",
-  "極簡純白瓷質仿生人架構", "四臂突擊型戰術義體結構", "巨型重裝機械外骨骼包覆體型"
-];
-
-const bodyDetails = [
-  "全身比例極度協調", "線條俐落符合人體工學", "關節機械結構清晰可見", "動態敏捷且充滿爆發力",
-  "肌肉紋理交織著導光纖維", "裝甲板隨呼吸微幅運動"
-];
-
-const outfits = [
-  "量子纖維高訂長外套與反重力矩陣", "液態金屬戰術服與自動形變盾", "全息透明層疊禮服與星圖代碼",
-  "星際聯邦指揮官制服與磁吸肩甲", "奈米陶瓷輕型裝甲與抗 EMP 功能", "反重力機能連身衣與發光導線",
-  "生物晶體刺繡長袍與有機藤蔓", "可變色光纖舞台服隨音樂切換", "深空探索模組化太空服與生命維持器",
-  "新未來主義機能套裝與碳纖維扣件", "重型星際軌道空降突擊動力裝甲", "賽博格隱形光學迷彩戰術作戰衣",
-  "赤紅發光能量迴路重型戰甲", "異星生化共生機甲配脊椎發光觸手"
-];
-
-const outfitDetails = [
-  "鈦銀與冰藍配色", "曜石黑與電光紫配色", "珍珠白與珍珠金配色", "霓虹青與透明布料",
-  "深空迷彩與血紅警告標示", "暗啞磨砂黑與離子藍光帶"
-];
-
-const musicTypes = [
-  "量子合成器史詩電子樂", "星際氛圍 Ambient Space", "未來感 Synthwave & Cyberpunk Electro",
-  "AI 聲紋交響樂 (Vocaloid Symphonic)", "反重力節拍 Techno (140 BPM 重低音)", "深空低頻 Bass Music 宇宙迴響",
-  "全息偶像 Future Pop 甜美科技風", "機械脈衝 Industrial Electronic", "異星生物電子交響樂",
-  "時空穿梭 Glitchcore 脈衝", "星際大戰史詩管弦交響樂", "末日戰場電磁重金屬樂"
-];
-
-const musicDetails = [
-  "具有電影級廣闊聲場", "深沉低音震撼迴響", "空靈女聲與水晶音色", "強烈節拍帶動戰鬥節奏",
-  "夾雜高壓電弧與警報音效", "充滿緊張壓迫感與交火律動"
-];
-
-const dances = [
-  "零重力漂浮旋轉表演與空中翻轉", "仿生機械精準舞步與極速肢體鎖定", "全息光帶手勢編舞劃出量子軌跡",
-  "反重力空中芭蕾與能量護盾展開", "量子瞬移節奏舞與粒子爆發殘影", "機械羽翼展開舞與組件流暢變形",
-  "異星能量共振律動與空間發光軌跡", "賽博格戰術動作與流體拳擊舞", "全息分身鏡像同步編舞",
-  "重力切換空中跳躍舞", "近身格鬥刃術與極速閃避連續技", "重型武裝射擊姿勢與反後座力動作"
-];
-
-const danceDetails = [
-  "動作連貫流暢", "節奏感強烈且具爆發力", "姿態優雅宛如空中浮游", "手勢觸發全息戰術介面",
-  "每一招都帶著空氣撕裂殘影", "配合戰場爆炸節奏進行卡點"
-];
-
-const scenes = [
-  "垂直量子都會與夜間霓虹全息", "星際太空港與背景巨型氣態行星", "月球背面透明穹頂城市俯瞰星海",
-  "火星地底生態森林基地與發光植物", "海上反重力都市與藍色離子推進光", "戴森球內側人工日光城市與巨鏡",
-  "跨維度量子研究中心與空間扭曲", "星際聯邦議會水晶大廳與懸浮座椅", "雙月同天的異星晶體沙漠",
-  "蟲洞視界邊緣的深空觀測站", "軌道空降突擊與磁軌砲交火戰場", "電磁脈衝暴雨下破損的賽博廢墟",
-  "生化異星蟲群夜襲的廢棄殖民地", "行星毀滅級主砲發射 لحظ的末日殘垣", "深空戰艦內部狹窄廊道白刃戰場"
-];
-
-const sceneDetails = [
-  "超大尺度視覺震撼", "光線追蹤與體積霧氣細節", "遠景行星與巨大戰艦結構", "充滿未來科技與開戰壓迫感",
-  "背景有無數飛艇與火光墜落", "滿地殘骸與電磁火花四濺"
-];
-
-const arts = [
-  "硬科幻電影寫實風格 (UE5, Ray tracing, NASA realistic)", "異星生物科技美學 (Alien Biopunk, glowing tech)",
-  "賽博龐克霓虹都市 (Cyberpunk neon metropolis)", "極簡未來主義 (Minimalist futuristic concept art)",
-  "太空歌劇史詩美學 (Space Opera epic cinematic)", "量子全息幻想風 (Quantum holographic fantasy)",
-  "黑暗科技工業風 (Dark tech thriller, dystopian)", "復古未來主義 (Retro-futurism 80s synthwave)",
-  "末日戰場寫實美學 (Post-apocalyptic warzone cinematic)", "高對比戰術科幻風 (Tactical Sci-Fi action)"
-];
-
-const artDetails = [
-  "8K 超高解析度細節", "電影級光影與材質渲染", "專業概念藝術構圖", "極致動態範圍與爆炸光輝"
-];
-
-const cameras = [
-  "電影級 360 度環繞運鏡", "無人機 FPV 高速穿越跟拍", "微距科技細節與仿生眼特寫",
-  "低角度英雄主義仰拍鏡頭", "零重力隨機漂浮跟拍鏡頭", "量子瞬移切換多角度鏡頭",
-  "高速手持戰鬥跟拍 (Handheld action cam)", "俯瞰視角主砲衝擊波運鏡"
-];
-
-const cameraDetails = [
-  "運鏡平滑穩定", "景深效果自然切換", "強調角色科技細節", "帶有震撼的鏡頭震動感"
-];
-
-const beats = [
-  "量子合成高能節奏 (140 BPM)", "深空脈衝律動 (110 BPM)", "零重力空靈緩拍 (80 BPM)",
-  "異星電音史詩 (128 BPM)", "機械工業重脈衝 (150 BPM)", "戰術警報極速節奏 (170 BPM)"
-];
-
-const powers = [
-  "高強度量子爆發模式", "零重力流體律動模式", "精密戰術機械動作模式",
-  "異星能量共振模式", "微光懸浮沉靜模式", "極限開戰全功率輸出"
-];
-
-// 組裝 200 款大資料庫
 const OPTIONS_DB = {
-  gender: buildOptions(roles, roleDetails, 200),
-  faceShape: buildOptions(faceTypes, faceDetails, 200),
-  hairStyle: buildOptions(hairStyles, hairDetails, 200),
-  bodyType: buildOptions(bodyTypes, bodyDetails, 200),
-  outfit: buildOptions(outfits, outfitDetails, 200),
-  musicType: buildOptions(musicTypes, musicDetails, 200),
-  dance: buildOptions(dances, danceDetails, 200),
-  scene: buildOptions(scenes, sceneDetails, 200),
-  artStyle: buildOptions(arts, artDetails, 200),
-  camera: buildOptions(cameras, cameraDetails, 200),
-  beat: buildOptions(beats, ["節奏清晰適合剪輯", "重低音脈衝感強烈", "交火爆破卡點感強"], 200),
-  dancePower: buildOptions(powers, ["動作幅度與能量完美匹配", "視覺衝擊力極強"], 200)
+  gender: cross(roles, roleDetails),
+  faceShape: cross(faceTypes, faceDetails),
+  hairStyle: cross(hairStyles, hairDetails),
+  bodyType: cross(bodyTypes, bodyDetails),
+  outfit: cross(outfits, outfitDetails),
+  musicType: cross(musicTypes, musicDetails),
+  beat: buildBeats(),
+  artStyle: cross(arts, artDetails),
+  dance: cross(dances, danceDetails),
+  dancePower: cross(powers, powerDetails),
+  scene: cross(scenes, sceneDetails),
+  techEra: cross(techEras, eraOrientations),
+  alienCiv: cross(alienCivs, alienDoctrines),
+  effectPack: cross(effectMains, effectOverlays),
+  camera: cross(cameras, cameraDetails),
+  ratio: buildRatios()
 };
 
-// 填入所有下拉選單
-function initSelects() {
-  for (let key in OPTIONS_DB) {
+const CATEGORY_NAMES = {
+  gender:"人物身份", faceShape:"臉部五官", hairStyle:"髮型髮色", bodyType:"身形義體",
+  outfit:"服裝裝甲", musicType:"音樂風格", beat:"BPM 節奏", artStyle:"美術風格",
+  dance:"動作表演", dancePower:"動作能量", scene:"場景", techEra:"科技紀元",
+  alienCiv:"外星文明", effectPack:"特效組合包", camera:"運鏡", ratio:"比例規格"
+};
+
+/* 額外可複選特效（28 個，預設只勾 3 個避免 Prompt 過載） */
+const EFFECTS = [
+  ["軌道空降與磁軌砲交火","軌道空降突擊與磁軌砲交火火光 (Orbital drop pods and railgun muzzle flashes)"],
+  ["EMP 暴雨與 HUD 破裂閃爍","電磁脈衝 (EMP) 暴雨與戰術全息畫面破損閃爍 (EMP storm with flickering glitched HUD)"],
+  ["異星蟲群夜襲與毒霧","生化異星蟲群夜襲，帶有墨綠發光毒霧 (Alien bio-swarm night raid with toxic glowing mist)"],
+  ["主砲衝擊波與逆重力","行星毀滅級主砲發射瞬間的逆向重力衝擊波 (Planetary destruction beam with anti-gravity shockwave)"],
+  ["量子瞬移與裝甲形變","量子瞬移殘影與液態金屬戰鬥裝甲自動形變 (Quantum teleportation trails and morphing armor)"],
+  ["戰場殘骸反重力浮動","反重力物理震撼，四周金屬碎片與戰場殘骸浮空 (Anti-gravity floating battlefield debris)"],
+  ["能量護盾碎裂光片","能量護盾碎裂成光片飛散 (Shattering energy shield fragments)"],
+  ["無人機蜂群紅點鎖定","武裝無人機蜂群包圍與紅色鎖定光點 (Drone swarm with red targeting dots)"],
+  ["星艦墜落火球","星艦墜落火球劃破天際拖著煙尾 (Falling starship fireball with smoke trail)"],
+  ["時空裂縫能量外洩","時空裂縫開啟與能量外洩 (Space-time rift with leaking energy)"],
+  ["隕石雨地面爆炸","隕石雨墜落與地面連環爆炸 (Meteor shower with ground explosions)"],
+  ["雷射網交織切割","雷射網交織切割戰場空間 (Intersecting laser grid)"],
+  ["機甲落地塵土衝擊","重型機甲落地衝擊與塵土飛揚 (Mech landing shockwave and dust)"],
+  ["全息分身軍團","全息分身軍團同步進攻 (Holographic clone army)"],
+  ["導彈雨尾焰交織","導彈雨齊射與尾焰交織成網 (Missile barrage with intertwined trails)"],
+  ["隱形力場顯形瞬間","隱形力場解除的顯形瞬間 (Decloaking moment)"],
+  ["傳送門援軍抵達","傳送門開啟與援軍抵達 (Portal opening with reinforcements)"],
+  ["冰封領域霜花凝結","冰封領域擴散與霜花凝結 (Expanding frozen domain with frost)"],
+  ["火焰風暴席捲","火焰風暴席捲戰場 (Firestorm sweeping the battlefield)"],
+  ["雷電領域電弧亂竄","雷電領域電弧在裝甲表面亂竄 (Lightning domain arcs)"],
+  ["毒霧瀰漫低能見度","毒霧瀰漫與能見度降低 (Toxic fog with low visibility)"],
+  ["沙塵暴金屬碎片","沙塵暴夾帶金屬碎片飛舞 (Sandstorm with metal shards)"],
+  ["地震裂縫熔岩湧出","地震裂縫與熔岩湧出 (Earthquake fissures with lava)"],
+  ["能量劍光弧連斬","能量劍光弧連斬殘影 (Energy blade arc slashes)"],
+  ["黑洞引力扭曲光線","黑洞引力扭曲周圍光線 (Black hole gravitational lensing)"],
+  ["超新星遠景強光","超新星爆發遠景強光 (Supernova flash in the distance)"],
+  ["警報紅光周期閃爍","警報紅光周期性閃爍映照全場 (Pulsing red alert lights)"],
+  ["終極武器充能匯聚","終極武器充能光芒向一點匯聚 (Ultimate weapon charging convergence)"]
+];
+const DEFAULT_CHECKED = [0, 4, 6];
+/* DATA_END */
+
+const STORAGE_KEY = "modelmv8-future-war-settings-v2";
+const get = id => { const el = document.getElementById(id); return el ? el.value.trim() : ""; };
+const checkedEffects = () => [...document.querySelectorAll("#effectsChecks input:checked")].map(x => x.value);
+let currentTab = "img";
+
+function setStatus(msg){ document.getElementById("status").textContent = msg; }
+
+function initSelects(){
+  let total = 0;
+  for (const key of Object.keys(OPTIONS_DB)){
     const el = document.getElementById(key);
     if (!el) continue;
-    el.innerHTML = '';
-    OPTIONS_DB[key].forEach((item, index) => {
-      const opt = document.createElement('option');
-      opt.value = item;
-      opt.textContent = `${index + 1}. ${item}`;
-      el.appendChild(opt);
-    });
+    const items = OPTIONS_DB[key];
+    total += items.length;
+    el.innerHTML = items.map((item, i) =>
+      '<option value="' + item.replace(/"/g, "&quot;") + '">' + (i + 1) + ". " + item + "</option>"
+    ).join("");
+    const badge = document.querySelector('[data-field="' + key + '"] [data-count]');
+    if (badge) badge.textContent = items.length + " 款";
   }
+  document.getElementById("totalStats").textContent =
+    "共 " + Object.keys(OPTIONS_DB).length + " 項下拉指令・合計 " + total.toLocaleString() +
+    " 個不重複選項（每項至少 500 款）＋ " + EFFECTS.length + " 個可複選特效";
+  return total;
 }
 
-const get = id => {
-  const el = document.getElementById(id);
-  return el ? el.value.trim() : '';
-};
+function initEffects(){
+  const box = document.getElementById("effectsChecks");
+  box.innerHTML = EFFECTS.map((e, i) =>
+    '<label class="check"><input type="checkbox" value="' + e[1].replace(/"/g, "&quot;") + '"' +
+    (DEFAULT_CHECKED.includes(i) ? " checked" : "") + ">" + e[0] + "</label>"
+  ).join("");
+}
 
-const checked = () => [...document.querySelectorAll('.check input:checked')].map(x => x.value);
-
-let currentTab = 'img';
-
-function switchTab(tab){
-  currentTab = tab;
-  document.getElementById('tabImg').classList.toggle('active', tab === 'img');
-  document.getElementById('tabVid').classList.toggle('active', tab === 'vid');
-  makePrompt();
+function ratioToken(){
+  const m = get("ratio").match(/^(\d+:\d+)/);
+  return m ? m[1] : "9:16";
 }
 
 function makePrompt(){
-  const song = get('song') || '星際量子戰術電音';
-  const options = checked();
-  const techEra = get('techEra');
-  const alienCiv = get('alienCiv');
-
-  if(currentTab === 'img'){
-    const lines = [
-      '【階段 1：硬科幻未來戰鬥角色圖像 Prompt (Text-to-Image)】',
-      '（適用於 Midjourney / DALL-E / Stable Diffusion XL）',
-      '',
-      '【世界觀與角色設定】',
-      `・文明紀元：${techEra}`,
-      `・外星與敵對文明：${alienCiv}`,
-      '・人物身份與氣質：' + get('gender'),
-      '・臉部五官：' + get('faceShape'),
-      '・髮型髮色：' + get('hairStyle'),
-      '・身形義體：' + get('bodyType'),
-      '・未來服裝裝甲：' + get('outfit'),
-      '・視覺風格：' + get('artStyle'),
-      '・未來戰場場景：' + get('scene'),
-      '・畫面規格：' + get('ratio') + ' 頂級硬科幻概念圖，UE5 渲染，8k 解析度。',
-      get('custom') ? '・自訂擴充：' + get('custom') : '',
-      '',
-      '【AI 繪圖指令】',
-      `${get('gender')}, ${get('faceShape')}, ${get('hairStyle')}, ${get('outfit')}, ${get('scene')}, ${get('artStyle')}, ${techEra}, ${alienCiv}, masterpiece, best quality, ultra-detailed sci-fi cinematic concept art, battlefield action, epic lighting, ray tracing, 8k --ar 9:16`
+  const song = get("song") || "星際量子戰術電音";
+  const effects = checkedEffects();
+  const custom = get("custom");
+  const ar = ratioToken();
+  let lines;
+  if (currentTab === "img"){
+    lines = [
+      "【階段 1：硬科幻未來戰鬥角色圖像 Prompt (Text-to-Image)】",
+      "（適用於 Midjourney / DALL-E / Stable Diffusion XL 等繪圖工具）",
+      "",
+      "【世界觀與角色設定】",
+      "・文明紀元：" + get("techEra"),
+      "・外星與敵對文明：" + get("alienCiv"),
+      "・人物身份與氣質：" + get("gender"),
+      "・臉部五官：" + get("faceShape"),
+      "・髮型髮色：" + get("hairStyle"),
+      "・身形義體：" + get("bodyType"),
+      "・未來服裝裝甲：" + get("outfit"),
+      "・視覺風格：" + get("artStyle"),
+      "・未來戰場場景：" + get("scene"),
+      "・開戰特效組合包：" + get("effectPack"),
+      "・額外特效：" + (effects.length ? effects.join("；") : "無額外勾選特效"),
+      "・畫面規格：" + get("ratio") + "，頂級硬科幻概念圖，UE5 渲染，8K 解析度。",
+      "・自訂擴充：" + (custom || "無"),
+      "・避免：無多餘肢體、無多餘手指、臉部不變形、無文字、無浮水印、無標誌。",
+      "",
+      "【AI 繪圖指令】",
+      get("gender") + ", " + get("faceShape") + ", " + get("hairStyle") + ", " + get("bodyType") + ", " +
+      get("outfit") + ", " + get("scene") + ", " + get("effectPack") + ", " + get("artStyle") + ", " +
+      get("techEra") + ", " + get("alienCiv") +
+      (custom ? ", " + custom : "") +
+      ", masterpiece, best quality, ultra-detailed sci-fi cinematic concept art, battlefield action, epic lighting, ray tracing, 8k --ar " + ar
     ];
-    document.getElementById('prompt').value = lines.join('\n');
   } else {
-    const lines = [
-      '【階段 2：未來戰鬥角色圖轉影片 Prompt (Image-to-Video)】',
-      '（適用於 Kling / Runway Gen-3 / Luma）',
-      '',
-      '【動態、戰場與音樂表演指令】',
-      '・音樂風格：' + get('musicType') + ' (' + get('beat') + ')',
-      '・戰術與舞蹈動作：' + get('dance') + ' (' + get('dancePower') + ')。',
-      '・戰鬥運鏡風格：' + get('camera'),
-      '・星際開戰特效與物理：' + (options.length ? options.join('；') : '軌道交火與量子瞬移') + '。',
-      '・品質維持：維持人物臉孔與裝甲細節一致；開戰動態流暢、無閃爍變形。'
+    lines = [
+      "【階段 2：未來戰鬥角色圖轉影片 Prompt (Image-to-Video)】",
+      "（適用於 Kling / Runway / Luma 等圖轉影片工具；建議時長 10 秒）",
+      "",
+      "【起始圖一致性規則（最重要）】",
+      "・以階段 1 生成的起始圖為準：不換臉、不換髮型、不換服裝、不換場景；人物身份（" + get("gender") + "）、裝甲（" + get("outfit") + "）與場景（" + get("scene") + "）全程保持一致。",
+      "・無多餘肢體、無多餘手指、無肢體變形；無文字、無浮水印、無標誌；畫面不閃爍、不跳幀。",
+      "",
+      "【動態、戰場與音樂表演指令】",
+      "・建議時長：10 秒（可依工具支援延長，動作設計以 10 秒完整呈現為準）。",
+      "・音樂風格：" + get("musicType") + "（" + get("beat") + "）",
+      "・指定曲風／戰場音效關鍵字：" + song,
+      "・戰術與舞蹈動作：" + get("dance") + "（" + get("dancePower") + "）。",
+      "・戰鬥運鏡風格：" + get("camera"),
+      "・開戰特效組合包：" + get("effectPack"),
+      "・額外特效：" + (effects.length ? effects.join("；") : "無額外勾選特效"),
+      "・畫面規格：" + get("ratio") + "（與起始圖比例一致）。",
+      "・自訂擴充：" + (custom || "無"),
+      "・品質維持：維持人物臉孔、髮型與裝甲細節一致；開戰動態流暢、無閃爍變形；結尾姿態停留半拍方便循環或剪輯。"
     ];
-    document.getElementById('prompt').value = lines.join('\n');
+  }
+  document.getElementById("prompt").value = lines.join("\n");
+}
+
+function switchTab(tab){
+  currentTab = tab;
+  document.getElementById("tabImg").classList.toggle("active", tab === "img");
+  document.getElementById("tabVid").classList.toggle("active", tab === "vid");
+  makePrompt();
+}
+
+function randomPick(sel){
+  if (!sel || !sel.options.length) return;
+  let idx = Math.floor(Math.random() * sel.options.length);
+  if (sel.options.length > 1 && idx === sel.selectedIndex)
+    idx = (idx + 1) % sel.options.length;
+  sel.selectedIndex = idx;
+}
+function randomizeFields(keys){ keys.forEach(k => randomPick(document.getElementById(k))); makePrompt(); }
+function randomizeCharacter(){
+  randomizeFields(["gender","faceShape","hairStyle","bodyType","outfit","artStyle"]);
+  setStatus("🎲 已隨機角色造型");
+}
+function randomizeAll(){
+  randomizeFields(["gender","faceShape","hairStyle","bodyType","outfit","artStyle",
+    "musicType","beat","dance","dancePower","scene","techEra","alienCiv","effectPack","camera"]);
+  randomCheckEffects();
+  setStatus("💥 已隨機星際開戰／未來世界（畫面比例保持不變）");
+}
+function randomCheckEffects(){
+  const boxes = [...document.querySelectorAll("#effectsChecks input")];
+  boxes.forEach(b => b.checked = false);
+  const pool = boxes.slice();
+  for (let n = 0; n < 4 && pool.length; n++){
+    const i = Math.floor(Math.random() * pool.length);
+    pool.splice(i, 1)[0].checked = true;
+  }
+  makePrompt();
+}
+
+/* 全指令庫搜尋 */
+function runSearch(){
+  const q = get("searchInput").toLowerCase();
+  const meta = document.getElementById("searchMeta");
+  const box = document.getElementById("searchResults");
+  box.innerHTML = "";
+  if (!q){ meta.textContent = ""; return; }
+  const terms = q.split(/\s+/).filter(Boolean);
+  const hits = [];
+  for (const key of Object.keys(OPTIONS_DB)){
+    for (const item of OPTIONS_DB[key]){
+      const hay = (CATEGORY_NAMES[key] + " " + item).toLowerCase();
+      if (terms.every(t => hay.includes(t))) hits.push({key, item});
+    }
+  }
+  meta.textContent = hits.length
+    ? "找到 " + hits.length + " 個結果" + (hits.length > 50 ? "，先顯示前 50 個，請加關鍵字縮小範圍" : "") + "，點選即可套用："
+    : "找不到符合的指令，換個關鍵字試試（例如：護盾、蟲洞、雙馬尾）。";
+  hits.slice(0, 50).forEach(h => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "search-result";
+    const cat = document.createElement("span");
+    cat.className = "cat";
+    cat.textContent = CATEGORY_NAMES[h.key];
+    btn.appendChild(cat);
+    btn.appendChild(document.createTextNode(h.item));
+    btn.addEventListener("click", () => applySearchHit(h.key, h.item));
+    box.appendChild(btn);
+  });
+}
+function applySearchHit(key, item){
+  const sel = document.getElementById(key);
+  if (!sel) return;
+  sel.value = item;
+  makePrompt();
+  setStatus("✓ 已套用到「" + CATEGORY_NAMES[key] + "」：" + item);
+  const group = document.querySelector('[data-field="' + key + '"]');
+  if (group){
+    group.scrollIntoView({behavior:"smooth", block:"center"});
+    group.classList.add("flash");
+    setTimeout(() => group.classList.remove("flash"), 1200);
   }
 }
 
-function randomizeCharacter(){
-  ['gender', 'faceShape', 'hairStyle', 'bodyType', 'outfit', 'artStyle'].forEach(key => {
-    const sel = document.getElementById(key);
-    if(sel && sel.options.length) sel.selectedIndex = Math.floor(Math.random() * sel.options.length);
-  });
-  makePrompt();
+/* 儲存 / 還原 / 重設 */
+function saveSettings(){
+  const data = { selects:{}, song:get("song"), custom:get("custom"),
+    effects:checkedEffects(), tab:currentTab };
+  for (const key of Object.keys(OPTIONS_DB)) data.selects[key] = get(key);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    setStatus("💾 設定已儲存，下次打開會自動還原");
+  } catch(e){
+    setStatus("⚠️ 儲存失敗：此瀏覽器不允許本機儲存");
+  }
+}
+function restoreSettings(){
+  let raw = null;
+  try { raw = localStorage.getItem(STORAGE_KEY); } catch(e){ return false; }
+  if (!raw) return false;
+  let data;
+  try { data = JSON.parse(raw); } catch(e){ return false; }
+  if (!data || typeof data !== "object") return false;
+  if (data.selects){
+    for (const key of Object.keys(OPTIONS_DB)){
+      const v = data.selects[key];
+      if (typeof v === "string" && OPTIONS_DB[key].includes(v))
+        document.getElementById(key).value = v;
+    }
+  }
+  if (typeof data.song === "string") document.getElementById("song").value = data.song;
+  if (typeof data.custom === "string") document.getElementById("custom").value = data.custom;
+  if (Array.isArray(data.effects)){
+    const valid = new Set(EFFECTS.map(e => e[1]));
+    document.querySelectorAll("#effectsChecks input").forEach(b => {
+      b.checked = data.effects.includes(b.value) && valid.has(b.value);
+    });
+  }
+  if (data.tab === "vid" || data.tab === "img") currentTab = data.tab;
+  return true;
+}
+function resetAll(){
+  try { localStorage.removeItem(STORAGE_KEY); } catch(e){}
+  document.querySelectorAll("select").forEach(el => el.selectedIndex = 0);
+  document.getElementById("song").value = "";
+  document.getElementById("custom").value = "";
+  document.getElementById("searchInput").value = "";
+  document.getElementById("searchResults").innerHTML = "";
+  document.getElementById("searchMeta").textContent = "";
+  document.querySelectorAll("#effectsChecks input").forEach(b => b.checked = false);
+  stopAnim();
+  currentImgData = null;
+  document.getElementById("btnAnim").disabled = true;
+  document.getElementById("simBadge").textContent = "1. 等待顯示角色示意";
+  initCanvas();
+  switchTab("img");
+  setStatus("↺ 已重設所有設定並清除儲存");
 }
 
-function randomizeAll(){
-  randomizeCharacter();
-  ['musicType', 'dance', 'scene', 'techEra', 'alienCiv', 'camera', 'beat', 'dancePower'].forEach(key => {
-    const sel = document.getElementById(key);
-    if(sel && sel.options.length) sel.selectedIndex = Math.floor(Math.random() * sel.options.length);
-  });
-  makePrompt();
+/* 複製（含 clipboard 失敗備援） */
+async function copyPrompt(){
+  const text = document.getElementById("prompt").value;
+  const btn = document.getElementById("copy");
+  let ok = false;
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    try { await navigator.clipboard.writeText(text); ok = true; } catch(e){ ok = false; }
+  }
+  if (!ok){
+    const ta = document.getElementById("prompt");
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, ta.value.length);
+    try { ok = document.execCommand("copy"); } catch(e){ ok = false; }
+  }
+  if (ok){
+    btn.textContent = "✓ 已複製當前指令";
+    setStatus("📋 指令已複製，可貼到繪圖／影片工具");
+    setTimeout(() => { btn.textContent = "📋 複製當前指令"; }, 1600);
+  } else {
+    setStatus("⚠️ 自動複製失敗，指令已全選，請長按或按 Ctrl+C 手動複製");
+  }
 }
 
-/* Canvas 模擬預覽 */
-const canvas = document.getElementById('simCanvas');
-const ctx = canvas.getContext('2d');
+/* Canvas 全息示意預覽（示意圖，非 AI 生成） */
+const canvas = document.getElementById("simCanvas");
+const ctx = canvas.getContext("2d");
 let currentImgData = null;
 let animTimer = null;
+function stopAnim(){ if (animTimer){ clearInterval(animTimer); animTimer = null; } }
 
 function initCanvas(){
   ctx.fillStyle = "#030914";
-  ctx.fillRect(0,0,260,360);
+  ctx.fillRect(0, 0, 260, 360);
   ctx.fillStyle = "#16d9e8";
   ctx.font = "bold 13px sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("🌌 點擊「生成角色圖像」", 130, 170);
-  ctx.fillText("啟動星際戰場全息預覽", 130, 195);
+  ctx.fillText("🌌 點擊「顯示角色示意」", 130, 170);
+  ctx.fillText("啟動星際戰場全息示意預覽", 130, 195);
+  ctx.font = "11px sans-serif";
+  ctx.fillStyle = "#9fc9da";
+  ctx.fillText("（示意圖，不是 AI 生成圖）", 130, 220);
+}
+
+function seededRand(seed){
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => (s = s * 16807 % 2147483647) / 2147483647;
 }
 
 function generateImage(){
-  if(animTimer) clearInterval(animTimer);
-  document.getElementById('simBadge').textContent = "1. 戰場角色已生成";
-  
-  ctx.fillStyle = "#071727";
-  ctx.fillRect(0,0,260,360);
-  
-  ctx.fillStyle = "#16d9e8";
-  for(let i=0; i<35; i++){
+  stopAnim();
+  document.getElementById("simBadge").textContent = "1. 角色示意已顯示";
+  const seedBase = ["gender","outfit","scene","artStyle"].reduce((acc, k) => {
+    const el = document.getElementById(k);
+    return acc + (el ? el.selectedIndex * 37 + 11 : 0);
+  }, 12345);
+  const rand = seededRand(seedBase);
+  const hues = [190, 258, 330, 150, 28, 210];
+  const hue = hues[seedBase % hues.length];
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 360);
+  grad.addColorStop(0, "#0a2138");
+  grad.addColorStop(1, "#030914");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 260, 360);
+
+  ctx.fillStyle = "#bffcff";
+  for (let i = 0; i < 70; i++){
+    ctx.globalAlpha = 0.35 + rand() * 0.65;
     ctx.beginPath();
-    ctx.arc(Math.random()*260, Math.random()*360, Math.random()*2, 0, Math.PI*2);
+    ctx.arc(rand() * 260, rand() * 360, rand() * 1.8 + 0.4, 0, Math.PI * 2);
     ctx.fill();
   }
+  ctx.globalAlpha = 1;
 
-  // 戰場背景火光
-  ctx.fillStyle = "rgba(255, 68, 68, 0.2)";
-  ctx.beginPath();
-  ctx.arc(40, 60, 50, 0, Math.PI*2);
-  ctx.fill();
+  ctx.fillStyle = "rgba(255,68,68,0.20)";
+  ctx.beginPath(); ctx.arc(42, 58, 52, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "hsla(" + hue + ",90%,65%,0.28)";
+  ctx.beginPath(); ctx.arc(222, 96, 44, 0, Math.PI * 2); ctx.fill();
 
-  ctx.fillStyle = "#8c7bff";
-  ctx.beginPath();
-  ctx.arc(130, 130, 60, 0, Math.PI*2);
-  ctx.fill();
-
+  /* 示意角色剪影：光環頭盔、發光雙眼、裝甲軀幹與能量核心 */
+  ctx.strokeStyle = "hsl(" + hue + ",95%,70%)";
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(130, 128, 58, 0, Math.PI * 2); ctx.stroke();
   ctx.fillStyle = "#0d2033";
-  ctx.beginPath();
-  ctx.arc(130, 135, 42, 0, Math.PI*2);
-  ctx.fill();
-
+  ctx.beginPath(); ctx.arc(130, 132, 42, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = "#16d9e8";
   ctx.beginPath();
-  ctx.arc(115, 130, 6, 0, Math.PI*2);
-  ctx.arc(145, 130, 6, 0, Math.PI*2);
+  ctx.arc(114, 128, 6, 0, Math.PI * 2);
+  ctx.arc(146, 128, 6, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = "rgba(22,217,232,0.7)";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(130, 140, 16, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
 
   ctx.fillStyle = "#214b68";
-  ctx.fillRect(85, 180, 90, 110);
-
-  ctx.fillStyle = "#32e6ff";
   ctx.beginPath();
-  ctx.arc(130, 220, 12, 0, Math.PI*2);
-  ctx.fill();
+  ctx.moveTo(78, 300); ctx.lineTo(92, 186); ctx.lineTo(168, 186); ctx.lineTo(182, 300);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = "hsl(" + hue + ",95%,70%)";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(92, 186); ctx.lineTo(130, 226); ctx.lineTo(168, 186); ctx.stroke();
+  ctx.fillStyle = "#32e6ff";
+  ctx.beginPath(); ctx.arc(130, 240, 13, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#e8fdff";
+  ctx.beginPath(); ctx.arc(130, 240, 5, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = "rgba(22,217,232,0.85)";
+  ctx.fillRect(30, 322, 200, 3);
+  ctx.font = "bold 11px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#9fc9da";
+  ctx.fillText("全息示意預覽・非 AI 生成圖", 130, 346);
 
   currentImgData = ctx.getImageData(0, 0, 260, 360);
-  document.getElementById('btnAnim').disabled = false;
+  document.getElementById("btnAnim").disabled = false;
 }
 
 function generateVideo(){
-  if(!currentImgData) return;
-  document.getElementById('simBadge').textContent = "2. 💥 星際動態播放中";
-  if(animTimer) clearInterval(animTimer);
-  
+  if (!currentImgData) return;
+  document.getElementById("simBadge").textContent = "2. 💥 動態示意播放中";
+  stopAnim();
   let frame = 0;
   animTimer = setInterval(() => {
     frame++;
     ctx.putImageData(currentImgData, 0, 0);
-    
-    // 電磁光圈與開戰火花
-    ctx.strokeStyle = "rgba(22, 217, 232, 0.6)";
+    ctx.strokeStyle = "rgba(22,217,232,0.65)";
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.arc(130, 135, 50 + Math.sin(frame*0.2)*6, 0, Math.PI*2);
+    ctx.arc(130, 132, 62 + Math.sin(frame * 0.2) * 7, 0, Math.PI * 2);
     ctx.stroke();
-
-    ctx.fillStyle = "#ff4444";
-    for(let i=0; i<6; i++){
-      let px = (frame * 8 + i * 45) % 260;
-      let py = (360 - (frame * 5 + i * 30) % 360);
-      ctx.fillRect(px, py, 2, 6);
+    ctx.strokeStyle = "rgba(140,123,255,0.55)";
+    ctx.beginPath();
+    ctx.arc(130, 240, 26 + Math.sin(frame * 0.3) * 6, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "#ff5544";
+    for (let i = 0; i < 7; i++){
+      const px = (frame * 9 + i * 41) % 260;
+      const py = 360 - ((frame * 6 + i * 53) % 360);
+      ctx.fillRect(px, py, 2, 7);
     }
+    ctx.fillStyle = "rgba(22,217,232,0.18)";
+    const scanY = (frame * 4) % 360;
+    ctx.fillRect(0, scanY, 260, 14);
   }, 50);
 }
 
-document.querySelectorAll('select, input[type=text], textarea, input[type=checkbox]').forEach(el => {
-  el.addEventListener('input', makePrompt);
-  el.addEventListener('change', makePrompt);
+/* 事件綁定與初始化 */
+document.querySelectorAll("[data-random]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    const key = btn.getAttribute("data-random");
+    randomPick(document.getElementById(key));
+    makePrompt();
+    setStatus("🎲 已隨機「" + CATEGORY_NAMES[key] + "」：" + get(key));
+  });
 });
-
-document.getElementById('copy').onclick = async () => {
-  try {
-    await navigator.clipboard.writeText(document.getElementById('prompt').value);
-    const btn = document.getElementById('copy');
-    btn.textContent = '✓ 已複製當前指令';
-    setTimeout(() => { btn.textContent = '📋 複製當前指令'; }, 1500);
-  } catch(e) {
-    alert('複製失敗，請手動複製右側指令。');
-  }
-};
-
-document.getElementById('reset').onclick = () => {
-  document.querySelectorAll('select').forEach(el => el.selectedIndex = 0);
-  document.querySelectorAll('input[type=text], textarea').forEach(el => el.value = '');
-  if(animTimer) clearInterval(animTimer);
-  initCanvas();
+document.getElementById("randomEffects").addEventListener("click", () => {
+  randomCheckEffects();
+  setStatus("🎲 已隨機勾選 4 個額外特效");
+});
+document.getElementById("clearEffects").addEventListener("click", () => {
+  document.querySelectorAll("#effectsChecks input").forEach(b => b.checked = false);
   makePrompt();
-};
+  setStatus("已清除額外特效勾選");
+});
+document.getElementById("searchInput").addEventListener("input", runSearch);
+document.getElementById("copy").addEventListener("click", copyPrompt);
+document.getElementById("save").addEventListener("click", saveSettings);
+document.getElementById("reset").addEventListener("click", resetAll);
 
-// 初始化
 initSelects();
+initEffects();
+const restored = restoreSettings();
+document.querySelectorAll("select, input[type=text], textarea, #effectsChecks input").forEach(el => {
+  if (el.id === "searchInput" || el.id === "prompt") return;
+  el.addEventListener("input", makePrompt);
+  el.addEventListener("change", makePrompt);
+});
 initCanvas();
-makePrompt();
+switchTab(currentTab);
+if (restored) setStatus("💾 已還原上次儲存的設定");
 </script>
-
 </body>
 </html>
