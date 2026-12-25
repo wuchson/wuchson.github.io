@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 音樂指令抽卡產生器</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --card-hover: #212630;
+      --accent: #6c5ce7;
+      --accent-hover: #8075e8;
+      --pink: #e84393;
+      --pink-hover: #fd79a8;
+      --success: #00b894;
+      --text: #f1f2f6;
+      --muted: #9aa0ac;
+      --border: #2a2f3a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 32px 16px;
+    }
+    .container {
+      width: 100%;
+      max-width: 780px;
+    }
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 1.8rem;
+      letter-spacing: 0.5px;
+    }
+    header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .stats-badge {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(108, 92, 231, 0.16);
+      border: 1px solid rgba(108, 92, 231, 0.45);
+      color: #c5beff;
+      font-size: 0.82rem;
+    }
+    .preset-bar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .btn-preset {
+      background: rgba(232, 67, 147, 0.16);
+      border: 1px solid var(--pink);
+      color: #ffb8d9;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.08s;
+      width: 100%;
+    }
+    .btn-preset:hover {
+      background: rgba(232, 67, 147, 0.28);
+    }
+    .btn-preset:active { transform: scale(0.99); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .slot {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .slot-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .lock-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .lock-btn.locked {
+      background: rgba(108, 92, 231, 0.2);
+      border-color: var(--accent);
+      color: #c5beff;
+    }
+    select, input[type="text"], textarea {
+      width: 100%;
+      background: #101318;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.92rem;
+      outline: none;
+      font-family: inherit;
+    }
+    textarea {
+      line-height: 1.6;
+      resize: vertical;
+    }
+    select:focus, input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    .theme-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .theme-box-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .theme-box label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .theme-box-header label {
+      margin-bottom: 0;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    .btn {
+      flex: 1;
+      min-width: 140px;
+      padding: 12px 18px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.98rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.08s, background 0.2s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: var(--card-hover); }
+    .output-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .output-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .copy-btn.copied {
+      border-color: var(--success);
+      color: var(--success);
+    }
+    .prompt-text {
+      margin: 0;
+      line-height: 1.6;
+      font-size: 0.95rem;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .history {
+      margin-top: 24px;
+    }
+    .history h2 {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin: 0 0 10px;
+      font-weight: 500;
+    }
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .history-item {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      color: #d0d4dc;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .history-item:hover {
+      border-color: var(--accent);
+    }
+    .history-item.copied {
+      border-color: var(--success);
+      color: var(--success);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>AI 音樂指令抽卡產生器</h1>
+      <p>鎖定喜歡的條件，一鍵組合可直接貼給 Gemini 的完整音樂創作指令</p>
+      <div class="stats-badge" id="statsBadge">已收錄 305 款指令選項 ＋ 300+ 首動態歌詞組合</div>
+    </header>
+
+    <div class="preset-bar">
+      <button class="btn-preset" id="presetFemaleBtn">✨ 套用預設：中文女生唱的 Synthwave 電子舞曲（120 BPM）</button>
+    </div>
+
+    <div class="grid" id="controls"></div>
+
+    <div class="theme-box">
+      <label for="themeInput">歌詞主題 / 關鍵字（選填，可輸入你想唱的內容）</label>
+      <input type="text" id="themeInput" placeholder="例如：用文字指令在虛擬世界裡跳舞、夏日海邊旅行..." />
+    </div>
+
+    <div class="theme-box">
+      <div class="theme-box-header">
+        <label for="lyricsInput">段落歌詞草稿（可自由編輯，或點右側按鈕隨機生成 300+ 首）</label>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="copy-btn" id="randomLyricsBtn" style="border-color: var(--accent); color: #c5beff;">🎲 隨機換歌詞</button>
+          <button class="copy-btn" data-target="lyricsInput" data-is-input="true">複製歌詞</button>
+        </div>
+      </div>
+      <textarea id="lyricsInput" rows="10"></textarea>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-primary" id="randomBtn">隨機抽卡組合</button>
+      <button class="btn btn-secondary" id="unlockAllBtn">解除全部鎖定</button>
+      <button class="btn btn-secondary" id="copyAllBtn">一鍵複製 Gemini 指令</button>
+    </div>
+
+    <div class="output-box">
+      <div class="output-label">
+        <span>Gemini 專用完整指令（含角色設定、製作規格、歌詞草稿與輸出格式）</span>
+        <button class="copy-btn" data-target="zhOutput">複製</button>
+      </div>
+      <p class="prompt-text" id="zhOutput"></p>
+    </div>
+
+    <div class="output-box">
+      <div class="output-label">
+        <span>English Style Prompt（精簡標籤，可貼進外部 AI 音樂工具）</span>
+        <button class="copy-btn" data-target="enOutput">Copy</button>
+      </div>
+      <p class="prompt-text" id="enOutput"></p>
+    </div>
+
+    <div class="history">
+      <h2>最近抽卡紀錄（點擊可複製該筆 Gemini 指令）</h2>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const defaultLyrics = `[Intro]
+三、二、一，程式啟動
+
+[Verse]
+一行指令在螢幕上閃爍微光
+想像的頻率在晶片裡發燙
+像素的海洋裡翻湧著音符的浪
+我用文字在虛擬世界裡造一座房
+
+[Chorus]
+聽指令在跳舞，那是我的聲音
+把想像的色彩變成這段旋律
+不只是代碼，是靈魂在呼吸
+這首自創舞曲，我就是唯一
+
+[Instrumental Drop]
+
+[Bridge]
+從一行文字到無限的空間
+你和我都是這奇蹟的導演
+
+[Outro]
+程式結束，傳輸完畢
+再見我的自創舞曲`;
+
+    const categories = [
+      {
+        id: 'genre',
+        label: '曲風 (Genre)',
+        options: [
+          { zh: 'Synthwave 合成器浪潮', en: 'Synthwave electronic pop' },
+          { zh: 'House 浩室舞曲', en: 'House dance' },
+          { zh: 'Lo-fi Chillhop 慵懶嘻哈', en: 'Lo-fi chillhop' },
+          { zh: 'City Pop 都市流行', en: '80s City Pop' },
+          { zh: 'Future Bass 未來貝斯', en: 'Future bass' },
+          { zh: 'Cyberpunk Techno 賽博龐克電音', en: 'Cyberpunk techno' },
+          { zh: 'Nu-Disco 新迪斯可', en: 'Nu-disco' },
+          { zh: '流行搖滾 Pop Rock', en: 'Pop rock' },
+          { zh: '環境電子 Ambient Electronic', en: 'Ambient electronic' },
+          { zh: '華語流行 Mandopop', en: 'Mandopop' },
+          { zh: 'J-Pop 日系流行', en: 'J-Pop' },
+          { zh: 'K-Pop 韓系流行', en: 'K-Pop' },
+          { zh: '獨立民謠 Indie Folk', en: 'Indie folk' },
+          { zh: '獨立搖滾 Indie Rock', en: 'Indie rock' },
+          { zh: '另類搖滾 Alternative Rock', en: 'Alternative rock' },
+          { zh: '後龐克 Post-Punk', en: 'Post-punk' },
+          { zh: '自賞搖滾 Shoegaze', en: 'Shoegaze' },
+          { zh: '夢幻流行 Dream Pop', en: 'Dream pop' },
+          { zh: '合成器流行 Synth-Pop', en: 'Synth-pop' },
+          { zh: '電音流行 Electropop', en: 'Electropop' },
+          { zh: '節奏藍調 R&B', en: 'Contemporary R&B' },
+          { zh: '另類節奏藍調 Alt-R&B', en: 'Alternative R&B' },
+          { zh: '新靈魂樂 Neo-Soul', en: 'Neo-soul' },
+          { zh: '放克靈魂樂 Funk Soul', en: 'Funk soul' },
+          { zh: '爵士放克 Jazz Funk', en: 'Jazz funk' },
+          { zh: '酸爵士 Acid Jazz', en: 'Acid jazz' },
+          { zh: '波薩諾瓦 Bossa Nova', en: 'Bossa nova' },
+          { zh: '拉丁流行 Latin Pop', en: 'Latin pop' },
+          { zh: '雷鬼頓 Reggaeton', en: 'Reggaeton' },
+          { zh: '雷鬼樂 Reggae', en: 'Reggae' },
+          { zh: '斯卡 Ska', en: 'Ska' },
+          { zh: '深邃浩室 Deep House', en: 'Deep house' },
+          { zh: '熱帶浩室 Tropical House', en: 'Tropical house' },
+          { zh: '科技浩室 Tech House', en: 'Tech house' },
+          { zh: '前衛浩室 Progressive House', en: 'Progressive house' },
+          { zh: '法國浩室 French House', en: 'French house' },
+          { zh: '低音浩室 Bass House', en: 'Bass house' },
+          { zh: '迷幻出神 Trance', en: 'Trance' },
+          { zh: '振奮出神 Uplifting Trance', en: 'Uplifting trance' },
+          { zh: '鼓打貝斯 Drum and Bass', en: 'Drum and bass' },
+          { zh: '液態鼓打貝斯 Liquid DnB', en: 'Liquid drum and bass' },
+          { zh: '回響貝斯 Dubstep', en: 'Dubstep' },
+          { zh: '旋律回響貝斯 Melodic Dubstep', en: 'Melodic dubstep' },
+          { zh: '陷阱音樂 Trap', en: 'Trap' },
+          { zh: '雲端嘻哈 Cloud Rap', en: 'Cloud rap' },
+          { zh: '繁華嘻哈 Boom Bap Hip-Hop', en: 'Boom bap hip-hop' },
+          { zh: '爵士嘻哈 Jazz Hop', en: 'Jazz hop' },
+          { zh: '暗黑合成器 Darkwave', en: 'Darkwave' },
+          { zh: '冷波 Coldwave', en: 'Coldwave' },
+          { zh: '酷寒波 Chillwave', en: 'Chillwave' },
+          { zh: '蒸氣波 Vaporwave', en: 'Vaporwave' },
+          { zh: '晶片音樂 Chiptune 8-Bit', en: 'Chiptune 8-bit' },
+          { zh: '原聲民謠 Acoustic Folk', en: 'Acoustic folk' },
+          { zh: '鄉村流行 Country Pop', en: 'Country pop' },
+          { zh: '藍調搖滾 Blues Rock', en: 'Blues rock' },
+          { zh: '硬式搖滾 Hard Rock', en: 'Hard rock' },
+          { zh: '金屬核 Metalcore', en: 'Metalcore' },
+          { zh: '交響金屬 Symphonic Metal', en: 'Symphonic metal' },
+          { zh: '後搖滾 Post-Rock', en: 'Post-rock' },
+          { zh: '電影配樂 Cinematic Score', en: 'Cinematic orchestral score' },
+          { zh: '新世紀音樂 New Age', en: 'New age' },
+          { zh: '冥想環境音 Meditation Ambient', en: 'Meditation ambient' },
+          { zh: '東方國風電音 Chinese Electronic', en: 'Chinese electronic fusion' },
+          { zh: '古風流行 GuFeng Pop', en: 'Ancient Chinese style pop' },
+          { zh: '搖滾歌劇 Rock Opera', en: 'Rock opera' },
+          { zh: '阿卡貝拉人聲 Vocal A Cappella', en: 'A cappella vocal' },
+          { zh: '福音靈歌 Gospel', en: 'Gospel' },
+          { zh: '迪斯可放克 Disco Funk', en: 'Disco funk' },
+          { zh: '微醺爵士 Late-Night Jazz', en: 'Late-night smooth jazz' },
+          { zh: '民謠搖滾 Folk Rock', en: 'Folk rock' }
+        ]
+      },
+      {
+        id: 'mood',
+        label: '情緒與畫面感 (Mood)',
+        options: [
+          { zh: '霓虹夜景、充滿能量與未來感', en: 'futuristic neon cyberpunk vibe, high energy, euphoric' },
+          { zh: '熱血奔跑、振奮人心', en: 'uplifting, euphoric, workout vibe' },
+          { zh: '雨夜咖啡廳、放鬆治癒', en: 'rainy cafe, relaxing, cozy' },
+          { zh: '夏夜海風、復古浪漫', en: 'summer breeze, nostalgic, romantic' },
+          { zh: '神祕科幻、未來感十足', en: 'mysterious, futuristic, cinematic' },
+          { zh: '微醺微憂鬱、深夜獨處', en: 'bittersweet, late night, dreamy' },
+          { zh: '派對狂歡、節奏炸裂', en: 'festival anthem, explosive, party vibe' },
+          { zh: '清晨陽光、清新元氣', en: 'morning sunlight, fresh, energetic' },
+          { zh: '黃昏夕陽、溫暖橘光', en: 'golden hour sunset, warm, nostalgic' },
+          { zh: '星河漫步、空靈浩瀚', en: 'starry sky, ethereal, vast' },
+          { zh: '都市通勤、俐落自信', en: 'city commute, sleek, confident' },
+          { zh: '失戀獨白、揪心催淚', en: 'heartbreak, emotional, melancholic' },
+          { zh: '暗黑冷冽、孤傲張力', en: 'dark, cold, tense atmosphere' },
+          { zh: '甜蜜初戀、粉紅泡泡', en: 'sweet first love, playful, youthful' },
+          { zh: '公路馳騁、自由奔放', en: 'open road trip, free-spirited, adventurous' },
+          { zh: '森林秘境、寧靜自然', en: 'enchanted forest, serene, organic' },
+          { zh: '雪國冬夜、純淨靜謐', en: 'winter night, pure, tranquil' },
+          { zh: '復古錄影帶、懷舊膠片感', en: 'retro VHS, nostalgic, lo-fi warmth' },
+          { zh: '史詩戰場、壯闊悲壯', en: 'epic battle, grand, dramatic' },
+          { zh: '慵懶午後、無所事事', en: 'lazy afternoon, laid-back, mellow' },
+          { zh: '賽車飆速、腎上腺素飆升', en: 'high-speed racing, adrenaline, intense' },
+          { zh: '奇幻童話、繽紛想像', en: 'whimsical fairy tale, colorful, imaginative' },
+          { zh: '深海潛行、幽微沉靜', en: 'deep ocean, mysterious, calm' },
+          { zh: '勝利慶典、榮耀歡呼', en: 'victory celebration, triumphant, joyful' },
+          { zh: '迷幻飄浮、失重夢境', en: 'psychedelic, floating, surreal dream' },
+          { zh: '街頭塗鴉、叛逆態度', en: 'street culture, rebellious, gritty' },
+          { zh: '溫柔安撫、陪伴入睡', en: 'soothing, comforting, sleep-inducing' },
+          { zh: '青春校園、陽光燦爛', en: 'youthful school days, bright, nostalgic' },
+          { zh: '末日廢土、荒涼蒼茫', en: 'post-apocalyptic, desolate, moody' },
+          { zh: '奢華晚宴、優雅迷人', en: 'luxurious evening, sophisticated, alluring' },
+          { zh: '希望重生、破曉曙光', en: 'hope and rebirth, dawn light, inspiring' },
+          { zh: '幽默俏皮、搞怪趣味', en: 'playful, quirky, lighthearted' },
+          { zh: '焦躁緊繃、心跳加速', en: 'anxious, tense, suspenseful' },
+          { zh: '灑脫釋懷、轉身離去', en: 'liberating, letting go, empowering' },
+          { zh: '古典莊嚴、神聖肅穆', en: 'classical, majestic, solemn' },
+          { zh: '海島度假、陽光沙灘', en: 'tropical island vacation, sunny, breezy' },
+          { zh: '地下俱樂部、迷離昏暗', en: 'underground club, moody, hypnotic' },
+          { zh: '思念遠方、淡淡愁緒', en: 'longing for afar, wistful, tender' },
+          { zh: '突破極限、燃燒自我', en: 'breaking limits, fiery, determined' },
+          { zh: '月光灑落、浪漫詩意', en: 'moonlit night, romantic, poetic' },
+          { zh: '電玩關卡、熱血闖關', en: 'arcade game level, upbeat, exciting' },
+          { zh: '沉思冥想、內在平靜', en: 'contemplative, mindful, inner peace' },
+          { zh: '歡樂聚會、笑聲滿溢', en: 'joyful gathering, festive, warm' },
+          { zh: '孤獨旅人、風塵僕僕', en: 'lone traveler, reflective, cinematic' },
+          { zh: '閃耀舞台、萬眾矚目', en: 'shining stage, glamorous, energetic' },
+          { zh: '微風拂面、自在呼吸', en: 'gentle breeze, refreshing, easygoing' },
+          { zh: '懸疑推理、步步驚心', en: 'mystery thriller, intriguing, edgy' },
+          { zh: '感懷過往、溫馨回憶', en: 'cherished memories, heartfelt, nostalgic' },
+          { zh: '狂野釋放、無拘無束', en: 'wild release, untamed, energetic' },
+          { zh: '靜謐書房、專注閱讀', en: 'quiet study room, focused, peaceful' },
+          { zh: '城市頂樓、俯瞰夜景', en: 'rooftop view, night skyline, atmospheric' },
+          { zh: '微雨街角、靜謐浪漫', en: 'light rain street, quiet, romantic' },
+          { zh: '草原奔馳、開闊痛快', en: 'open grassland, expansive, invigorating' },
+          { zh: '迷霧山林、神祕深邃', en: 'misty mountain forest, mysterious, deep' },
+          { zh: '午夜電台、溫暖陪伴', en: 'midnight radio, warm, comforting' },
+          { zh: '嘉年華會、色彩繽紛', en: 'carnival, vibrant, joyful' },
+          { zh: '冷冽金屬、工業冰冷', en: 'metallic, cold, industrial edge' },
+          { zh: '少女心事、羞澀悸動', en: 'tender crush, shy, fluttering' },
+          { zh: '壯麗峽谷、磅礴氣勢', en: 'grand canyon, majestic, sweeping' },
+          { zh: '自在漫步、悠然自得', en: 'casual stroll, carefree, relaxed' }
+        ]
+      },
+      {
+        id: 'bpm',
+        label: '速度 (BPM)',
+        options: [
+          { zh: '85 BPM（慢板搖擺）', en: '85 BPM' },
+          { zh: '100 BPM（輕鬆律動）', en: '100 BPM' },
+          { zh: '115 BPM（復古舞步）', en: '115 BPM' },
+          { zh: '120 BPM（中快板電子舞曲）', en: '120 BPM' },
+          { zh: '124 BPM（經典浩室）', en: '124 BPM' },
+          { zh: '128 BPM（標準電音舞曲）', en: '128 BPM' },
+          { zh: '140 BPM（疾速高能）', en: '140 BPM' },
+          { zh: '55 BPM（極慢沉思）', en: '55 BPM' },
+          { zh: '60 BPM（極慢抒情／冥想）', en: '60 BPM' },
+          { zh: '65 BPM（深情慢歌）', en: '65 BPM' },
+          { zh: '68 BPM（慢板節奏藍調）', en: '68 BPM' },
+          { zh: '70 BPM（慵懶陷阱／慢搖）', en: '70 BPM' },
+          { zh: '75 BPM（微醺 R&B）', en: '75 BPM' },
+          { zh: '78 BPM（浪漫慢板）', en: '78 BPM' },
+          { zh: '80 BPM（沉穩嘻哈）', en: '80 BPM' },
+          { zh: '88 BPM（復古慢律動）', en: '88 BPM' },
+          { zh: '90 BPM（經典 Boom Bap）', en: '90 BPM' },
+          { zh: '92 BPM（復古律動）', en: '92 BPM' },
+          { zh: '95 BPM（自在嘻哈／民謠）', en: '95 BPM' },
+          { zh: '98 BPM（輕鬆中慢板）', en: '98 BPM' },
+          { zh: '102 BPM（柔和律動）', en: '102 BPM' },
+          { zh: '105 BPM（中板流行／放克）', en: '105 BPM' },
+          { zh: '108 BPM（輕快城市律動）', en: '108 BPM' },
+          { zh: '110 BPM（活潑流行／迪斯可）', en: '110 BPM' },
+          { zh: '112 BPM（摩登律動）', en: '112 BPM' },
+          { zh: '116 BPM（復古流行）', en: '116 BPM' },
+          { zh: '118 BPM（Synthwave 經典）', en: '118 BPM' },
+          { zh: '122 BPM（深邃浩室律動）', en: '122 BPM' },
+          { zh: '125 BPM（浩室舞池節奏）', en: '125 BPM' },
+          { zh: '126 BPM（科技浩室）', en: '126 BPM' },
+          { zh: '130 BPM（高能電音／流行舞曲）', en: '130 BPM' },
+          { zh: '132 BPM（前衛浩室）', en: '132 BPM' },
+          { zh: '135 BPM（硬派電音／快節奏搖滾）', en: '135 BPM' },
+          { zh: '138 BPM（振奮出神）', en: '138 BPM' },
+          { zh: '142 BPM（高速電音）', en: '142 BPM' },
+          { zh: '145 BPM（高速陷阱／電音）', en: '145 BPM' },
+          { zh: '150 BPM（極速陷阱／電子）', en: '150 BPM' },
+          { zh: '160 BPM（超快節奏）', en: '160 BPM' },
+          { zh: '170 BPM（鼓打貝斯 Drum & Bass）', en: '170 BPM' },
+          { zh: '174 BPM（疾速鼓打貝斯）', en: '174 BPM' }
+        ]
+      },
+      {
+        id: 'instrument',
+        label: '核心樂器 (Instruments)',
+        options: [
+          { zh: '四拍大鼓＋脈動貝斯＋琶音合成器＋寬廣和聲', en: 'four-on-the-floor kick, pulsing synth bass, arpeggiated synths, lush pads' },
+          { zh: '電鋼琴＋黑膠雜音＋柔和鼓點', en: 'electric piano, vinyl crackle, dusty drums' },
+          { zh: '放克吉他＋銅管樂＋彈跳貝斯', en: 'funk guitar, brass stabs, groovy slap bass' },
+          { zh: '琶音合成器＋清脆擊掌聲＋明亮主音', en: 'arpeggiated synths, crisp claps, bright lead' },
+          { zh: '失真電吉他＋現場鼓組＋合成器鋪底', en: 'distorted electric guitar, live drums, synth pads' },
+          { zh: '鋼琴旋律＋弦樂鋪陳＋電子節拍', en: 'melodic piano, lush strings, electronic beat' },
+          { zh: '木吉他刷弦＋口琴＋輕柔打擊樂', en: 'acoustic guitar strumming, harmonica, soft percussion' },
+          { zh: '指彈木吉他＋大提琴＋環境音效', en: 'fingerstyle acoustic guitar, cello, ambient textures' },
+          { zh: '羅德電鋼琴 Rhodes＋深沉貝斯＋刷鼓', en: 'Rhodes electric piano, deep bassline, brushed drums' },
+          { zh: '808 重低音＋陷阱 hi-hat＋冷冽合成器', en: '808 sub bass, crisp trap hi-hats, icy synths' },
+          { zh: '類比合成器主音＋門控鋪底＋清脆小鼓', en: 'analog synth lead, gated pads, snappy snare' },
+          { zh: '薩克斯風獨奏＋爵士鋼琴＋行走貝斯', en: 'saxophone solo, jazz piano, walking bass' },
+          { zh: '古箏＋笛子＋現代電子鼓組', en: 'guzheng, Chinese flute, modern electronic drums' },
+          { zh: '二胡＋琵琶＋交響弦樂團', en: 'erhu, pipa, symphonic string section' },
+          { zh: '清亮電吉他＋貝斯＋緊湊鼓組', en: 'clean electric guitar, bass guitar, tight drums' },
+          { zh: '管風琴＋銅管樂團＋定音鼓', en: 'pipe organ, brass section, timpani' },
+          { zh: '馬林巴琴＋鋼鼓＋熱帶打擊樂', en: 'marimba, steel drums, tropical percussion' },
+          { zh: '合成器貝斯＋雷射音效＋脈動鼓組', en: 'synth bass, laser FX, driving drums' },
+          { zh: '大提琴＋小提琴四重奏＋三角鋼琴', en: 'cello, string quartet, grand piano' },
+          { zh: '復古鼓機 TR-808＋酸感合成器 TB-303', en: 'classic TR-808 drum machine, acid 303 synth' },
+          { zh: '殘響電吉他＋延遲效果＋厚重貝斯', en: 'reverb-drenched electric guitar, delay, heavy bass' },
+          { zh: '班鳩琴＋原聲吉他＋手拍節奏', en: 'banjo, acoustic guitar, handclaps' },
+          { zh: '鋼琴獨奏＋輕微雨聲環境音', en: 'solo piano, gentle rain ambience' },
+          { zh: '重型貝斯吉他＋雙踏鼓組＋失真吉他', en: 'heavy bass guitar, double kick drums, distorted guitars' },
+          { zh: '豎琴＋長笛＋柔和弦樂', en: 'harp, flute, soft strings' },
+          { zh: '合成器弦樂＋復古鍵盤＋放克吉他', en: 'synth strings, vintage keys, funk guitar' },
+          { zh: '卡林巴拇指琴＋柔和低音＋環境鋪底', en: 'kalimba, warm sub bass, ambient pads' },
+          { zh: '小號＋長號＋爵士鼓組', en: 'trumpet, trombone, jazz drum kit' },
+          { zh: '水晶合成器＋空靈合唱團＋深沉低音', en: 'crystalline synths, ethereal choir, deep bass' },
+          { zh: '尼龍弦吉他＋康加鼓＋沙鈴', en: 'nylon acoustic guitar, congas, shakers' },
+          { zh: '超高音合成器主音＋超低音＋重擊大鼓', en: 'supersaw synth lead, sub bass, punchy kick' },
+          { zh: '八音盒＋輕柔鋼琴＋微弱白噪音', en: 'music box, soft piano, subtle white noise' },
+          { zh: '破音吉他 Riff＋強勁鼓點＋合成器', en: 'crunchy guitar riffs, driving beat, synths' },
+          { zh: '爵士吉他＋電風琴 Hammond＋律動貝斯', en: 'jazz guitar, Hammond organ, groovy bass' },
+          { zh: '雷鬼電吉他切分＋深沉貝斯＋單鼓節奏', en: 'reggae skank guitar, deep dub bass, one-drop drums' },
+          { zh: '弦樂合奏＋鋼琴琶音＋漸強定音鼓', en: 'string ensemble, piano arpeggios, building timpani' },
+          { zh: '八位元方波合成器＋噪音鼓點', en: '8-bit square wave synths, noise percussion' },
+          { zh: '溫暖合成器鋪底＋清脆鋼琴＋輕拍節奏', en: 'warm synth pads, crisp piano, light beat' },
+          { zh: '電貝斯滑音＋放克銅管＋緊湊大鼓', en: 'bass slides, funk horns, tight kick' },
+          { zh: '環境音效＋類比延遲＋低頻脈動', en: 'soundscapes, analog delay, low-end pulse' },
+          { zh: '雙吉他和聲＋明亮鋼琴＋活潑鼓組', en: 'twin guitars, bright piano, lively drums' },
+          { zh: '低音單簧管＋柔和鋼琴＋輕敲打擊', en: 'bass clarinet, soft piano, light percussion' },
+          { zh: '合成器琶音＋深沉貝斯＋清脆 hi-hat', en: 'synth arpeggio, deep bass, crisp hi-hats' },
+          { zh: '原聲吉他指法＋柔和弦樂＋輕柔鼓點', en: 'fingerpicked acoustic guitar, soft strings, gentle beat' },
+          { zh: '電子鼓機＋復古合成器＋厚重低音', en: 'electronic drums, vintage synths, heavy sub' },
+          { zh: '鋼琴和弦＋小提琴獨奏＋輕拍節奏', en: 'piano chords, violin solo, light groove' },
+          { zh: '放克貝斯＋電鋼琴＋拍手節奏', en: 'funk bass, electric piano, claps' },
+          { zh: '空靈合成器＋深沉大鼓＋微弱殘響', en: 'ethereal synths, deep kick, subtle reverb' },
+          { zh: '木吉他＋手風琴＋輕快打擊樂', en: 'acoustic guitar, accordion, upbeat percussion' },
+          { zh: '重低音合成器＋金屬打擊＋緊湊節奏', en: 'heavy bass synth, metallic percussion, tight beat' }
+        ]
+      },
+      {
+        id: 'vocal',
+        label: '人聲與語言 (Vocals)',
+        options: [
+          { zh: '年輕女聲中文主唱（清亮流行唱腔、副歌合聲）', en: 'youthful female vocalist singing in Mandarin Chinese, clear resonant tone, lush backing harmonies' },
+          { zh: '清澈女聲主唱（溫柔治癒）', en: 'clear gentle female vocals' },
+          { zh: '空靈女聲吟唱＋合聲', en: 'ethereal female vocals with lush harmonies' },
+          { zh: '磁性男聲主唱', en: 'smooth male vocals' },
+          { zh: '電音人聲切片 (Vocal Chops)', en: 'chopped vocal samples' },
+          { zh: '純演奏（無人聲）', en: 'instrumental, no vocals' },
+          { zh: '中文深情女聲主唱（細膩轉音）', en: 'emotional Mandarin female vocals with delicate runs' },
+          { zh: '中文磁性男聲主唱（低沉有故事感）', en: 'deep storytelling Mandarin male vocals' },
+          { zh: '中文元氣女聲主唱（俏皮明亮）', en: 'upbeat bright Mandarin female vocals' },
+          { zh: '中文慵懶氣聲女唱（耳語般親密）', en: 'breathy intimate Mandarin female vocals' },
+          { zh: '中文高亢搖滾男聲（充滿爆發力）', en: 'powerful soaring Mandarin rock male vocals' },
+          { zh: '中文說唱 Rap 男聲（節奏俐落）', en: 'rhythmic Mandarin rap male vocals' },
+          { zh: '中文說唱 Rap 女聲（態度鮮明）', en: 'bold Mandarin rap female vocals' },
+          { zh: '中文男女對唱（默契呼應、副歌和聲）', en: 'Mandarin male and female duet with harmonious chorus' },
+          { zh: '日系甜美女聲主唱', en: 'sweet Japanese female vocals' },
+          { zh: '日系少年感男聲主唱', en: 'youthful Japanese male vocals' },
+          { zh: '韓系清亮女聲主唱＋合聲', en: 'bright Korean female vocals with harmonies' },
+          { zh: '韓系低音 Rapper 男聲', en: 'deep-voiced Korean rap male vocals' },
+          { zh: '英文靈魂女聲主唱（渾厚有張力）', en: 'powerful soulful English female vocals' },
+          { zh: '英文獨立男聲主唱（微醺慵懶）', en: 'laid-back indie English male vocals' },
+          { zh: '英文流行女聲主唱（明亮穿透）', en: 'bright crisp English pop female vocals' },
+          { zh: '英文合唱團和聲（宏大氣勢）', en: 'anthemic English choir harmonies' },
+          { zh: '雙人合聲女聲（復古和聲）', en: 'retro dual female vocal harmonies' },
+          { zh: '充滿感情的假音 Falsetto 男聲', en: 'expressive falsetto male vocals' },
+          { zh: '沙啞搖滾女聲主唱', en: 'raspy rock female vocals' },
+          { zh: '柔和吟唱 Hummed Vocals（無歌詞人聲）', en: 'soft hummed vocals without lyrics' },
+          { zh: '機械感 Vocoder 合成人聲', en: 'robotic vocoder synthesized vocals' },
+          { zh: '輕快口白 Spoken Word 搭配背景音樂', en: 'rhythmic spoken word over music' },
+          { zh: '童聲合唱團（純真明亮）', en: 'children choir, pure and bright' },
+          { zh: '台語親切男聲主唱', en: 'warm Taiwanese Hokkien male vocals' },
+          { zh: '台語深情女聲主唱', en: 'emotional Taiwanese Hokkien female vocals' },
+          { zh: '粵語深情男女聲主唱', en: 'expressive Cantonese vocals' },
+          { zh: '歌劇花腔女高音', en: 'operatic soprano vocals' },
+          { zh: '低沉旁白式男聲', en: 'deep baritone narrative male vocals' },
+          { zh: '活力啦啦隊式群聲歡呼', en: 'energetic group chants and cheers' },
+          { zh: '中文溫暖民謠男聲（自然真摯）', en: 'warm sincere Mandarin folk male vocals' },
+          { zh: '中文清亮少年音（純淨有朝氣）', en: 'clear bright Mandarin youthful vocals' },
+          { zh: '中文低迴氣聲男唱（深夜感）', en: 'soft late-night Mandarin male vocals' },
+          { zh: '中文雙女聲合聲（甜美有層次）', en: 'sweet layered Mandarin female vocal duo' },
+          { zh: '英文柔和女聲（空靈治癒）', en: 'soft dreamy English female vocals' },
+          { zh: '英文動感舞曲女聲（自信明快）', en: 'upbeat confident English dance female vocals' },
+          { zh: '英文深沉男聲（成熟穩重）', en: 'deep smooth English male vocals' },
+          { zh: '日系搖滾女聲（熱血爽朗）', en: 'energetic Japanese rock female vocals' },
+          { zh: '韓系甜美男聲（溫柔細膩）', en: 'gentle tender Korean male vocals' },
+          { zh: '多層次人聲和聲鋪底（無主唱旋律）', en: 'layered vocal pads without lead melody' }
+        ]
+      },
+      {
+        id: 'structure',
+        label: '編排與動態 (Arrangement)',
+        options: [
+          { zh: '前奏倒數鋪陳、副歌爆發 Drop、中段留白橋段、結尾濾波淡出', en: 'atmospheric intro, explosive chorus drop, breakbeat bridge, filter fade-out outro' },
+          { zh: '穩定循環、適合長時間專注', en: 'steady hypnotic loop, seamless flow' },
+          { zh: '濾波器掃頻開場、層層堆疊', en: 'filter sweep intro, layered progression' },
+          { zh: '開頭直接進入主節奏、緊湊俐落', en: 'straight into the groove, punchy mix' },
+          { zh: '鋼琴前奏引入、主歌克制、副歌滿載爆發', en: 'piano intro, restrained verse, full-band explosive chorus' },
+          { zh: '漸強鼓點 Build-up 接重拍 Drop', en: 'rising drum build-up into heavy drop' },
+          { zh: '清唱或獨奏開場、逐步加入樂器', en: 'solo opening gradually building instrumentation' },
+          { zh: '中段突然安靜留白、再猛烈重啟', en: 'mid-song breakdown silence into powerful comeback' },
+          { zh: '雙副歌堆疊、尾奏吉他或合成器獨奏', en: 'double chorus climax with solo outro' },
+          { zh: '行進式節奏、情緒一路推向高潮', en: 'driving progression building to a climax' },
+          { zh: '復古收音機雜訊開場、自然淡出收尾', en: 'vintage radio static intro, natural fade-out outro' },
+          { zh: '短促俐落段落、節奏切換明快', en: 'snappy sections with crisp rhythmic transitions' },
+          { zh: '氛圍鋪底開場、節拍緩緩浮現', en: 'ambient pad intro with gradual beat entry' },
+          { zh: '主歌律動輕快、副歌旋律寬廣開闊', en: 'bouncy verse with wide open chorus melody' },
+          { zh: '戲劇性停頓、重擊鼓點收尾', en: 'dramatic pause with punchy drum hit ending' },
+          { zh: '循環律動中穿插細微音色變化', en: 'hypnotic groove with subtle timbre shifts' },
+          { zh: '吉他 Riff 直入、副歌高亢齊唱', en: 'guitar riff intro, soaring singalong chorus' },
+          { zh: '溫柔尾奏收束、情緒緩緩沉澱', en: 'gentle resolving outro, calming release' },
+          { zh: '節奏反轉變拍、製造驚喜轉折', en: 'rhythmic turnaround with surprising transition' },
+          { zh: '層次分明、主副歌對比強烈', en: 'well-layered arrangement with strong verse-chorus contrast' },
+          { zh: '開場即高潮、維持高能量推進', en: 'high-energy opening sustaining momentum' },
+          { zh: '弦樂漸入、鼓組厚重推動', en: 'gradual string entrance with heavy driving drums' },
+          { zh: '輕快拍手節奏開場、副歌加入合聲', en: 'clapping rhythm intro with choir harmonies in chorus' },
+          { zh: '留白呼吸感十足、動態起伏自然', en: 'spacious breathing room with natural dynamics' },
+          { zh: '尾奏加速推進、俐落收尾', en: 'accelerating outro with a crisp finish' },
+          { zh: '迷離前奏、節拍穩定推進', en: 'dreamy intro with steady forward drive' },
+          { zh: '多段樂器輪替獨奏、豐富有層次', en: 'rotating instrumental solos with rich layers' },
+          { zh: '低頻鋪陳開場、副歌釋放高音旋律', en: 'low-end intro releasing bright lead melody in chorus' },
+          { zh: '故事感起承轉合、情緒層層遞進', en: 'narrative arc with progressively building emotion' },
+          { zh: '乾淨俐落編曲、凸顯主唱聲線', en: 'clean arrangement spotlighting lead vocals' },
+          { zh: '合成器掃頻接鼓點、副歌厚實展開', en: 'synth sweep into drums with wide chorus expansion' },
+          { zh: '輕柔前奏、中段加入弦樂與合聲', en: 'soft intro adding strings and harmonies mid-track' },
+          { zh: '節拍忽強忽弱、張力十足', en: 'dynamic ebbs and flows with high tension' },
+          { zh: '主歌低調鋪陳、副歌明亮上揚', en: 'understated verse lifting into bright chorus' },
+          { zh: '尾奏保留主旋律、漸漸消散', en: 'outro holding main melody as it fades out' },
+          { zh: '節奏明快推進、轉折乾淨俐落', en: 'brisk forward drive with clean transitions' },
+          { zh: '前奏短小精悍、直接進入主題', en: 'short intro jumping straight into main theme' },
+          { zh: '層層疊加鼓組與合成器、尾段炸裂', en: 'layering drums and synths to an explosive finale' },
+          { zh: '抒情慢入、副歌情緒全面釋放', en: 'lyrical slow build with full emotional release in chorus' },
+          { zh: '反覆動機貫穿全曲、耐聽洗腦', en: 'recurring motif throughout for a catchy hook' }
+        ]
+      }
+    ];
+
+    const lyricsThemes = [
+      {
+        name: '用文字指令在虛擬世界裡創造旋律與舞曲',
+        intros: [
+          '三、二、一，程式啟動',
+          '載入夢想，頻率對準中',
+          '歡迎來到我的音符宇宙',
+          '指令輸入完畢，準備起飛'
+        ],
+        verses: [
+          '一行指令在螢幕上閃爍微光\n想像的頻率在晶片裡發燙\n像素的海洋裡翻湧著音符的浪\n我用文字在虛擬世界裡造一座房',
+          '游標在黑夜裡輕輕地跳動\n每一串代碼都藏著我的夢\n合成器低吟著未來的風\n在零與一之間找到最美感動',
+          '霓虹倒映在透明的玻璃窗\n戴上耳機世界就不再迷惘\n把所有思緒編譯成一段樂章\n隨著節拍一路閃耀發光',
+          '電流穿過指尖喚醒沉睡的夜\n資料流劃過星空像流星的尾頁\n沒有邊界的舞台就在我眼前\n用一段文字寫下屬於我的季節'
+        ],
+        choruses: [
+          '聽指令在跳舞，那是我的聲音\n把想像的色彩變成這段旋律\n不只是代碼，是靈魂在呼吸\n這首自創舞曲，我就是唯一',
+          '就讓節奏帶我穿越虛擬的邊界\n每一個重拍都點亮黑夜的星月\n不用誰來定義，我有我的世界\n在無限的維度裡盡情地飛躍',
+          '放開所有束縛，跟著低音搖擺\n把未來的藍圖現在就打開\n這段專屬旋律為我而存在\n屬於我的時代才正要展開',
+          '在資料的浪潮裡大聲地歌唱\n讓夢想的波長穿透所有高牆\n就算世界喧囂我依然很倔強\n用自己的頻率照亮整個劇場'
+        ],
+        bridges: [
+          '從一行文字到無限的空間\n你和我都是這奇蹟的導演',
+          '就算重啟一百遍也不會忘記\n這個瞬間早已經寫進記憶裡',
+          '當所有雜訊都慢慢安靜下來\n只剩下心跳和旋律一起搖擺'
+        ],
+        outros: [
+          '程式結束，傳輸完畢\n再見我的自創舞曲',
+          '存檔完成，期待下一次相遇\n晚安，我的虛擬宇宙',
+          '訊號漸弱，但熱度不會熄滅\n這首歌會一直留在你的耳邊'
+        ]
+      },
+      {
+        name: '夏夜海邊公路旅行與自由的風',
+        intros: [
+          '搖下車窗，聽見海浪的聲音',
+          '引擎發動，朝著夕陽出發',
+          '夏天才正要開始，準備好了嗎'
+        ],
+        verses: [
+          '橘紅色的晚霞灑在後照鏡上\n鹹鹹的海風吹散所有的繁忙\n手機調成飛航模式放進包包\n沿著海岸線一直往遠方奔跑',
+          '沙灘上的腳印被浪花輕輕抹去\n汽水裡的氣泡冒出甜蜜的祕密\n你笑著說這條路沒有盡頭也沒關係\n只要有你在身邊就充滿了勇氣',
+          '公路旁的棕櫚樹影一格格倒退\n收音機裡播放著最喜歡的歌尾\n天空從蔚藍慢慢染成深紫色的黑\n我們在星空底下舉起夢想乾杯'
+        ],
+        choruses: [
+          '趁著海風還沒吹散這個夏夜\n把所有煩惱通通丟到路邊\n跟著心跳一直往地平線飛\n這一刻的自由比什麼都珍貴',
+          '讓浪花拍打著沒有終點的節奏\n不用去管明天到底有什麼時候\n只要現在我們還緊握著彼此的手\n就能一直唱到天亮都不會累',
+          '夏夜的風帶著微鹹的浪漫\n把我們的青春吹成最美的畫面\n就算季節更替終究要說再見\n這片海永遠留在我的心裡面'
+        ],
+        bridges: [
+          '如果有天我們又被生活追趕\n記得回來這裡看看那片蔚藍',
+          '時間在這一刻好像按下了暫停\n只聽見你的笑聲和海浪的共鳴'
+        ],
+        outros: [
+          '月亮升起來了，我們慢慢回家',
+          '夏天的風，明年再見'
+        ]
+      },
+      {
+        name: '雨夜咖啡廳裡的溫柔獨處與療癒',
+        intros: [
+          '推開玻璃門，風鈴輕輕響起',
+          '外面下著雨，這裡剛好很溫暖'
+        ],
+        verses: [
+          '窗外的雨滴沿著玻璃慢慢滑落\n杯子裡的拿鐵冒著淡淡的溫熱\n黑膠唱片轉動著微醺的旋律\n把一整天的疲憊都輕輕地整理',
+          '街角的路燈暈開了昏黃的光\n每一個匆忙的人都有自己的方向\n而我只想在這個安靜的角落\n翻開幾頁書本聽聽自己的心跳',
+          '奶泡在嘴角留下一點點甜味\n不需要跟誰解釋今天的狼狽\n時間在這裡流淌得特別緩慢\n連呼吸都變得像雲朵一樣柔軟'
+        ],
+        choruses: [
+          '就在這場雨夜裡好好擁抱自己\n不用急著長大也不用急著忘記\n每一道烏雲背後都藏著微光\n休息一下明天再繼續去闖',
+          '咖啡的香氣慢慢填滿了空氣\n所有不安的情緒都被溫柔治癒\n就算全世界都按下加速鍵前進\n我依然擁有屬於自己的安靜',
+          '聽著雨聲打在屋簷上的節拍\n把心裡的小小煩惱都放下來\n明天太陽升起的時候就會明白\n每一次等待都是最好的安排'
+        ],
+        bridges: [
+          '偶爾停下腳步不是因為退縮\n是為了讓自己能走得更遠更多',
+          '這杯咖啡喝完雨也許就停了\n心裡的天氣也慢慢放晴了'
+        ],
+        outros: [
+          '收起雨傘，帶著微笑離開',
+          '謝謝這場雨，晚安'
+        ]
+      },
+      {
+        name: '霓虹都市裡追逐夢想與不服輸的靈魂',
+        intros: [
+          '燈光亮起，屬於我的回合開始',
+          '準備好迎接這座城市的挑戰了嗎'
+        ],
+        verses: [
+          '高樓大廈倒映著無數個夢想\n每個深夜的燈光都在默默發亮\n跌倒了幾次我也曾經懷疑方向\n但心裡的火焰從來沒有熄滅過光芒',
+          '地鐵站的人群匆匆擦肩而過\n耳機裡的節奏給我滿滿的把握\n別人的標準永遠無法定義我的價值\n我會用汗水寫出最精彩的歷史',
+          '黑夜越深星星就越顯得耀眼\n每一次失敗都是成長的起點\n把嘲笑和質疑通通化成燃料\n我會站在最高的地方大聲宣告'
+        ],
+        choruses: [
+          '我不怕黑夜有多漫長有多冷\n只要心裡有光就能一直狂奔\n就算全世界都說這不可能\n我也要親手推開那扇勝利的門',
+          '燃燒我的熱情照亮整座城市\n讓每一次心跳都變成勝利的旗幟\n沒有什麼能夠阻擋我的堅持\n這一局我一定要贏得漂亮又真實',
+          '跨越所有懷疑與無數的考驗\n站在舞台中央看見最美的藍天\n所有流過的淚水都化成了起點\n讓我的名字閃耀在每個人眼前'
+        ],
+        bridges: [
+          '曾經也想過乾脆放棄算了\n還好最後一刻我沒有退縮',
+          '謝謝那個在低谷裡咬緊牙關的自己'
+        ],
+        outros: [
+          '天亮了，繼續出發',
+          '我的故事才剛剛開始'
+        ]
+      },
+      {
+        name: '宇宙星河間的孤獨漫步與思念',
+        intros: [
+          '脫離引力，進入靜謐的軌道',
+          '你聽，那是來自幾光年外的回音'
+        ],
+        verses: [
+          '漂浮在沒有重力的藍色星海\n地球變成一顆遙遠發光的塵埃\n訊號斷斷續續傳不回你的身邊\n我只好把思念寫進流星的尾線',
+          '銀河像一條安靜流淌的河流\n無數個星座陪我度過這場寂寞\n如果平行宇宙真的有另一個我\n是不是已經牽著你的手看日落',
+          '艙窗外的星光冷冽又溫柔\n時間在真空裡失去了盡頭\n每一顆閃爍的星都是一段回憶\n照亮了我獨自飛行的軌跡'
+        ],
+        choruses: [
+          '就算相隔了幾千萬光年的距離\n我依然能感覺到你的呼吸\n在無邊無際的宇宙裡呼喚你的名\n願這道微光能穿越黑夜找到你',
+          '我是飄流在星河裡的一艘小船\n尋找著那盞為我點亮的燈火\n不怕黑暗多深不怕路途多遙遠\n因為你的微笑就是我的座標點',
+          '把所有的想念都折成紙飛機\n飛過土星環飛過遙遠的星系\n如果有一天我們能再次相遇\n我一定不再輕易鬆開你的手心'
+        ],
+        bridges: [
+          '原來最遙遠的不是宇宙的邊際\n而是我就在這裡卻無法觸碰你',
+          '當流星劃過天際的那一秒\n我知道你也正在仰望同片星空'
+        ],
+        outros: [
+          '訊號接收中，請稍候',
+          '直到我們再次重逢在星海'
+        ]
+      },
+      {
+        name: '青春校園的微酸初戀與夕陽走廊',
+        intros: [
+          '鐘聲響起，最後一節下課時間',
+          '還記得那年夏天的微風嗎'
+        ],
+        verses: [
+          '夕陽把教學樓的影子拉得好長\n你在走廊那頭回頭露出了笑容\n我的課本裡夾著沒敢送出的紙條\n每次經過你身邊心跳就開始亂跑',
+          '黑板上的倒數天數越來越少\n窗外的蟬鳴吵得讓人不想變老\n操場邊的籃球框見證了多少汗水\n我們把最單純的夢留在這個季節',
+          '放學後的微風吹起白色的窗簾\n你的側臉是我最熟悉的畫面\n那時候以為只要這樣就足夠永遠\n連沉默的時刻都覺得那麼香甜'
+        ],
+        choruses: [
+          '那年夏天的風吹過你的髮梢\n是我青春裡最溫柔的記號\n還沒說出口的喜歡藏進了微笑\n變成回憶裡永遠不褪色的合照',
+          '謝謝你出現在我最好的年華\n陪我走過那些懵懂又傻氣的步伐\n就算後來我們各自走向了天涯\n那段閃亮的日子我永遠不會忘啊',
+          '把所有的心動折進藍色的紙飛機\n飛向沒有煩惱的廣闊天際\n不管未來會遇到多少風雨\n一想起你嘴角就會忍不住上揚'
+        ],
+        bridges: [
+          '如果時光機真的可以回到過去\n我一定會鼓起勇氣告訴你我喜歡你',
+          '畢業快樂，願我們都能成為想成為的大人'
+        ],
+        outros: [
+          '下課鐘聲響了，再見我的青春',
+          '永遠記得那個夏天的你'
+        ]
+      },
+      {
+        name: '派對狂歡與午夜舞池的極致釋放',
+        intros: [
+          '雙手舉高，讓音樂接管一切',
+          'DJ 準備好，今夜不准睡'
+        ],
+        verses: [
+          '雷射光束劃破了漆黑的屋頂\n重低音震動著每一寸神經\n把白天的面具通通留在門外\n在這個舞池裡每個人都是巨星',
+          '香檳的氣泡在空氣中炸開\n陌生人的微笑是最好的節拍\n不用管明天早上鬧鐘幾點會響\n今夜就讓靈魂跟著旋律一起發燙',
+          '腳步踩著四拍大鼓的律動\n汗水閃爍著比鑽石更耀眼的紅\n把所有壓抑的情緒一次都釋放\n跟著這道聲浪一直跳到天亮'
+        ],
+        choruses: [
+          'Turn it up, 讓節奏燃燒整座舞池\n忘記所有規則放開所有理智\n今夜的主角就是你和我\n跟著重低音一起大聲地狂吼',
+          '跳躍吧，不要停下你的腳步\n把這首歌當成我們最美的禮物\n在這個瘋狂又魔幻的午夜\n我們一起點亮整個世界',
+          '雙手揮舞劃出最美的弧線\n沒有什麼能比這一刻更耀眼\n讓音樂不停地循環再循環\n直到第一道曙光出現'
+        ],
+        bridges: [
+          '倒數三秒，準備迎接最大的爆發',
+          '感覺到你的心跳了嗎，一起衝吧'
+        ],
+        outros: [
+          '這就是屬於我們的午夜傳說',
+          '下次派對見！'
+        ]
+      },
+      {
+        name: '奇幻森林與尋找光之秘境的冒險',
+        intros: [
+          '踏進迷霧森林，聽見遠處的豎琴聲',
+          '古老的卷軸緩緩展開'
+        ],
+        verses: [
+          '發光的螢火蟲在古樹間飛舞\n腳下的青苔指引著神祕的歸途\n背上行囊帶著勇氣與未知的預言\n穿過翡翠色的山谷迎向風雨的考驗',
+          '精靈的低語藏在風吹過樹梢的聲響\n水晶湖面倒映著另一個奇幻的模樣\n就算前方是龍居住的幽暗洞穴\n心裡的信念也會像聖劍一樣堅決',
+          '每一片落葉都記錄著千年的傳說\n每一步前進都在改寫古老的輪廓\n微光從雲層裂縫裡灑落在前方\n我知道奇蹟就在不遠的地方'
+        ],
+        choruses: [
+          '跨過迷霧森林尋找失落的光芒\n就算路途遙遠也絕不停止夢想\n風會帶我飛過險峻的高山與海洋\n在冒險的盡頭寫下屬於我的樂章',
+          '張開想像的翅膀在天空自由翱翔\n每一個奇蹟都等待著我去點亮\n勇敢的心永遠不會害怕黑暗\n因為希望的火種早已在胸口點燃',
+          '聽見古老的歌聲在風中迴盪\n召喚著所有不畏艱難的旅人前往\n這不只是一場尋找寶藏的旅行\n更是喚醒內心沉睡力量的覺醒'
+        ],
+        bridges: [
+          '當黑夜最深沉的時候不要閉上眼\n真正的光就藏在你的心裡面',
+          '準備好迎接下一段未知的旅程了嗎'
+        ],
+        outros: [
+          '光之秘境的大門，已經開啟',
+          '冒險永遠不會結束'
+        ]
+      },
+      {
+        name: '微醺深夜與灑脫釋懷的告別',
+        intros: [
+          '倒一杯紅酒，敬過去的我們',
+          '這首歌唱完，就真的放下了'
+        ],
+        verses: [
+          '桌面上的冰塊慢慢融化成水\n有些故事適合停留在最美\n不再反覆查看你的最後上線時間\n也不再為了猜測你的想法而失眠',
+          '街角的路燈亮了一整夜\n我走過那些我們曾經並肩的街\n風吹在臉上有點涼但很清醒\n原來沒有你我也能把自己照顧得很行',
+          '把你的照片存進最深處的相簿\n感謝你曾經陪我走過那段路途\n不愛了就笑著說一聲保重\n給彼此一個最體面的自由'
+        ],
+        choruses: [
+          '敬那段曾經奮不顧身的愛戀\n也敬現在終於學會放手的體面\n眼淚流乾之後世界變得更寬廣\n我會帶著祝福走向自己的前方',
+          '不用再回頭看那些模糊的過去\n有些緣分本來就只適合到這裡\n擦乾眼淚換上最喜歡的衣服\n明天開始我就是我自己的幸福',
+          '就讓晚風帶走所有的遺憾與不捨\n這段故事已經畫下最美的句點\n謝謝你曾經教會我什麼是愛\n現在我要去擁抱更燦爛的未來'
+        ],
+        bridges: [
+          '愛情不是誰輸誰贏的比賽\n離開不代表失敗，只是換個方式存在',
+          '好好愛自己，才是終身浪漫的開始'
+        ],
+        outros: [
+          '晚安，過去的我們',
+          '你好，全新的明天'
+        ]
+      },
+      {
+        name: '古風江湖與明月長笛的俠骨柔情',
+        intros: [
+          '一聲長笛劃破竹林的寂靜',
+          '月色如霜，江湖再見'
+        ],
+        verses: [
+          '青衫染上遠方風塵的顏色\n腰間的長劍映出今夜的月色\n一壺烈酒飲盡人世間的離合\n踏過石橋看盡兩岸的燈火',
+          '桃花落滿了寂靜的庭院\n遠方的雁陣帶來了思念\n提筆寫下一封寄不出的信箋\n願你在紅塵裡一切都安然',
+          '煙雨濛濛籠罩著江南的小鎮\n撫琴的手指彈出千年的心事\n江湖路遠何處才是真正的歸宿\n只要心中有光處處皆是江湖'
+        ],
+        choruses: [
+          '看那明月高掛在無垠的蒼穹\n照亮了多少俠客的孤獨與執著\n就算刀光劍影風雨驟起又如何\n我自一笑而過瀟灑走天下',
+          '一曲清音隨風飄過千山萬水\n訴說著紅塵裡剪不斷的夢迴\n此生不求名利只求無愧於心\n與你共醉這一場繁華似錦',
+          '劍影寒光劃破長空的寂寞\n心中卻藏著最柔軟的一抹溫柔\n若他日重逢在桃花盛開的時候\n定與你再飲一杯不醉不休'
+        ],
+        bridges: [
+          '天地之大，有緣自會再相見',
+          '風停了，雨歇了，故事還在繼續'
+        ],
+        outros: [
+          '一葉扁舟，消失在煙波浩渺中',
+          '青山不改，綠水長流'
+        ]
+      }
+    ];
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateRandomLyrics() {
+      const themeObj = pickRandom(lyricsThemes);
+      const lyricsText = `[Intro]
+${pickRandom(themeObj.intros)}
+
+[Verse]
+${pickRandom(themeObj.verses)}
+
+[Chorus]
+${pickRandom(themeObj.choruses)}
+
+[Instrumental Drop]
+
+[Bridge]
+${pickRandom(themeObj.bridges)}
+
+[Outro]
+${pickRandom(themeObj.outros)}`;
+
+      lyricsInputEl.value = lyricsText;
+      themeInputEl.value = themeObj.name;
+      renderOutput(false);
+    }
+
+    const state = {};
+    const locked = {};
+    const history = [];
+
+    const controlsEl = document.getElementById('controls');
+    const zhOutputEl = document.getElementById('zhOutput');
+    const enOutputEl = document.getElementById('enOutput');
+    const historyListEl = document.getElementById('historyList');
+    const themeInputEl = document.getElementById('themeInput');
+    const lyricsInputEl = document.getElementById('lyricsInput');
+    const statsBadgeEl = document.getElementById('statsBadge');
+
+    async function copyText(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (_) {}
+
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return ok;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function updateStatsBadge() {
+      const totalOptions = categories.reduce((sum, cat) => sum + cat.options.length, 0);
+      statsBadgeEl.textContent = `已收錄 ${totalOptions} 款單項指令（共 ${categories.length} 個維度）｜已優化為 Gemini 專用格式`;
+    }
+
+    function initUI() {
+      updateStatsBadge();
+
+      categories.forEach(cat => {
+        state[cat.id] = 0;
+        locked[cat.id] = false;
+
+        const slot = document.createElement('div');
+        slot.className = 'slot';
+
+        const header = document.createElement('div');
+        header.className = 'slot-header';
+
+        const title = document.createElement('span');
+        title.textContent = `${cat.label} (${cat.options.length})`;
+
+        const lockBtn = document.createElement('button');
+        lockBtn.className = 'lock-btn';
+        lockBtn.textContent = '未鎖定';
+        lockBtn.dataset.id = cat.id;
+        lockBtn.id = 'lock-' + cat.id;
+        lockBtn.addEventListener('click', () => {
+          locked[cat.id] = !locked[cat.id];
+          lockBtn.classList.toggle('locked', locked[cat.id]);
+          lockBtn.textContent = locked[cat.id] ? '已鎖定' : '未鎖定';
+        });
+
+        header.appendChild(title);
+        header.appendChild(lockBtn);
+
+        const select = document.createElement('select');
+        select.id = 'select-' + cat.id;
+        cat.options.forEach((opt, idx) => {
+          const o = document.createElement('option');
+          o.value = idx;
+          o.textContent = opt.zh;
+          select.appendChild(o);
+        });
+        select.addEventListener('change', () => {
+          state[cat.id] = Number(select.value);
+          renderOutput(false);
+        });
+
+        slot.appendChild(header);
+        slot.appendChild(select);
+        controlsEl.appendChild(slot);
+      });
+
+      themeInputEl.addEventListener('input', () => renderOutput(false));
+      lyricsInputEl.addEventListener('input', () => renderOutput(false));
+      applyFemaleSynthwavePreset();
+    }
+
+    function setSlot(id, idx, lockIt = false) {
+      state[id] = idx;
+      document.getElementById('select-' + id).value = idx;
+      locked[id] = lockIt;
+      const btn = document.getElementById('lock-' + id);
+      btn.classList.toggle('locked', lockIt);
+      btn.textContent = lockIt ? '已鎖定' : '未鎖定';
+    }
+
+    function applyFemaleSynthwavePreset() {
+      setSlot('genre', 0, false);
+      setSlot('mood', 0, false);
+      setSlot('bpm', 3, false); // 120 BPM
+      setSlot('instrument', 0, false);
+      setSlot('vocal', 0, true); // 鎖定中文年輕女聲主唱
+      setSlot('structure', 0, false);
+      themeInputEl.value = '用文字指令在虛擬世界裡創造旋律與舞曲';
+      lyricsInputEl.value = defaultLyrics;
+      renderOutput(true);
+    }
+
+    function randomize() {
+      categories.forEach(cat => {
+        if (!locked[cat.id]) {
+          const idx = Math.floor(Math.random() * cat.options.length);
+          state[cat.id] = idx;
+          document.getElementById('select-' + cat.id).value = idx;
+        }
+      });
+      renderOutput(true);
+    }
+
+    function renderOutput(addToHistory) {
+      const picked = {};
+      categories.forEach(cat => {
+        picked[cat.id] = cat.options[state[cat.id]];
+      });
+
+      const theme = themeInputEl.value.trim() || '未指定（請依曲風與情緒自由發揮）';
+      const lyricsDraft = lyricsInputEl.value.trim();
+
+      const geminiPrompt = `你是一位華語與跨曲風音樂製作人、編曲師與作詞人。
+請根據以下抽卡設定，為我生成一份可直接用於音樂創作／AI 音樂工具的完整企劃與歌詞：
+
+【音樂規格】
+- 曲風：${picked.genre.zh}（${picked.genre.en}）
+- 速度：${picked.bpm.zh}（${picked.bpm.en}）
+- 情緒與畫面感：${picked.mood.zh}
+- 核心樂器：${picked.instrument.zh}
+- 人聲與語言：${picked.vocal.zh}
+- 編排與動態：${picked.structure.zh}
+- 主題／關鍵字：${theme}
+
+【請依序輸出】
+1. 歌名建議（3 組，附一句概念說明）
+2. 製作摘要（包含調性建議、段落時長分配、鼓組與 Bass 律動重點）
+3. 完整段落歌詞（保留 [Intro]、[Verse]、[Chorus]、[Instrumental Drop]、[Bridge]、[Outro] 標籤，注意押韻與換氣拍點）
+4. 英文 Style Prompt（精簡逗號分隔，適合貼進外部 AI 音樂生成工具）
+5. 主歌與副歌的和弦進行建議（供 DAW／樂手參考）
+
+【限制】
+- 歌詞避免空泛口號，需緊扣「${theme}」。
+- 若指定中文、台語或粵語人聲，請確保語氣自然、好唱。${lyricsDraft ? `\n\n【參考歌詞草稿（請保留段落結構並優化韻腳與節奏）】\n${lyricsDraft}` : ''}`;
+
+      const enTheme = themeInputEl.value.trim() ? ` Lyrics theme: ${themeInputEl.value.trim()}.` : '';
+      const en = `${picked.genre.en}, ${picked.bpm.en}, ${picked.mood.en}, featuring ${picked.instrument.en}, ${picked.vocal.en}, ${picked.structure.en}.${enTheme}`;
+
+      zhOutputEl.textContent = geminiPrompt;
+      enOutputEl.textContent = en;
+
+      if (addToHistory) {
+        history.unshift({
+          label: `${picked.genre.zh}｜${picked.bpm.zh}｜${theme}`,
+          prompt: geminiPrompt
+        });
+        if (history.length > 5) history.pop();
+        renderHistory();
+      }
+    }
+
+    function renderHistory() {
+      historyListEl.innerHTML = '';
+      history.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.textContent = item.label;
+        div.title = '點擊複製完整 Gemini 指令';
+        div.addEventListener('click', async () => {
+          const ok = await copyText(item.prompt);
+          if (ok) {
+            const orig = div.textContent;
+            div.textContent = '已複製完整指令：' + orig;
+            div.classList.add('copied');
+            setTimeout(() => {
+              div.textContent = orig;
+              div.classList.remove('copied');
+            }, 1200);
+          } else {
+            alert('複製失敗，請長按手動選取複製');
+          }
+        });
+        historyListEl.appendChild(div);
+      });
+    }
+
+    document.getElementById('presetFemaleBtn').addEventListener('click', applyFemaleSynthwavePreset);
+    document.getElementById('randomBtn').addEventListener('click', randomize);
+    document.getElementById('unlockAllBtn').addEventListener('click', () => {
+      document.querySelectorAll('.lock-btn').forEach(btn => {
+        const id = btn.dataset.id;
+        locked[id] = false;
+        btn.classList.remove('locked');
+        btn.textContent = '未鎖定';
+      });
+    });
+
+    document.getElementById('copyAllBtn').addEventListener('click', async () => {
+      const ok = await copyText(zhOutputEl.textContent);
+      if (ok) {
+        const btn = document.getElementById('copyAllBtn');
+        const original = btn.textContent;
+        btn.textContent = '已複製 Gemini 指令！';
+        setTimeout(() => { btn.textContent = original; }, 1200);
+      } else {
+        alert('複製失敗，請手動選取複製');
+      }
+    });
+
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const target = document.getElementById(btn.dataset.target);
+        const text = btn.dataset.isInput === 'true' ? target.value : target.textContent;
+        const ok = await copyText(text);
+        if (ok) {
+          const original = btn.textContent;
+          btn.textContent = '已複製';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = original;
+            btn.classList.remove('copied');
+          }, 1200);
+        } else {
+          alert('複製失敗，請手動選取文字複製');
+        }
+      });
+    });
+
+    document.getElementById('randomLyricsBtn').addEventListener('click', () => {
+      generateRandomLyrics();
+      const btn = document.getElementById('randomLyricsBtn');
+      const orig = btn.textContent;
+      btn.textContent = '✨ 已換新歌詞';
+      setTimeout(() => { btn.textContent = orig; }, 900);
+    });
+
+    initUI();
+  </script>
+</body>
+</html>
