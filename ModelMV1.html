@@ -73,6 +73,13 @@ select,textarea{width:100%;border:1px solid var(--line);border-radius:11px;paddi
   background:var(--field);color:var(--ink);font-size:15px;outline:none}
 select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 textarea{resize:vertical;line-height:1.7;min-height:76px}
+.badge{display:inline-block;vertical-align:2px;margin-left:8px;background:var(--accent);color:#fff;
+  font-size:12px;font-weight:900;border-radius:999px;padding:2px 10px;letter-spacing:.02em}
+.opt-search{width:100%;border:1.5px dashed var(--accent);border-radius:11px;padding:10px 12px;
+  background:var(--accent-soft);color:var(--ink);font-size:14.5px;outline:none;margin-bottom:8px;min-height:44px}
+.opt-search:focus{border-style:solid;box-shadow:0 0 0 3px var(--accent-soft)}
+.opt-search::placeholder{color:var(--sub)}
+.filter-count{display:block;color:var(--sub);font-size:12px;margin-top:5px;line-height:1.5}
 .lock-note{background:var(--accent-soft);border-radius:12px;padding:12px 14px;
   font-size:13.5px;line-height:1.7;margin-bottom:14px}
 .lock-note b{color:var(--accent)}
@@ -100,7 +107,7 @@ textarea{resize:vertical;line-height:1.7;min-height:76px}
   border-radius:11px;padding:10px 6px;font-weight:700;font-size:13.5px;cursor:pointer}
 .toast{position:fixed;left:50%;bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
   transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--bg);
-  padding:12px 22px;border-radius:999px;font-weight:700;font-size:14.5px;opacity:0;
+  padding:12px 20px;border-radius:18px;line-height:1.55;font-weight:700;font-size:14.5px;opacity:0;
   pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;box-shadow:var(--shadow);
   max-width:92vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -114,12 +121,12 @@ textarea{resize:vertical;line-height:1.7;min-height:76px}
     <div class="kicker">MODEL &nbsp;×&nbsp; PRODUCT &nbsp;·&nbsp; PROMPT STUDIO</div>
     <h1>讓模特兒穿上你的商品，<br>拍出<em>時尚大片級</em>商品圖</h1>
     <p>上傳商品參考圖後，把下面生成的指令貼給 AI 生圖／生影片工具即可。核心原則只有一個：
-    <b>商品 100% 還原、不重新設計</b>，只換模特兒、姿勢、場景與光影——指令開頭與結尾都會重申鎖定。</p>
+    <b>商品 100% 還原、不重新設計</b>，只換模特兒、姿勢、場景與光影——指令開頭與結尾都會重申鎖定。<br><b>整體風格、場景背景、姿勢各有 300 種以上</b>可選（可用關鍵字搜尋），模特兒預設為<b>年輕、漂亮、可愛、溫柔、身材完美</b>的成年女性。</p>
   </header>
 
   <div class="presets">
     <h2>一鍵風格預設</h2>
-    <p>點一個，整套選項自動配好並即時生成指令；之後還可以再微調任何欄位。想找靈感就按隨機搭配。</p>
+    <p>點一個，整套選項自動配好並即時生成指令；之後還可以再微調任何欄位。風格／場景／姿勢各 300+ 種，「隨機靈感搭配」會從全部選項裡抽，變化超大。</p>
     <div class="chips" id="presetChips"></div>
   </div>
 
@@ -184,7 +191,7 @@ var SECTIONS = [
    ["社群吸睛：第一眼就停下滑動","scroll-stopping social media"],
    ["型錄 Lookbook：系列感、整組風格統一","lookbook series"],
    ["廣告投放：主體突出、留文案空間","paid advertising creative"]],def:0},
- {id:"style",label:"整體風格",span:1,opts:[
+ {id:"style",label:"整體風格",span:1,big:1,searchHint:"搜尋風格關鍵字，例如：韓系、夢幻、復古、宮廷…",opts:[
    ["高級時尚商業攝影","high-end fashion commercial photography"],
    ["精品 Editorial 大片","luxury editorial campaign"],
    ["韓系清新甜美","Korean fresh and sweet style"],
@@ -265,20 +272,20 @@ var SECTIONS = [
 ]},
 {no:"03", title:"模特兒", tag:"人物一致性", fields:[
  {id:"age",label:"人數與年齡層",opts:[
-   ["1 位年輕女性模特兒（約 20–25 歲）","one young female model, around 20-25 years old"],
+   ["1 位年輕漂亮的成年女性模特兒（約 20–25 歲），可愛溫柔氣質、身材完美","one young beautiful cute gentle adult female model, around 20-25 years old, perfect body proportions"],
    ["1 位輕熟女性模特兒（約 26–32 歲）","one female model, around 26-32 years old"],
    ["1 位成熟女性模特兒（約 33–40 歲）","one mature female model, around 33-40 years old"],
    ["2 位年輕女性模特兒（約 20–25 歲）","two young female models, around 20-25 years old"],
    ["2 位不同臉型女性模特兒（約 26–32 歲）","two female models with distinct faces, around 26-32 years old"]],def:0},
  {id:"face",label:"臉部特徵",opts:[
-   ["台灣清秀東亞五官、自然溫柔神韻","Taiwanese delicate East Asian features, gentle expression"],
+   ["漂亮精緻小臉、明亮大眼、自然臥蠶、粉嫩唇色，可愛甜美又溫柔的東亞五官","beautiful delicate small face, bright big eyes, natural aegyo-sal, soft pink lips, cute sweet gentle East Asian features"],
    ["韓系精緻五官、時尚冷感","Korean refined features, chic cool aura"],
    ["日系柔和五官、清新甜美","Japanese soft features, fresh and sweet"],
    ["中國系精緻五官、優雅大氣","Chinese refined features, elegant and poised"],
    ["混血立體五官、輪廓深邃","mixed-heritage sculpted features"],
    ["歐美時尚五官、骨相立體","Western high-fashion bone structure"]],def:0},
  {id:"makeup",label:"妝容",opts:[
-   ["清透裸妝、水光肌","clean no-makeup look, dewy skin"],
+   ["清透粉嫩妝容、水光肌、粉嫩唇色，襯托可愛溫柔氣質","clean soft pink makeup, dewy skin, soft pink lips, cute gentle look"],
    ["精緻全妝、氣場紅唇","full glam makeup, bold red lips"],
    ["韓系粉嫩腮紅妝","Korean pink blush makeup"],
    ["日系透明感妝容","Japanese translucent makeup"],
@@ -297,13 +304,13 @@ var SECTIONS = [
    ["俐落短髮 Bob","chic bob haircut"],
    ["優雅盤髮、露出肩頸線條","elegant updo showing neckline"]],def:0},
  {id:"body",label:"膚色與身形",opts:[
-   ["自然透亮肌膚、健康勻稱身形、比例自然","radiant natural skin, balanced healthy figure"],
+   ["身材比例完美：修長勻稱、自然優美曲線、腰線纖細、腿部修長、肩頸線條優美，皮膚白皙透亮細膩，健康自然不誇張","perfect body proportions, slender waist, long legs, elegant neckline, naturally beautiful curves, fair radiant delicate skin, healthy and natural"],
    ["白皙珍珠肌、纖細高挑、時尚比例","porcelain pearl skin, tall slender figure"],
    ["健康小麥膚色、修長勻稱","healthy sun-kissed skin, toned figure"],
    ["成熟優雅身形、自然曲線","mature elegant curves"],
    ["運動緊實身形、線條分明","athletic toned figure"]],def:0},
  {id:"expression",label:"表情與視線",opts:[
-   ["自信直視鏡頭、自然微笑","confident eye contact with camera, natural smile"],
+   ["溫柔甜笑、可愛親切，直視鏡頭眼神明亮溫柔","gentle sweet smile, cute and approachable, bright gentle eye contact with camera"],
    ["高冷時尚、眼神俐落，偶爾直視鏡頭","cool high-fashion gaze"],
    ["清新甜美、自然微笑有生活感","fresh sweet smile, lifestyle feel"],
    ["成熟優雅、神情沉穩有精品氣場","mature elegant calm expression"],
@@ -314,7 +321,7 @@ var SECTIONS = [
    val:"整組圖／整支影片使用同一位模特兒，臉部五官、髮型、髮色、膚色、身形、年齡感與妝容保持一致，不變臉、不換人、不突然增加人物。"}
 ]},
 {no:"04", title:"拍攝設計", tag:"姿勢 · 場景 · 光影", fields:[
- {id:"pose",label:"姿勢",opts:[
+ {id:"pose",label:"姿勢",span:1,big:1,searchHint:"搜尋姿勢關鍵字，例如：回眸、坐姿、撥髮、比心…",opts:[
    ["正面站姿、一手輕搭腰際","front standing pose, one hand on waist"],
    ["四分之三側身回眸","three-quarter turn, looking back"],
    ["背面回望（展示後背設計）","back view looking over shoulder"],
@@ -333,7 +340,7 @@ var SECTIONS = [
    ["全身","full body shot"],["七分身","three-quarter body shot"],
    ["半身","half body shot"],["商品特寫（局部近拍）","product close-up"],
    ["背面全身","full body back view"],["側面全身","full body side view"]],def:0},
- {id:"scene",label:"場景",opts:[
+ {id:"scene",label:"場景背景",span:1,big:1,searchHint:"搜尋場景關鍵字，例如：海邊、櫻花、夜景、城堡…",opts:[
    ["米白攝影棚、乾淨柔和","warm ivory studio"],
    ["純白電商棚、背景純淨無雜物","pure white e-commerce studio"],
    ["高級灰棚、精品質感","premium grey studio"],
@@ -438,6 +445,138 @@ var SECTIONS = [
 ]}
 ];
 
+
+/* ===== 風格／場景／姿勢 各 300+ 種：基調 × 修飾 組合生成 ===== */
+var STYLE_BASES=[
+["精品 Editorial","精品 Editorial 大片風格，構圖講究、質感高級、留白克制","luxury editorial campaign style, refined composition"],
+["韓系清新","韓系清新風格，畫面通透、色調柔和、少女感十足","Korean fresh style, airy soft tones"],
+["日系甜美","日系甜美風格，柔光細膩、清新可愛、生活感強","Japanese sweet style, soft delicate light"],
+["歐美大片","歐美時尚大片風格，氣場強大、對比鮮明、骨相立體","Western high-fashion campaign, powerful contrast"],
+["法式浪漫","法式浪漫風格，慵懶優雅、線條柔和、氛圍迷人","French romantic style, effortless elegance"],
+["極簡電商","極簡高級電商風格，背景乾淨、商品突出、轉換導向","minimalist premium e-commerce style, clean background"],
+["復古膠片","復古膠片風格，輕微顆粒、暖色懷舊、質感濃郁","vintage film style, fine grain, nostalgic warmth"],
+["未來前衛","未來前衛風格，金屬光澤、幾何構圖、實驗感強","futuristic avant-garde style, metallic geometric"],
+["森系自然","森系自然風格，綠意盎然、陽光斑駁、清新治癒","forest natural style, greenery and dappled sunlight"],
+["宮廷華麗","宮廷華麗風格，繁複裝飾、金色細節、貴氣逼人","palace opulent style, ornate golden details"],
+["街頭潮流","街頭潮流風格，青春活力、城市背景、個性鮮明","street style, youthful urban energy"],
+["芭蕾優雅","芭蕾優雅風格，姿態輕盈、線條修長、柔美高貴","ballet elegant style, graceful elongated lines"],
+["度假波西米亞","度假波西米亞風格，自由奔放、編織流蘇、陽光海風","bohemian resort style, free-spirited sunshine"],
+["都會俐落","都會俐落風格，線條乾淨、幹練自信、現代感強","urban chic style, clean lines, confident"],
+["夢幻粉嫩","夢幻粉嫩風格，粉色調柔光、甜美浪漫、少女夢境感","dreamy pink style, soft pink glow, romantic"],
+["黑白精品","黑白精品風格，高對比光影、神秘高級、時尚張力強","black and white luxury style, high contrast"],
+["油畫質感","油畫質感風格，筆觸細膩、色彩濃郁、古典藝術感","oil painting style, rich classical colors"],
+["電影劇照","電影劇照風格，敘事感構圖、青橙色調、故事氛圍濃","cinematic film still style, storytelling composition"],
+["Y2K 千禧","Y2K 千禧風格，閃亮元素、活潑色彩、復古未來感","Y2K millennium style, shiny playful retro-future"],
+["北歐簡約","北歐簡約風格，淺色木質、大量留白、靜謐高級","Scandinavian minimal style, light wood, calm negative space"]];
+var STYLE_MOODS=[
+["溫柔治癒","帶溫柔治癒的情緒氛圍，讓人感到放鬆親近","gentle healing mood"],
+["自信氣場","帶自信氣場，模特兒眼神堅定、姿態挺拔","confident powerful aura"],
+["甜美可愛","帶甜美可愛氣息，笑容親切、畫面討喜","sweet cute vibe"],
+["冷艷高級","帶冷艷高級感，神情克制、質感疏離而迷人","cool elegant luxury mood"],
+["清新通透","帶清新通透感，畫面明亮乾淨、呼吸感十足","fresh translucent clarity"],
+["浪漫夢幻","帶浪漫夢幻氛圍，柔焦光暈、如夢似幻","romantic dreamy atmosphere"],
+["活潑俏皮","帶活潑俏皮感，動作輕快、笑容燦爛","lively playful energy"],
+["優雅知性","帶優雅知性氣質，舉止從容、氣質出眾","elegant intellectual grace"],
+["神秘迷人","帶神秘迷人氛圍（得體不露骨），光影若隱若現","mysterious alluring mood, tasteful"],
+["陽光活力","帶陽光活力，笑容明媚、充滿朝氣","sunny vibrant energy"],
+["靜謐高級","帶靜謐高級感，畫面安靜克制、質感沉穩","serene premium calm"],
+["華麗閃耀","帶華麗閃耀感，細閃光澤、舞台般耀眼","glamorous sparkling brilliance"],
+["柔美仙氣","帶柔美仙氣，髮絲衣料輕盈、如仙子般飄逸","soft ethereal fairy-like grace"],
+["俐落幹練","帶俐落幹練感，線條分明、節奏明快","sharp capable crispness"],
+["懷舊溫暖","帶懷舊溫暖色調，勾起美好回憶感","nostalgic warm tones"],
+["清冷疏離","帶清冷疏離美感，留白多、情緒克制高級","cool distant refined beauty"]];
+var SCENE_PLACES=[
+["米白攝影棚","米白攝影棚，背景柔和乾淨、光線均勻","warm ivory studio, soft clean background"],
+["純白電商棚","純白電商棚，背景純淨無雜物、商品最突出","pure white e-commerce studio"],
+["巴黎公寓","巴黎公寓，落地窗、法式線板與木地板","Parisian apartment, tall windows, herringbone floor"],
+["韓系咖啡館","韓系咖啡館，木質桌椅、綠植與大面窗光","Korean cafe, wood furniture and plants"],
+["精品飯店套房","精品飯店套房，窗邊沙發與高級床品","luxury hotel suite, window sofa"],
+["花園溫室","花園溫室，花叢環繞、玻璃光影斑駁","garden greenhouse, flowers and glass light"],
+["海邊沙灘","海邊沙灘，細沙、海浪與遼闊天空","beach, fine sand and ocean waves"],
+["城市街拍","城市街拍，時尚街道、櫥窗與建築線條","city street style backdrop, storefronts"],
+["夜景霓虹街道","夜景霓虹街道，彩色燈牌與城市光影","neon-lit night street, colorful signs"],
+["精品伸展台","精品伸展台，長形舞台與聚光燈光束","luxury runway, spotlights"],
+["高級化妝間","高級化妝間，鏡前燈泡與化妝桌","luxury dressing room, mirror lights"],
+["泳池畔","泳池畔，碧藍池水、躺椅與遮陽傘","poolside, blue water and loungers"],
+["文藝書店","文藝書店，整面書牆與溫暖木質","artsy bookstore, book wall"],
+["粉色時尚棚","粉色時尚棚，粉嫩背景、甜美吸睛","pink fashion studio"],
+["黑色精品棚","黑色精品棚，深色背景、神秘高級","black luxury studio"],
+["歐式城堡","歐式城堡，石階、拱門與古典雕飾","European castle, stone steps and arches"],
+["櫻花樹下","櫻花樹下，粉色花海與飄落花瓣","under cherry blossom trees, pink petals"],
+["雪景小鎮","雪景小鎮，白色屋頂與柔和冬日光","snowy town, white rooftops"],
+["沙漠綠洲","沙漠綠洲，金色沙丘與棕櫚樹影","desert oasis, golden dunes and palms"],
+["遊艇甲板","遊艇甲板，海天一色、白色甲板與海風","yacht deck, sea breeze, white deck"]];
+var SCENE_VARS=[
+["清晨柔光","清晨柔光灑落，空氣清新、色溫微暖","early morning soft light"],
+["正午明亮","正午明亮日光，畫面清透、色彩飽和","bright midday daylight"],
+["黃金時刻","黃金時刻夕陽逆光，髮絲鑲上金邊","golden hour backlight, glowing hair"],
+["藍調時刻","藍調時刻，天空深藍與燈火初亮交織","blue hour, deep blue sky and lights"],
+["夜晚燈火","夜晚燈火通明，暖色光暈浪漫迷人","night lights, warm romantic glow"],
+["花瓣飄落","花瓣緩慢飄落，畫面浪漫有動感","slowly falling flower petals"],
+["薄霧夢幻","薄霧瀰漫，背景柔化、夢幻神秘","soft mist, dreamy softened background"],
+["雨後清新","雨後清新，地面微濕反光、空氣通透","after rain freshness, wet reflective ground"],
+["星空之下","星空之下，繁星點點、靜謐浪漫","under starry sky"],
+["燭光氛圍","燭光氛圍，暖黃搖曳光影、溫馨私密","candlelight ambiance, warm flicker"],
+["霓虹光影","霓虹光影映照，色彩層次豐富時尚","neon light reflections, fashionable colors"],
+["陽光灑落","陽光大片灑落，光影斑駁、明媚動人","sunlight streaming in, dappled light"],
+["微風輕拂","微風輕拂，髮絲與衣料自然飄動","gentle breeze in hair and fabric"],
+["彩虹光斑","彩虹光斑散景，夢幻 bokeh 點綴背景","rainbow bokeh light spots"],
+["聖誕燈飾","聖誕燈飾點綴，節慶溫暖、閃爍迷人","Christmas lights, festive warmth"],
+["新年紅金","新年紅金配色，喜氣華麗、年節氛圍濃","red and gold Lunar New Year decor"]];
+var POSE_BASES=[
+["正面站姿","正面站姿面向鏡頭，站姿挺拔自然","front standing pose facing camera"],
+["四分之三側身回眸","四分之三側身回眸，展現側面線條","three-quarter turn looking back"],
+["背面回望","背面回望鏡頭，完整展示後背設計","back view looking over shoulder"],
+["走路定格","走路定格，步伐自然、髮絲衣料飄動","walking freeze-frame, hair in motion"],
+["轉身定格","轉身定格，衣襬飛揚、動感十足","twirling freeze-frame, hem flowing"],
+["優雅坐姿","優雅坐姿，雙腿斜放、姿態放鬆","elegant seated pose, legs angled"],
+["鏡前整理","鏡前整理頭髮與肩帶，日常真實感","adjusting hair and straps in mirror"],
+["靠牆站姿","靠牆慵懶站姿，一腳微屈、隨性時尚","leaning against wall, relaxed chic"],
+["輕撥頭髮","輕撥頭髮看向鏡頭，髮絲飄逸","brushing hair back, looking at camera"],
+["手觸材質","手輕觸材質近景，展示布料質感","hand touching fabric, texture close-up"],
+["窗邊側身","窗邊側身站立，看向光線方向","side profile by window, gazing at light"],
+["階梯坐姿","階梯坐姿，雙手輕放膝上、自然放鬆","sitting on steps, relaxed"],
+["伸展台定點","伸展台定點 Pose，氣場全開、定格展示","runway final pose, powerful stance"],
+["單手叉腰","單手叉腰站姿，自信俐落、腰線突出","one hand on waist, confident"],
+["雙手扶披肩","雙手輕扶披肩或外套邊緣，優雅大方","hands holding shawl edges, elegant"],
+["側身凝視","側身站立凝視遠方，輪廓線條優美","side stance gazing into distance"],
+["低頭淺笑","低頭淺笑，溫柔含蓄、惹人憐愛","head lowered with gentle smile"],
+["伸手向鏡頭","伸手向鏡頭互動，親近感與代入感強","reaching hand toward camera"],
+["抱臂微笑","抱臂微笑站立，自信親切不遮擋商品正面","arms lightly crossed, smiling, product visible"],
+["輕跳定格","輕跳定格，裙襬與髮絲飛揚、青春活力","light jump freeze-frame, youthful energy"]];
+var POSE_VARS=[
+["直視鏡頭甜笑","直視鏡頭溫柔甜笑，眼神明亮可愛","sweet smile, direct eye contact"],
+["回眸凝視","回眸凝視鏡頭，眼神帶笑、韻味十足","looking back with smiling eyes"],
+["低頭含羞","低頭含羞淺笑，溫柔可愛惹人喜愛","shy lowered gaze, cute gentle smile"],
+["一手撥髮","一手輕撥髮絲，動作自然優雅","one hand brushing hair"],
+["一手扶腰","一手輕扶腰際，凸顯纖細腰線","one hand on slender waist"],
+["雙手自然垂放","雙手自然垂放身側，放鬆不做作","arms relaxed at sides"],
+["輕觸肩帶","指尖輕觸肩帶，引導視線到商品細節","fingertips touching strap, highlighting detail"],
+["托腮微笑","單手托腮微笑，可愛俏皮","chin resting on hand, cute smile"],
+["比心手勢","雙手比心，甜美可愛、社群感強","finger heart gesture, sweet cute"],
+["揮手打招呼","揮手向鏡頭打招呼，親切活潑","waving at camera, friendly lively"],
+["閉眼享受微風","閉眼享受微風，神情放鬆陶醉","eyes closed enjoying breeze"],
+["側臉凝視遠方","側臉凝視遠方，輪廓精緻、氛圍感強","side profile gazing far away"],
+["俏皮眨眼","俏皮眨眼微笑，靈動可愛","playful wink and smile"],
+["溫柔微笑","溫柔微笑，氣質柔和、親和力滿分","gentle warm smile"],
+["冷艷眼神","冷艷眼神看向鏡頭，高級時尚感","cool elegant gaze at camera"],
+["開懷大笑","開懷大笑，感染力強、陽光燦爛","joyful open laughter, sunny"]];
+function expandBigField(id,bases,mods,suffixZh,suffixEn){
+  var f=null;
+  SECTIONS.forEach(function(sec){sec.fields.forEach(function(x){if(x.id===id)f=x;});});
+  if(!f)return;
+  f.opts=f.opts.map(function(o){return [o[0],o[1],"★ 精選推薦"];});
+  bases.forEach(function(b){
+    mods.forEach(function(m){
+      f.opts.push([b[0]+" × "+m[0]+" — "+b[1]+"，"+m[1]+suffixZh,
+                   b[2]+", "+m[2]+suffixEn, b[0]]);
+    });
+  });
+}
+expandBigField("style",STYLE_BASES,STYLE_MOODS,"，時尚漂亮、商品為視覺焦點",", fashionable and beautiful, product as focal point");
+expandBigField("scene",SCENE_PLACES,SCENE_VARS,"，背景層次分明、不搶商品風采",", layered background that does not overshadow the product");
+expandBigField("pose",POSE_BASES,POSE_VARS,"，商品完整展示、不被遮擋，肢體自然流暢",", product fully displayed and unobstructed, natural graceful limbs");
+
 var PRESETS = [
  {name:"蝦皮主圖套圖", set:{mode:1,ratio:0,purpose:0,style:6,scene:1,lighting:1,pose:0,shot:0,lens:1,composition:0,color:0,atmosphere:5,makeup:0,expression:0,logoSpace:4,styling:1}},
  {name:"IG 精品形象", set:{mode:0,ratio:1,purpose:1,style:1,scene:15,lighting:6,pose:1,shot:1,lens:0,composition:1,color:1,atmosphere:3,makeup:1,expression:1,logoSpace:0,styling:3}},
@@ -457,6 +596,26 @@ SECTIONS.forEach(function(s){ s.fields.forEach(function(f){ FIELD[f.id]=f; }); }
 
 function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
 
+function optionsHTML(f,keyword,selectedIdx){
+  var kw=(keyword||"").trim().toLowerCase(), groups=[], map={};
+  f.opts.forEach(function(o,i){
+    var group=o[2]||"";
+    var match=!kw || (o[0]+" "+o[1]+" "+group).toLowerCase().indexOf(kw)>=0;
+    if(!match && i!==selectedIdx) return;
+    if(!map[group]){map[group]=[];groups.push(group);}
+    map[group].push('<option value="'+i+'"'+(i===selectedIdx?' selected':'')+'>'+esc(o[0])+'</option>');
+  });
+  return groups.map(function(g){
+    return g ? '<optgroup label="'+esc(g)+'">'+map[g].join("")+'</optgroup>' : map[g].join("");
+  }).join("");
+}
+function matchCount(f,keyword){
+  var kw=(keyword||"").trim().toLowerCase();
+  if(!kw) return f.opts.length;
+  var n=0;
+  f.opts.forEach(function(o){ if((o[0]+" "+o[1]+" "+(o[2]||"")).toLowerCase().indexOf(kw)>=0) n++; });
+  return n;
+}
 function buildForm(){
   var html = "";
   SECTIONS.forEach(function(s){
@@ -467,15 +626,13 @@ function buildForm(){
     html += '<div class="grid">';
     s.fields.forEach(function(f){
       html += '<div class="field'+(f.span?' span':'')+'" id="wrap-'+f.id+'">';
-      html += '<label for="'+f.id+'">'+f.label+'</label>';
+      html += '<label for="'+f.id+'">'+f.label+(f.big?'<span class="badge">'+f.opts.length+' 種</span>':'')+'</label>';
+      if(f.big) html += '<input type="search" class="opt-search" data-search-for="'+f.id+'" placeholder="'+esc(f.searchHint||"輸入關鍵字搜尋…")+'" aria-label="搜尋'+esc(f.label)+'">';
       if(f.type==="area"){
         html += '<textarea id="'+f.id+'" placeholder="'+esc(f.ph||"")+'">'+esc(f.val||"")+'</textarea>';
       } else {
-        html += '<select id="'+f.id+'">';
-        f.opts.forEach(function(o,i){
-          html += '<option value="'+i+'"'+(i===f.def?' selected':'')+'>'+esc(o[0])+'</option>';
-        });
-        html += '</select>';
+        html += '<select id="'+f.id+'">'+optionsHTML(f,"",f.def)+'</select>';
+        if(f.big) html += '<small class="filter-count" id="count-'+f.id+'">共 '+f.opts.length+' 種，輸入關鍵字即可快速篩選；目前選擇不會因篩選消失。</small>';
       }
       html += '</div>';
     });
@@ -512,7 +669,7 @@ function productLock(){
   return s;
 }
 function modelDesc(){
-  return zh("age")+"，"+zh("face")+"，妝容為"+zh("makeup")+"，"+zh("hair")+"，"+zh("body")+"，表情與視線："+zh("expression")+"。"+txt("consistency");
+  return "年輕、漂亮、可愛、溫柔、身材完美的成年女性模特兒（20 歲以上，時尚商品攝影的得體呈現）："+zh("age")+"，"+zh("face")+"，妝容為"+zh("makeup")+"，"+zh("hair")+"，"+zh("body")+"，表情與視線："+zh("expression")+"。"+txt("consistency");
 }
 function shootDesc(){
   var s = "姿勢："+zh("pose")+"；景別："+zh("shot")+"；場景："+zh("scene")+"；燈光："+zh("lighting")+
@@ -573,6 +730,7 @@ function genSet(){
 function genEn(){
   var parts = [
     en("style"), en("ratio"), en("purpose"),
+    "young beautiful cute gentle female model, perfect body proportions, slender waist, long legs, elegant neckline",
     "female model wearing the exact product from the reference images ("+en("category")+")",
     en("age"), en("face"), en("makeup"), en("hair"), en("body"), en("expression"),
     en("pose"), en("shot"), en("scene"), en("lighting"), en("lens"),
@@ -628,7 +786,21 @@ function copyText(id, label){
   }
 }
 
+function resetBigSelects(){
+  document.querySelectorAll(".opt-search").forEach(function(inp){
+    var id=inp.getAttribute("data-search-for"), sel=$(id), f=FIELD[id];
+    inp.value="";
+    if(sel&&f){
+      var cur=parseInt(sel.value,10)||0;
+      sel.innerHTML=optionsHTML(f,"",cur); sel.value=String(cur);
+      var c=$("count-"+id);
+      if(c) c.textContent="共 "+f.opts.length+" 種，輸入關鍵字即可快速篩選；目前選擇不會因篩選消失。";
+    }
+  });
+}
+function shortName(t){ return t.split(" — ")[0].split("、")[0]; }
 function applyPreset(i){
+  resetBigSelects();
   var p = PRESETS[i];
   Object.keys(p.set).forEach(function(id){ if($(id)) $(id).value = String(p.set[id]); });
   document.querySelectorAll(".chip[data-preset]").forEach(function(c){
@@ -639,13 +811,14 @@ function applyPreset(i){
 }
 
 function randomize(){
+  resetBigSelects();
   RANDOM_FIELDS.forEach(function(id){
     var f = FIELD[id];
     if(f && f.opts && $(id)) $(id).value = String(Math.floor(Math.random()*f.opts.length));
   });
   document.querySelectorAll(".chip[data-preset]").forEach(function(c){ c.classList.remove("active"); });
   generate();
-  toast("隨機搭配完成："+zh("style")+" × "+zh("scene")+" × "+zh("pose"));
+  toast("隨機搭配完成："+shortName(zh("style"))+" × "+shortName(zh("scene"))+" × "+shortName(zh("pose")));
 }
 
 function allFieldIds(){ return Object.keys(FIELD); }
@@ -666,6 +839,7 @@ function importSettings(file){
   r.onload = function(ev){
     try{
       var cfg = JSON.parse(ev.target.result);
+      resetBigSelects();
       allFieldIds().forEach(function(id){
         if($(id) && Object.prototype.hasOwnProperty.call(cfg,id)) $(id).value = cfg[id];
       });
@@ -684,6 +858,19 @@ document.addEventListener("change", function(e){
   if(e.target && FIELD[e.target.id]) generate();
 });
 document.addEventListener("input", function(e){
+  if(e.target && e.target.classList && e.target.classList.contains("opt-search")){
+    var id=e.target.getAttribute("data-search-for"), sel=$(id), f=FIELD[id];
+    if(sel && f){
+      var cur=parseInt(sel.value,10)||0, kw=e.target.value;
+      sel.innerHTML=optionsHTML(f,kw,cur);
+      sel.value=String(cur);
+      var c=$("count-"+id);
+      if(c) c.textContent=kw.trim()
+        ? "關鍵字「"+kw.trim()+"」篩選後 "+matchCount(f,kw)+" 種（共 "+f.opts.length+" 種），目前選擇已保留，點下拉即可切換。"
+        : "共 "+f.opts.length+" 種，輸入關鍵字即可快速篩選；目前選擇不會因篩選消失。";
+    }
+    return;
+  }
   if(e.target && FIELD[e.target.id] && e.target.tagName==="TEXTAREA") generate();
 });
 $("presetChips").addEventListener("click", function(e){
