@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>AI 模特兒商品圖指令生成器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f3f5; --card:#ffffff; --ink:#17141a; --sub:#6f6a76; --line:#e4e1e8;
+  --accent:#b3123f; --accent-ink:#ffffff; --accent-soft:#fbe9ee;
+  --gold:#a87b2d; --field:#fbfbfc; --out-bg:#17141a; --out-ink:#f5f1f4; --out-line:#3a3340;
+  --shadow:0 10px 30px rgba(23,20,26,.07);
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#121014;--card:#1c191f;--ink:#f2eef2;--sub:#a79fae;--line:#322c38;
+    --accent:#e5486f;--accent-soft:#3a1d28;--gold:#d3a758;--field:#221e27;
+    --out-bg:#0c0a0e;--out-ink:#f5f1f4;--out-line:#3a3340;--shadow:0 10px 30px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,select,input,textarea{font:inherit}
+button,select{min-height:44px}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 18px 56px}
+
+/* ---------- hero ---------- */
+.hero{padding:10px 2px 20px;border-bottom:2px solid var(--ink);margin-bottom:20px}
+.hero .kicker{font-size:12px;font-weight:700;letter-spacing:.32em;color:var(--accent)}
+.hero h1{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(28px,5.4vw,44px);
+  line-height:1.25;margin:10px 0 8px}
+.hero h1 em{font-style:normal;color:var(--accent)}
+.hero p{margin:0;color:var(--sub);line-height:1.75;max-width:760px;font-size:15px}
+.hero p b{color:var(--ink)}
+
+/* ---------- presets ---------- */
+.presets{background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:16px 18px;box-shadow:var(--shadow);margin-bottom:20px}
+.presets h2{margin:0 0 4px;font-size:16px;font-weight:900}
+.presets p{margin:0 0 12px;color:var(--sub);font-size:13px;line-height:1.6}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.chip{border:1.5px solid var(--ink);background:transparent;color:var(--ink);border-radius:999px;
+  padding:9px 17px;font-weight:700;font-size:14px;cursor:pointer;transition:background .15s,color .15s}
+.chip:hover,.chip.active{background:var(--ink);color:var(--bg)}
+.chip.random{border-color:var(--accent);color:var(--accent)}
+.chip.random:hover{background:var(--accent);color:#fff}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 480px;gap:20px;align-items:start}
+@media(max-width:1020px){.layout{grid-template-columns:1fr}}
+
+.section{background:var(--card);border:1px solid var(--line);border-radius:18px;
+  padding:20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.section.dim{opacity:.55}
+.sec-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.sec-head .no{font-family:"Noto Serif TC",serif;font-weight:900;color:var(--accent);font-size:20px}
+.sec-head h2{margin:0;font-size:18px;font-weight:900}
+.sec-head .tag{font-size:12px;font-weight:700;color:var(--gold);border:1px solid var(--gold);
+  border-radius:999px;padding:2px 10px}
+.sec-note{color:var(--sub);font-size:13px;line-height:1.65;margin:2px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}.wrap{padding:16px 12px 48px}.section{padding:16px}}
+.field{min-width:0}
+.field.span{grid-column:1/-1}
+.field label{display:block;font-weight:700;font-size:14px;margin-bottom:6px}
+.field small{display:block;color:var(--sub);font-size:12px;margin-top:5px;line-height:1.55}
+select,textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;
+  background:var(--field);color:var(--ink);font-size:15px;outline:none}
+select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea{resize:vertical;line-height:1.7;min-height:76px}
+.lock-note{background:var(--accent-soft);border-radius:12px;padding:12px 14px;
+  font-size:13.5px;line-height:1.7;margin-bottom:14px}
+.lock-note b{color:var(--accent)}
+
+/* ---------- output ---------- */
+.output{position:sticky;top:14px;background:var(--out-bg);color:var(--out-ink);
+  border-radius:18px;padding:18px;box-shadow:var(--shadow)}
+@media(max-width:1020px){.output{position:static}}
+.output h2{margin:0 0 4px;font-size:17px;font-weight:900}
+.output .hint{color:#b9b0bc;font-size:12.5px;line-height:1.6;margin:0 0 13px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.tab{border:1px solid var(--out-line);background:transparent;color:#cfc6d2;border-radius:11px;
+  padding:9px 6px;font-weight:700;font-size:13.5px;cursor:pointer;line-height:1.35}
+.tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.panel{display:none}
+.panel.active{display:block}
+.panel textarea{background:#100d13;color:var(--out-ink);border:1px solid var(--out-line);
+  min-height:420px;font-size:13.5px;line-height:1.75}
+@media(max-width:640px){.panel textarea{min-height:340px}}
+.copy-btn{width:100%;margin-top:11px;border:0;border-radius:12px;padding:13px;
+  background:var(--accent);color:#fff;font-weight:900;font-size:15.5px;cursor:pointer}
+.copy-btn:active{transform:scale(.99)}
+.tools{display:flex;gap:9px;margin-top:11px}
+.tools button{flex:1;border:1px solid var(--out-line);background:transparent;color:#e8e0ea;
+  border-radius:11px;padding:10px 6px;font-weight:700;font-size:13.5px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translateX(-50%) translateY(16px);background:var(--ink);color:var(--bg);
+  padding:12px 22px;border-radius:999px;font-weight:700;font-size:14.5px;opacity:0;
+  pointer-events:none;transition:opacity .2s,transform .2s;z-index:50;box-shadow:var(--shadow);
+  max-width:92vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="kicker">MODEL &nbsp;×&nbsp; PRODUCT &nbsp;·&nbsp; PROMPT STUDIO</div>
+    <h1>讓模特兒穿上你的商品，<br>拍出<em>時尚大片級</em>商品圖</h1>
+    <p>上傳商品參考圖後，把下面生成的指令貼給 AI 生圖／生影片工具即可。核心原則只有一個：
+    <b>商品 100% 還原、不重新設計</b>，只換模特兒、姿勢、場景與光影——指令開頭與結尾都會重申鎖定。</p>
+  </header>
+
+  <div class="presets">
+    <h2>一鍵風格預設</h2>
+    <p>點一個，整套選項自動配好並即時生成指令；之後還可以再微調任何欄位。想找靈感就按隨機搭配。</p>
+    <div class="chips" id="presetChips"></div>
+  </div>
+
+  <div class="layout">
+    <div id="formCol"></div>
+
+    <aside class="output" aria-label="生成的指令">
+      <h2>生成的指令</h2>
+      <p class="hint">選項一改就即時更新。把指令連同你的商品參考圖一起上傳到生圖工具使用。</p>
+      <div class="tabs" id="tabs">
+        <button class="tab active" data-panel="pMain" type="button">完整中文主指令</button>
+        <button class="tab" data-panel="pSet" type="button">一組 6 張電商套圖</button>
+        <button class="tab" data-panel="pEn" type="button">精簡英文關鍵字版</button>
+        <button class="tab" data-panel="pNeg" type="button">英文負面指令</button>
+      </div>
+      <div class="panel active" id="pMain">
+        <textarea id="outMain" readonly aria-label="完整中文主指令"></textarea>
+        <button class="copy-btn" type="button" data-copy="outMain">複製完整主指令</button>
+      </div>
+      <div class="panel" id="pSet">
+        <textarea id="outSet" readonly aria-label="一組 6 張電商套圖指令"></textarea>
+        <button class="copy-btn" type="button" data-copy="outSet">複製整組 6 張指令</button>
+      </div>
+      <div class="panel" id="pEn">
+        <textarea id="outEn" readonly aria-label="精簡英文關鍵字版"></textarea>
+        <button class="copy-btn" type="button" data-copy="outEn">複製英文關鍵字版</button>
+      </div>
+      <div class="panel" id="pNeg">
+        <textarea id="outNeg" readonly aria-label="英文負面指令"></textarea>
+        <button class="copy-btn" type="button" data-copy="outNeg">複製負面指令</button>
+      </div>
+      <div class="tools">
+        <button type="button" id="exportBtn">匯出設定 JSON</button>
+        <button type="button" id="importBtn">匯入設定 JSON</button>
+        <input id="importFile" type="file" accept="application/json" hidden>
+      </div>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* 每個選項：[中文, 英文關鍵字] */
+var SECTIONS = [
+{no:"01", title:"產出設定", tag:"先決定要什麼圖", fields:[
+ {id:"mode",label:"產出模式",opts:[
+   ["單張商品圖","single product photo"],
+   ["一組 6 張電商套圖","set of 6 e-commerce photos"],
+   ["動態廣告影片","dynamic advertising video"],
+   ["商品圖＋影片（先出圖、再動起來）","product photos plus video"]],def:0},
+ {id:"ratio",label:"畫幅",opts:[
+   ["直式 3:4（電商主圖首選）","vertical 3:4"],
+   ["直式 4:5（IG 貼文／廣告）","vertical 4:5"],
+   ["直式 9:16（Reels／TikTok／蝦皮短影音）","vertical 9:16"],
+   ["方形 1:1（社群廣告）","square 1:1"],
+   ["橫式 16:9（YouTube／品牌廣告）","horizontal 16:9"],
+   ["電影寬幅 21:9（品牌形象）","cinematic 21:9"]],def:0},
+ {id:"purpose",label:"使用目的",opts:[
+   ["電商轉換：商品清楚、賣點一眼看懂","e-commerce conversion"],
+   ["品牌形象：高級時尚、建立品牌氛圍","brand image campaign"],
+   ["社群吸睛：第一眼就停下滑動","scroll-stopping social media"],
+   ["型錄 Lookbook：系列感、整組風格統一","lookbook series"],
+   ["廣告投放：主體突出、留文案空間","paid advertising creative"]],def:0},
+ {id:"style",label:"整體風格",span:1,opts:[
+   ["高級時尚商業攝影","high-end fashion commercial photography"],
+   ["精品 Editorial 大片","luxury editorial campaign"],
+   ["韓系清新甜美","Korean fresh and sweet style"],
+   ["日系柔和甜美","Japanese soft and gentle style"],
+   ["歐美時尚大片","Western high-fashion campaign"],
+   ["浪漫女性時尚","romantic feminine fashion"],
+   ["極簡高級電商","minimalist premium e-commerce"],
+   ["青春街拍潮流","youthful street style"],
+   ["復古膠片質感","vintage film photography"],
+   ["未來前衛實驗","futuristic avant-garde"],
+   ["法式慵懶優雅","French chic, effortless elegance"],
+   ["新中式東方美學","modern oriental aesthetic"]],def:0}
+]},
+{no:"02", title:"商品鎖定", tag:"最重要 · 不可改款", lock:1,
+ note:"把你的商品圖當成「同一件商品的不同角度」：AI 只能讓模特兒穿上它，不能重新設計它。",
+ fields:[
+ {id:"category",label:"商品類別",opts:[
+   ["女性內衣／蕾絲內衣","women's lace lingerie"],
+   ["睡衣／家居服","sleepwear / loungewear"],
+   ["洋裝","dress"],["上衣","top"],["褲／裙","pants / skirt"],
+   ["泳裝","swimwear"],["運動／瑜伽服","activewear / yoga wear"],
+   ["外套／大衣","coat / jacket"],["包包","handbag"],["鞋款","shoes"],
+   ["飾品／配件","jewelry / accessories"],["其他商品","the product"]],def:0},
+ {id:"refCount",label:"商品參考圖數量",opts:[
+   ["1 張商品參考圖","1 product reference image"],
+   ["2 張商品參考圖","2 product reference images"],
+   ["3 張商品參考圖","3 product reference images"],
+   ["4 張商品參考圖","4 product reference images"]],def:2},
+ {id:"ref1",label:"第 1 張參考圖角色",opts:[
+   ["正面：鎖定正面版型、顏色與整體外觀","front view"],
+   ["背面：鎖定後背剪裁、肩帶與扣具","back view"],
+   ["側面：鎖定側邊線條與包覆度","side view"],
+   ["細節特寫：鎖定蕾絲、材質與車縫","detail close-up"],
+   ["平拍全貌：鎖定版型與比例","flat lay"],
+   ["穿著示範：鎖定上身效果","worn reference"]],def:0},
+ {id:"ref2",label:"第 2 張參考圖角色",opts:[
+   ["正面：鎖定正面版型、顏色與整體外觀","front view"],
+   ["背面：鎖定後背剪裁、肩帶與扣具","back view"],
+   ["側面：鎖定側邊線條與包覆度","side view"],
+   ["細節特寫：鎖定蕾絲、材質與車縫","detail close-up"],
+   ["平拍全貌：鎖定版型與比例","flat lay"],
+   ["穿著示範：鎖定上身效果","worn reference"]],def:1},
+ {id:"ref3",label:"第 3 張參考圖角色",opts:[
+   ["正面：鎖定正面版型、顏色與整體外觀","front view"],
+   ["背面：鎖定後背剪裁、肩帶與扣具","back view"],
+   ["側面：鎖定側邊線條與包覆度","side view"],
+   ["細節特寫：鎖定蕾絲、材質與車縫","detail close-up"],
+   ["平拍全貌：鎖定版型與比例","flat lay"],
+   ["穿著示範：鎖定上身效果","worn reference"]],def:3},
+ {id:"ref4",label:"第 4 張參考圖角色",opts:[
+   ["正面：鎖定正面版型、顏色與整體外觀","front view"],
+   ["背面：鎖定後背剪裁、肩帶與扣具","back view"],
+   ["側面：鎖定側邊線條與包覆度","side view"],
+   ["細節特寫：鎖定蕾絲、材質與車縫","detail close-up"],
+   ["平拍全貌：鎖定版型與比例","flat lay"],
+   ["穿著示範：鎖定上身效果","worn reference"]],def:2},
+ {id:"fidelity",label:"商品還原強度",span:1,opts:[
+   ["最高還原：100% 保留顏色、圖案、蕾絲花紋、版型、肩帶位置、扣具與車縫，不重新設計","keep the product 100% identical to the reference images, exact color, pattern, lace, cut, straps, hardware and stitching, do not redesign"],
+   ["高還原：僅允許光線造成的自然明暗變化，其餘細節全數保留","high fidelity product reproduction, only natural light and shadow variation allowed"],
+   ["還原優先：商品設計不變，僅可微調整體氛圍與色溫","product design unchanged, only mood and color temperature may shift slightly"]],def:0},
+ {id:"fit",label:"穿著貼合方式",opts:[
+   ["自然貼合身形，無鬆垮、無勒痕，肩帶平整不滑落","naturally fitted on the body, no sagging, no marks, straps flat and secure"],
+   ["依商品版型自然垂墜，呈現布料原本的流動感","natural drape following the garment's original cut"],
+   ["挺版有型，線條俐落、版型立體","structured silhouette, crisp lines"],
+   ["柔軟包覆，呈現舒適親膚的穿著感","soft body-hugging comfort fit"]],def:0},
+ {id:"styling",label:"搭配造型（不遮擋商品）",opts:[
+   ["不加搭配，商品是唯一主角","no extra styling, product is the sole hero"],
+   ["同色系下身，色調統一不搶戲","tonal matching bottoms"],
+   ["高腰牛仔褲，休閒時尚混搭","high-waist jeans, casual chic mix"],
+   ["西裝外套半披肩頭，不遮擋商品","blazer draped over shoulders, product fully visible"],
+   ["薄紗披肩輕搭手臂，不遮擋商品正面","sheer shawl on arms, product front unobstructed"],
+   ["緞面長裙，優雅浪漫","satin maxi skirt, elegant and romantic"],
+   ["針織開衫敞開穿，不遮擋商品","open knit cardigan, product unobstructed"],
+   ["精緻飾品點綴（耳環／項鍊），不遮擋商品","delicate jewelry accents"],
+   ["白襯衫敞開疊穿，不遮擋商品","open white shirt layered, product unobstructed"]],def:1},
+ {id:"mustKeep",label:"必須保留的商品細節（自由填寫）",type:"area",span:1,
+   ph:"例如：胸前蝴蝶結、蕾絲花邊形狀、肩帶調節扣、品牌小吊牌、側邊鏤空設計……寫得越具體，AI 越不敢亂改。"}
+]},
+{no:"03", title:"模特兒", tag:"人物一致性", fields:[
+ {id:"age",label:"人數與年齡層",opts:[
+   ["1 位年輕女性模特兒（約 20–25 歲）","one young female model, around 20-25 years old"],
+   ["1 位輕熟女性模特兒（約 26–32 歲）","one female model, around 26-32 years old"],
+   ["1 位成熟女性模特兒（約 33–40 歲）","one mature female model, around 33-40 years old"],
+   ["2 位年輕女性模特兒（約 20–25 歲）","two young female models, around 20-25 years old"],
+   ["2 位不同臉型女性模特兒（約 26–32 歲）","two female models with distinct faces, around 26-32 years old"]],def:0},
+ {id:"face",label:"臉部特徵",opts:[
+   ["台灣清秀東亞五官、自然溫柔神韻","Taiwanese delicate East Asian features, gentle expression"],
+   ["韓系精緻五官、時尚冷感","Korean refined features, chic cool aura"],
+   ["日系柔和五官、清新甜美","Japanese soft features, fresh and sweet"],
+   ["中國系精緻五官、優雅大氣","Chinese refined features, elegant and poised"],
+   ["混血立體五官、輪廓深邃","mixed-heritage sculpted features"],
+   ["歐美時尚五官、骨相立體","Western high-fashion bone structure"]],def:0},
+ {id:"makeup",label:"妝容",opts:[
+   ["清透裸妝、水光肌","clean no-makeup look, dewy skin"],
+   ["精緻全妝、氣場紅唇","full glam makeup, bold red lips"],
+   ["韓系粉嫩腮紅妝","Korean pink blush makeup"],
+   ["日系透明感妝容","Japanese translucent makeup"],
+   ["歐美立體修容妝","Western sculpted contour makeup"],
+   ["復古紅唇妝","vintage red lip makeup"],
+   ["舞台閃耀妝（細閃眼影）","stage glam with shimmering eyeshadow"]],def:0},
+ {id:"hair",label:"髮型與髮色",opts:[
+   ["黑棕色自然大波浪長髮","dark brown natural big-wave long hair"],
+   ["黑棕色鬆捲長髮、垂落肩前","dark brown loose curls over shoulders"],
+   ["半扎公主頭、髮絲輕盈","half-up princess hairstyle"],
+   ["俐落長直髮","sleek straight long hair"],
+   ["低馬尾、優雅俐落","low ponytail"],
+   ["高馬尾、青春有活力","high ponytail"],
+   ["法式慵懶捲髮","French effortless waves"],
+   ["編髮造型、浪漫精緻","braided hairstyle"],
+   ["俐落短髮 Bob","chic bob haircut"],
+   ["優雅盤髮、露出肩頸線條","elegant updo showing neckline"]],def:0},
+ {id:"body",label:"膚色與身形",opts:[
+   ["自然透亮肌膚、健康勻稱身形、比例自然","radiant natural skin, balanced healthy figure"],
+   ["白皙珍珠肌、纖細高挑、時尚比例","porcelain pearl skin, tall slender figure"],
+   ["健康小麥膚色、修長勻稱","healthy sun-kissed skin, toned figure"],
+   ["成熟優雅身形、自然曲線","mature elegant curves"],
+   ["運動緊實身形、線條分明","athletic toned figure"]],def:0},
+ {id:"expression",label:"表情與視線",opts:[
+   ["自信直視鏡頭、自然微笑","confident eye contact with camera, natural smile"],
+   ["高冷時尚、眼神俐落，偶爾直視鏡頭","cool high-fashion gaze"],
+   ["清新甜美、自然微笑有生活感","fresh sweet smile, lifestyle feel"],
+   ["成熟優雅、神情沉穩有精品氣場","mature elegant calm expression"],
+   ["回眸看向鏡頭、眼神帶笑","looking back over shoulder with a smile"],
+   ["低頭垂眸、溫柔含蓄","eyes lowered, gentle and soft"],
+   ["閉眼享受微風、放鬆陶醉","eyes closed enjoying the breeze"]],def:0},
+ {id:"consistency",label:"人物一致性要求",type:"area",span:1,
+   val:"整組圖／整支影片使用同一位模特兒，臉部五官、髮型、髮色、膚色、身形、年齡感與妝容保持一致，不變臉、不換人、不突然增加人物。"}
+]},
+{no:"04", title:"拍攝設計", tag:"姿勢 · 場景 · 光影", fields:[
+ {id:"pose",label:"姿勢",opts:[
+   ["正面站姿、一手輕搭腰際","front standing pose, one hand on waist"],
+   ["四分之三側身回眸","three-quarter turn, looking back"],
+   ["背面回望（展示後背設計）","back view looking over shoulder"],
+   ["走路定格、髮絲與衣料飄動","walking freeze-frame, hair in motion"],
+   ["轉身定格、衣襬飛揚","twirling freeze-frame, hem flowing"],
+   ["優雅坐姿、雙腿斜放","elegant seated pose, legs angled"],
+   ["鏡前整理頭髮與肩帶","adjusting hair and straps in front of mirror"],
+   ["靠牆慵懶站姿","leaning against wall, relaxed"],
+   ["輕撥頭髮看向鏡頭","brushing hair back, looking at camera"],
+   ["手輕觸材質近景（展示質感）","hand touching fabric, texture close-up"],
+   ["窗邊側身、看向光線","side profile by window, gazing at light"],
+   ["階梯坐姿、自然放鬆","sitting on steps, relaxed"],
+   ["伸展台定點 Pose、氣場全開","runway final pose, powerful stance"],
+   ["雙手輕扶衣襬展示版型","hands holding hem, showing silhouette"]],def:0},
+ {id:"shot",label:"景別",opts:[
+   ["全身","full body shot"],["七分身","three-quarter body shot"],
+   ["半身","half body shot"],["商品特寫（局部近拍）","product close-up"],
+   ["背面全身","full body back view"],["側面全身","full body side view"]],def:0},
+ {id:"scene",label:"場景",opts:[
+   ["米白攝影棚、乾淨柔和","warm ivory studio"],
+   ["純白電商棚、背景純淨無雜物","pure white e-commerce studio"],
+   ["高級灰棚、精品質感","premium grey studio"],
+   ["巴黎公寓、落地窗與法式線板","Parisian apartment with tall windows"],
+   ["韓系咖啡館、木質與綠植","Korean cafe, wood and plants"],
+   ["精品飯店套房、窗邊與床邊","luxury hotel suite"],
+   ["花園溫室、花叢與玻璃光影","garden greenhouse with flowers"],
+   ["海邊沙灘、夕陽與海風","beach at sunset, sea breeze"],
+   ["城市街拍、時尚街道","city street style backdrop"],
+   ["夜景霓虹街道、城市光影","neon-lit night street"],
+   ["精品伸展台、聚光燈","luxury runway with spotlights"],
+   ["高級化妝間、鏡前燈光","luxury dressing room with mirror lights"],
+   ["泳池畔、度假氛圍","poolside resort setting"],
+   ["文藝書店、書牆背景","artsy bookstore"],
+   ["粉色時尚棚、甜美吸睛","pink fashion studio"],
+   ["黑色精品棚、神秘高級","black luxury studio"]],def:0},
+ {id:"lighting",label:"燈光",opts:[
+   ["柔和窗邊自然光","soft window natural light"],
+   ["影棚柔光箱、均勻打光","studio softbox even lighting"],
+   ["黃金時刻夕陽逆光、髮絲發光","golden hour backlight, glowing hair rim"],
+   ["精品聚光燈舞台光","luxury spotlight stage lighting"],
+   ["明亮清透日光","bright clear daylight"],
+   ["霓虹夜景氛圍光","neon night ambient light"],
+   ["倫勃朗立體光影、輪廓分明","Rembrandt lighting, sculpted shadows"],
+   ["夢幻柔焦背光","dreamy soft-focus backlight"]],def:0},
+ {id:"lens",label:"鏡頭焦段",opts:[
+   ["85mm 人像鏡頭、背景柔和虛化","85mm portrait lens, creamy bokeh"],
+   ["50mm 自然視角、真實感強","50mm natural perspective"],
+   ["35mm 環境人像、帶入場景氛圍","35mm environmental portrait"],
+   ["135mm 長焦壓縮、特寫質感","135mm telephoto compression"]],def:0},
+ {id:"composition",label:"構圖",opts:[
+   ["中心構圖、商品置中突出","center composition, product centered"],
+   ["三分法構圖、側邊留白","rule of thirds with side negative space"],
+   ["輕微低角度、顯氣勢與修長","slight low angle, powerful and elongated"],
+   ["輕微高角度、柔和親近","slight high angle, soft and approachable"],
+   ["對角線動感構圖","dynamic diagonal composition"],
+   ["大面積留白、極簡高級","generous negative space, minimal luxury"]],def:0},
+ {id:"color",label:"色調後製",opts:[
+   ["清透自然色、膚色真實","clean natural color grading"],
+   ["高級冷白調","premium cool white tones"],
+   ["暖陽奶油調、溫柔治癒","warm creamy sunlight tones"],
+   ["電影感青橙調","cinematic teal and orange"],
+   ["韓系粉嫩調","Korean soft pink tones"],
+   ["復古膠片色、輕微顆粒","vintage film color with fine grain"],
+   ["時尚黑白調（商品顏色仍須準確呈現）","fashion monochrome mood, product color kept accurate"]],def:0},
+ {id:"atmosphere",label:"氛圍元素",opts:[
+   ["微風吹動髮絲與衣料","gentle breeze in hair and fabric"],
+   ["花瓣緩慢飄落","slowly falling flower petals"],
+   ["薄紗輕盈飄動","flowing sheer tulle"],
+   ["背景光斑 bokeh、夢幻散景","dreamy bokeh background"],
+   ["薄霧夢幻氛圍","soft misty atmosphere"],
+   ["無額外元素、畫面乾淨","clean frame, no extra elements"]],def:0},
+ {id:"logoSpace",label:"品牌留白位置",opts:[
+   ["右側留白（放 Logo／文案）","negative space on the right for logo"],
+   ["左側留白（放 Logo／文案）","negative space on the left for logo"],
+   ["上方留白（放標題文案）","negative space on top for headline"],
+   ["下方留白（放價格／文案）","negative space at bottom for text"],
+   ["不預留品牌留白","no reserved logo space"]],def:0},
+ {id:"customScene",label:"自訂場景／故事細節（自由填寫）",type:"area",span:1,
+   ph:"例如：舞台中央有一條長形光帶，模特兒從右側走入，聚光燈亮起後站在中央展示商品……"}
+]},
+{no:"05", title:"動態影片專屬", tag:"選影片模式才寫入", video:1,
+ note:"只有產出模式選「動態廣告影片」或「商品圖＋影片」時，這一區才會寫進指令；純商品圖模式會自動略過。",
+ fields:[
+ {id:"duration",label:"影片長度",opts:[
+   ["5 秒","5 seconds"],["8 秒","8 seconds"],["10 秒","10 seconds"],
+   ["15 秒","15 seconds"],["30 秒","30 seconds"]],def:1},
+ {id:"pacing",label:"影片節奏",opts:[
+   ["慢節奏、優雅流暢、精品廣告感","slow elegant pacing"],
+   ["自然中速、動作清楚不急促","natural medium pacing"],
+   ["明快俐落、快速吸睛適合短影音","fast punchy short-video pacing"],
+   ["配合音樂節拍、動作與鏡頭同步","beat-synced motion"],
+   ["舒緩夢幻慢動作、情緒細膩","dreamy slow motion"]],def:1},
+ {id:"actionFlow",label:"動作流程（開場→發展→收尾）",span:1,opts:[
+   ["模特兒登場走入 → 轉身依序展示正面、側面、背面 → 鏡頭推近商品細節定格","entrance walk, turn to show front side and back, push-in to product detail"],
+   ["商品細節特寫開場 → 鏡頭拉遠揭示模特兒 → 360 度緩慢旋轉 → 品牌留白收尾","detail close-up opening, pull-back reveal, 360 rotation, brand ending"],
+   ["簡潔時尚舞蹈（轉身、側步、手臂動作）→ 走位 → 回眸定點 Pose","simple fashion dance, walk, final pose"],
+   ["日常互動（鏡前整理、坐下起身）→ 走向窗邊 → 柔和結尾","daily-life interaction, walk to window, soft ending"],
+   ["伸展台走秀 → 中央定點 Pose → 優雅轉身離場","runway walk, center pose, elegant exit"]],def:0},
+ {id:"cameraMove",label:"鏡頭運動",span:1,opts:[
+   ["smooth tracking 跟拍走位 → slow orbit 環繞展示正背面 → dolly push-in 推近蕾絲與材質細節","smooth tracking shot, slow orbit, dolly push-in to detail"],
+   ["slow orbit 180–360 度平滑環繞人物，完成完整商品展示","slow 360 orbit around model"],
+   ["dolly in 緩慢推近登場 → 中段 side tracking 側面跟拍 → pull-back 拉遠品牌畫面","dolly in, side tracking, pull-back ending"],
+   ["camera crane 輕微升降增加空間感 ＋ gentle pan 跟隨人物","crane movement with gentle pan"],
+   ["locked-off 固定鏡頭，人物在畫面內走位展示","locked-off camera, model moves within frame"]],def:0},
+ {id:"stability",label:"動態穩定程度",opts:[
+   ["高穩定：人物與商品一致性優先","high stability, consistency first"],
+   ["平衡：保留自然動態與電影感","balanced natural motion"],
+   ["高動態：舞蹈與鏡頭運動明顯，但商品仍須穩定不變形","high motion, product stays stable"]],def:0}
+]},
+{no:"06", title:"畫質與負面限制", tag:"必加 · 防翻車", fields:[
+ {id:"quality",label:"畫質強化",span:1,opts:[
+   ["最高畫質：真實皮膚紋理、眼神光 catchlight、髮絲根根分明、布料織紋清晰、商品對焦銳利","ultra high quality, realistic skin texture, catchlights, individual hair strands, clear fabric weave, product in sharp focus"],
+   ["高畫質商業攝影：細節豐富、銳利通透","high-end commercial photo quality, sharp and detailed"],
+   ["夢幻柔焦氛圍，但商品本體保持銳利清晰","dreamy soft focus mood, product stays sharp"]],def:0},
+ {id:"retouch",label:"修圖程度",opts:[
+   ["自然精修：保留皮膚紋理，不過度磨皮","natural retouching, keep skin texture"],
+   ["精品廣告級精修：膚質無瑕但仍真實","luxury campaign retouching, flawless yet real"],
+   ["幾乎不修圖：真實生活感","minimal retouching, authentic look"]],def:0},
+ {id:"negative",label:"負面限制（預填，可自行增刪）",type:"area",span:1,
+   val:"禁止改變商品設計：不得變色、換款、換材質、改變蕾絲花紋、肩帶位置、扣具或版型；多張參考圖只代表同一件商品的不同角度，禁止解讀成不同商品。禁止商品被頭髮、手臂、搭配服裝或道具遮擋。人物不得變臉、換人或突然增加人物；手指數量正確、手部自然，避免多餘手腳、肢體扭曲、關節錯位、穿模、重影。避免背景跳動、物件瞬間消失或新增、服裝紋理漂移、AI 塑膠感、過度磨皮、浮水印、亂碼文字與 Logo。頭髮、布料、薄紗與花瓣遵循自然重力與風力，不漂浮、不穿模。"}
+]}
+];
+
+var PRESETS = [
+ {name:"蝦皮主圖套圖", set:{mode:1,ratio:0,purpose:0,style:6,scene:1,lighting:1,pose:0,shot:0,lens:1,composition:0,color:0,atmosphere:5,makeup:0,expression:0,logoSpace:4,styling:1}},
+ {name:"IG 精品形象", set:{mode:0,ratio:1,purpose:1,style:1,scene:15,lighting:6,pose:1,shot:1,lens:0,composition:1,color:1,atmosphere:3,makeup:1,expression:1,logoSpace:0,styling:3}},
+ {name:"韓系清新", set:{mode:0,ratio:1,purpose:2,style:2,face:1,scene:4,lighting:4,makeup:2,hair:1,pose:8,shot:2,color:4,expression:2,atmosphere:0,logoSpace:0,styling:6}},
+ {name:"歐美時尚大片", set:{mode:0,ratio:0,purpose:1,style:4,face:5,makeup:4,hair:6,scene:2,lighting:6,pose:12,shot:0,lens:0,composition:2,color:3,expression:1,atmosphere:5,logoSpace:1,styling:3}},
+ {name:"居家生活感", set:{mode:0,ratio:1,purpose:0,style:5,scene:5,lighting:0,pose:5,shot:1,makeup:0,hair:2,expression:2,color:2,atmosphere:0,logoSpace:0,styling:6}},
+ {name:"度假浪漫", set:{mode:0,ratio:1,purpose:2,style:5,scene:7,lighting:2,pose:3,shot:0,makeup:3,hair:0,expression:6,color:2,atmosphere:0,logoSpace:2,styling:4}},
+ {name:"夜景舞台影片", set:{mode:3,ratio:2,purpose:2,style:1,scene:10,lighting:3,pose:12,shot:0,makeup:6,hair:0,expression:1,color:3,atmosphere:3,logoSpace:3,duration:1,pacing:3,actionFlow:2,cameraMove:0,stability:1}}
+];
+var RANDOM_FIELDS = ["style","makeup","hair","pose","scene","lighting","lens","composition","color","atmosphere","expression","face","shot"];
+</script>
+<script>
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+var FIELD = {};
+SECTIONS.forEach(function(s){ s.fields.forEach(function(f){ FIELD[f.id]=f; }); });
+
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;"); }
+
+function buildForm(){
+  var html = "";
+  SECTIONS.forEach(function(s){
+    html += '<section class="section" '+(s.video?'id="videoSection"':'')+'>';
+    html += '<div class="sec-head"><span class="no">'+s.no+'</span><h2>'+s.title+'</h2><span class="tag">'+s.tag+'</span></div>';
+    if(s.note) html += '<p class="sec-note">'+s.note+'</p>';
+    if(s.lock) html += '<div class="lock-note"><b>商品鎖定原則：</b>參考圖是同一件商品的不同角度。模特兒、姿勢、場景、光影都可以換，<b>商品本身一根線都不能改</b>。</div>';
+    html += '<div class="grid">';
+    s.fields.forEach(function(f){
+      html += '<div class="field'+(f.span?' span':'')+'" id="wrap-'+f.id+'">';
+      html += '<label for="'+f.id+'">'+f.label+'</label>';
+      if(f.type==="area"){
+        html += '<textarea id="'+f.id+'" placeholder="'+esc(f.ph||"")+'">'+esc(f.val||"")+'</textarea>';
+      } else {
+        html += '<select id="'+f.id+'">';
+        f.opts.forEach(function(o,i){
+          html += '<option value="'+i+'"'+(i===f.def?' selected':'')+'>'+esc(o[0])+'</option>';
+        });
+        html += '</select>';
+      }
+      html += '</div>';
+    });
+    html += '</div></section>';
+  });
+  $("formCol").innerHTML = html;
+}
+
+function buildPresets(){
+  var html = "";
+  PRESETS.forEach(function(p,i){
+    html += '<button type="button" class="chip" data-preset="'+i+'">'+esc(p.name)+'</button>';
+  });
+  html += '<button type="button" class="chip random" id="randomBtn">隨機靈感搭配</button>';
+  $("presetChips").innerHTML = html;
+}
+
+function idx(id){ var el=$(id); return el ? parseInt(el.value,10)||0 : 0; }
+function zh(id){ var f=FIELD[id]; return f && f.opts ? f.opts[idx(id)][0] : ""; }
+function en(id){ var f=FIELD[id]; return f && f.opts ? f.opts[idx(id)][1] : ""; }
+function txt(id){ var el=$(id); return el ? el.value.trim() : ""; }
+function isVideo(){ var m=idx("mode"); return m===2||m===3; }
+
+function refRoles(){
+  var n = idx("refCount")+1, parts=[];
+  for(var i=1;i<=n;i++) parts.push("第 "+i+" 張＝"+zh("ref"+i));
+  return parts.join("；");
+}
+function productLock(){
+  var s = "商品為「"+zh("category")+"」，共 "+zh("refCount")+"（"+refRoles()+"），全部視為同一件商品的不同角度，禁止解讀成不同商品。";
+  s += "還原要求："+zh("fidelity")+"。";
+  s += "穿著方式："+zh("fit")+"。搭配造型："+zh("styling")+"，搭配絕對不可遮擋商品本體。";
+  if(txt("mustKeep")) s += "必須保留的商品細節："+txt("mustKeep")+"。";
+  return s;
+}
+function modelDesc(){
+  return zh("age")+"，"+zh("face")+"，妝容為"+zh("makeup")+"，"+zh("hair")+"，"+zh("body")+"，表情與視線："+zh("expression")+"。"+txt("consistency");
+}
+function shootDesc(){
+  var s = "姿勢："+zh("pose")+"；景別："+zh("shot")+"；場景："+zh("scene")+"；燈光："+zh("lighting")+
+    "；鏡頭："+zh("lens")+"；構圖："+zh("composition")+"；色調："+zh("color")+"；氛圍元素："+zh("atmosphere")+
+    "；品牌留白："+zh("logoSpace")+"。";
+  if(txt("customScene")) s += "自訂場景細節："+txt("customScene")+"。";
+  return s;
+}
+function videoDesc(){
+  return "影片長度 "+zh("duration")+"，畫幅 "+zh("ratio")+"，節奏："+zh("pacing")+"。"+
+    "動作流程："+zh("actionFlow")+"。鏡頭運動："+zh("cameraMove")+"，鏡頭移動平滑連續、避免突然加速或急停。"+
+    "服裝與髮絲隨動作產生符合物理的自然位移，版型全程一致、不拉長不變形；動態穩定程度："+zh("stability")+"。"+
+    "整支影片必須是連續自然的動態畫面，不是靜態照片拼接，避免閃爍、背景跳動與跳切感。";
+}
+
+function genMain(){
+  var m = idx("mode");
+  var task = [
+    "請根據我上傳的商品參考圖，生成一張模特兒穿著該商品的時尚商品圖",
+    "請根據我上傳的商品參考圖，生成一組 6 張風格統一的電商套圖（同一位模特兒、同一件商品、同一色調）",
+    "請根據我上傳的商品參考圖，生成一支模特兒穿著該商品的動態廣告影片",
+    "請根據我上傳的商品參考圖，先生成模特兒穿著該商品的時尚商品圖，再以同一人物、同一商品、同一場景生成動態廣告影片"
+  ][m];
+  var L = [];
+  L.push("【任務】"+task+"。畫幅："+zh("ratio")+"；使用目的："+zh("purpose")+"；整體風格："+zh("style")+"。");
+  L.push("【商品鎖定 — 最優先，開頭重申】"+productLock());
+  L.push("【模特兒】"+modelDesc());
+  L.push("【拍攝設計】"+shootDesc());
+  if(isVideo()) L.push("【動態影片規格】"+videoDesc());
+  L.push("【畫質與後製】"+zh("quality")+"。修圖程度："+zh("retouch")+"。");
+  L.push("【再次強調 — 商品一致性】無論姿勢、角度、場景與光影如何變化，商品必須與參考圖 100% 相同：顏色、圖案、蕾絲花紋、版型、肩帶位置、扣具與車縫全部保留，不重新設計、不換款、不被遮擋。");
+  L.push("【負面限制】"+txt("negative"));
+  return L.join("\n\n");
+}
+
+function genSet(){
+  var shots = [
+    ["主圖正面","正面站姿、一手輕搭腰際","全身","商品正面完整清楚、第一眼看懂賣點，背景乾淨"],
+    ["側身線條","四分之三側身回眸","七分身","呈現側面線條與包覆版型，曲線自然"],
+    ["背面展示","背面回望（展示後背設計）","背面全身","完整展示後背剪裁、肩帶與扣具"],
+    ["商品細節特寫","手輕觸材質近景（展示質感）","商品特寫（局部近拍）","蕾絲、布料織紋與車縫清晰銳利、對焦在商品上"],
+    ["動感生活感","走路定格、髮絲與衣料飄動","全身","自然動態與生活氛圍，展現穿著舒適感"],
+    ["品牌形象留白","伸展台定點 Pose、氣場全開","七分身","精品廣告氛圍，"+zh("logoSpace")+"，方便後製 Logo 與文案"]
+  ];
+  var head = "一組 6 張電商套圖：同一位模特兒、同一件商品、同一色調與光影風格，畫幅 "+zh("ratio")+"，整體風格："+zh("style")+"。每張皆可獨立使用。";
+  var blocks = shots.map(function(s,i){
+    return "【第 "+(i+1)+" 張｜"+s[0]+"】\n"+
+      "請根據我上傳的商品參考圖生成商品圖。商品鎖定："+productLock()+"\n"+
+      "模特兒："+modelDesc()+"\n"+
+      "拍攝：姿勢「"+s[1]+"」，景別「"+s[2]+"」，場景："+zh("scene")+"；燈光："+zh("lighting")+
+      "；鏡頭："+zh("lens")+"；構圖："+zh("composition")+"；色調："+zh("color")+"；氛圍："+zh("atmosphere")+"。重點："+s[3]+"。\n"+
+      "畫質："+zh("quality")+"；"+zh("retouch")+"。\n"+
+      "再次強調：商品與參考圖 100% 相同，不改款、不變色、不被遮擋。負面限制："+txt("negative");
+  });
+  return head+"\n\n"+blocks.join("\n\n────────────────────\n\n");
+}
+
+function genEn(){
+  var parts = [
+    en("style"), en("ratio"), en("purpose"),
+    "female model wearing the exact product from the reference images ("+en("category")+")",
+    en("age"), en("face"), en("makeup"), en("hair"), en("body"), en("expression"),
+    en("pose"), en("shot"), en("scene"), en("lighting"), en("lens"),
+    en("composition"), en("color"), en("atmosphere"), en("styling"), en("fit"),
+    en("quality"), en("retouch")
+  ];
+  if(isVideo()) parts.push(en("duration")+" video", en("pacing"), en("actionFlow"), en("cameraMove"), en("stability"));
+  var s = parts.join(", ")+".\n\n";
+  s += "CRITICAL: keep the product 100% identical to the reference images — exact color, pattern, lace design, cut, strap position, hardware and stitching. The "+(idx("refCount")+1)+" reference images show the SAME product from different angles (front / back / detail). Do not redesign, do not change the product, do not cover or hide the product with hair, arms or styling. Same model identity throughout.";
+  if(txt("mustKeep")) s += "\nMust-keep product details: "+txt("mustKeep");
+  return s;
+}
+
+function genNeg(){
+  return "changing product design, different product, redesigned garment, altered color, wrong pattern, changed lace design, moved straps, missing hardware, deformed stitching, product covered or hidden, occluded product, extra fingers, missing fingers, deformed hands, distorted limbs, extra arms, extra legs, twisted joints, face change, different person, extra people, plastic skin, over-smoothed skin, blurry product, out of focus product, watermark, text, logo, gibberish letters, floating fabric, clipping, ghosting, flickering, background jumping, low quality, AI artifacts";
+}
+
+function syncRefVisibility(){
+  var n = idx("refCount")+1;
+  for(var i=1;i<=4;i++){
+    var w = $("wrap-ref"+i);
+    if(w) w.style.display = i<=n ? "" : "none";
+  }
+  var vs = $("videoSection");
+  if(vs) vs.classList.toggle("dim", !isVideo());
+}
+
+function generate(){
+  syncRefVisibility();
+  $("outMain").value = genMain();
+  $("outSet").value = genSet();
+  $("outEn").value = genEn();
+  $("outNeg").value = genNeg();
+}
+
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2200);
+}
+
+function copyText(id, label){
+  var el = $(id), text = el.value;
+  function done(){ toast(label+"已複製，貼到生圖工具連同商品圖一起上傳即可"); }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, function(){ fallback(); });
+  } else fallback();
+  function fallback(){
+    el.focus(); el.select();
+    try{ document.execCommand("copy"); done(); }
+    catch(e){ toast("複製失敗，請長按文字手動複製"); }
+  }
+}
+
+function applyPreset(i){
+  var p = PRESETS[i];
+  Object.keys(p.set).forEach(function(id){ if($(id)) $(id).value = String(p.set[id]); });
+  document.querySelectorAll(".chip[data-preset]").forEach(function(c){
+    c.classList.toggle("active", parseInt(c.getAttribute("data-preset"),10)===i);
+  });
+  generate();
+  toast("已套用「"+p.name+"」預設，指令已更新");
+}
+
+function randomize(){
+  RANDOM_FIELDS.forEach(function(id){
+    var f = FIELD[id];
+    if(f && f.opts && $(id)) $(id).value = String(Math.floor(Math.random()*f.opts.length));
+  });
+  document.querySelectorAll(".chip[data-preset]").forEach(function(c){ c.classList.remove("active"); });
+  generate();
+  toast("隨機搭配完成："+zh("style")+" × "+zh("scene")+" × "+zh("pose"));
+}
+
+function allFieldIds(){ return Object.keys(FIELD); }
+function exportSettings(){
+  var cfg = {};
+  allFieldIds().forEach(function(id){ if($(id)) cfg[id] = $(id).value; });
+  var blob = new Blob([JSON.stringify(cfg,null,2)],{type:"application/json"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "model-product-prompt-" + new Date().toISOString().slice(0,10) + ".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 500);
+  toast("設定已匯出，下次匯入即可還原這套搭配");
+}
+function importSettings(file){
+  if(!file) return;
+  var r = new FileReader();
+  r.onload = function(ev){
+    try{
+      var cfg = JSON.parse(ev.target.result);
+      allFieldIds().forEach(function(id){
+        if($(id) && Object.prototype.hasOwnProperty.call(cfg,id)) $(id).value = cfg[id];
+      });
+      generate();
+      toast("設定匯入成功，指令已更新");
+    }catch(e){ toast("匯入失敗：這不是有效的設定 JSON 檔"); }
+  };
+  r.readAsText(file);
+}
+
+buildForm();
+buildPresets();
+generate();
+
+document.addEventListener("change", function(e){
+  if(e.target && FIELD[e.target.id]) generate();
+});
+document.addEventListener("input", function(e){
+  if(e.target && FIELD[e.target.id] && e.target.tagName==="TEXTAREA") generate();
+});
+$("presetChips").addEventListener("click", function(e){
+  var chip = e.target.closest("[data-preset]");
+  if(chip){ applyPreset(parseInt(chip.getAttribute("data-preset"),10)); return; }
+  if(e.target.closest("#randomBtn")) randomize();
+});
+$("tabs").addEventListener("click", function(e){
+  var tab = e.target.closest(".tab"); if(!tab) return;
+  document.querySelectorAll(".tab").forEach(function(t){ t.classList.toggle("active", t===tab); });
+  document.querySelectorAll(".panel").forEach(function(p){
+    p.classList.toggle("active", p.id===tab.getAttribute("data-panel"));
+  });
+});
+document.querySelectorAll("[data-copy]").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    var labels = {outMain:"完整主指令",outSet:"6 張套圖指令",outEn:"英文關鍵字版",outNeg:"負面指令"};
+    copyText(btn.getAttribute("data-copy"), labels[btn.getAttribute("data-copy")]||"指令");
+  });
+});
+$("exportBtn").addEventListener("click", exportSettings);
+$("importBtn").addEventListener("click", function(){ $("importFile").click(); });
+$("importFile").addEventListener("change", function(e){
+  importSettings(e.target.files[0]); e.target.value = "";
+});
+</script>
+</body>
+</html>
